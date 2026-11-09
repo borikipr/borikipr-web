@@ -13,7 +13,6 @@ import {
 } from "@/lib/queries/propiedades";
 import { TipoPropiedad } from "@/data/listados";
 import WhatsAppTrackerButton from "@/components/WhatsAppTrackerButton";
-import TrackLinkButton from "@/components/TrackLinkButton";
 import ListingProfessionalCard from "@/components/ListingProfessionalCard";
 import type { PublicListingProfessional } from "@/lib/queries/propiedades";
 import {
@@ -30,6 +29,7 @@ import { getPropertyTranslationSeoState } from "@/lib/i18n/translations/public-o
 import { buildPropertySeoMetadata, isCompleteEnglishPropertyTranslation, normalizeMetadataDescription } from "@/lib/i18n/seo";
 import { ENGLISH_LOCALE } from "@/lib/i18n/locales";
 import PropertyShareKit from "@/components/PropertyShareKit";
+import PropertyInterestForm from "@/components/PropertyInterestForm";
 
 type TipoNegocio = "venta" | "renta";
 type EstadoPropiedad =
@@ -347,8 +347,8 @@ ${propiedadUrl}`
             </Link>
           </div>
 
-          <div className="flex flex-col gap-12 xl:grid xl:grid-cols-[1.35fr_1fr] xl:items-start">
-            <div className="contents xl:block xl:min-w-0">
+          <div className="flex flex-col gap-12 lg:grid lg:grid-cols-[1.35fr_1fr] lg:items-start">
+            <div className="contents lg:block lg:min-w-0">
               <div className="relative order-1 min-w-0">
                 <GaleriaPropiedad
                   imagenes={propiedad.imagenes}
@@ -372,7 +372,7 @@ ${propiedadUrl}`
                 </div>
               </div>
 
-              <div className="order-3 max-w-4xl xl:mt-12">
+              <div className="order-3 max-w-4xl lg:mt-12">
                 <p className="eyebrow">{copy.descriptionEyebrow}</p>
 
                 <h2 className="mt-4 text-3xl font-bold text-[#11518B]">
@@ -385,7 +385,7 @@ ${propiedadUrl}`
               </div>
             </div>
 
-            <div className="order-2 min-w-0 xl:order-none">
+            <div className="order-4 min-w-0 lg:order-none">
               <p className="eyebrow">
                 {propiedad.tipoNegocio === "venta" ? copy.sale : copy.rent}
               </p>
@@ -490,7 +490,7 @@ ${propiedadUrl}`
                 </div>
               </div>
 
-              <div className="mt-8 xl:sticky xl:top-[108px]">
+              <div className="mt-8 lg:sticky lg:top-[108px]">
                 <div className="rounded-3xl border border-[#e8e8e8] bg-[#f8f8f8] p-6 shadow-sm">
                   {propiedad.listingProfessional && (
                     <ListingProfessionalCard
@@ -502,21 +502,13 @@ ${propiedadUrl}`
                     />
                   )}
 
-                  <p className={`${propiedad.listingProfessional ? "mt-5 " : ""}text-sm font-semibold uppercase tracking-[0.2em] text-[#d4af37]`}>
-                    {copy.interestEyebrow}
-                  </p>
-
-                  <p className="mt-3 text-[#4d4d4d]">
-                    {propiedad.listingProfessional
-                      ? copy.interestDescriptionWithProfessional.replace("{name}", propiedad.listingProfessional.displayName)
-                      : copy.interestDescription}
-                  </p>
-
-                  {(!propiedad.listingProfessional || professionalWhatsappUrl) && (
-                    <p className="mt-4 text-sm text-[#4d4d4d]">
-                      {copy.quickResponse}
-                    </p>
-                  )}
+                  <PropertyInterestForm
+                    propertyId={propiedad.id}
+                    propertySlug={propiedad.slug}
+                    propertyTitle={propiedad.titulo}
+                    municipality={propiedad.municipio}
+                    professionalName={propiedad.listingProfessional?.displayName ?? "Ivonne Erickson"}
+                  />
 
                   <div className="mt-6 space-y-3">
                     {propiedad.estado === "coming_soon" && (
@@ -532,23 +524,6 @@ ${propiedadUrl}`
                         {copy.priorityRegistration}
                       </AnalyticsLink>
                     )}
-
-                    <TrackLinkButton
-                      href={getEquivalentRoute("/contact", locale) ?? "/contact"}
-                      slug={propiedad.slug}
-                      tipo="contact_click"
-                      analyticsEventName="property_contact_click"
-                      analyticsParams={{
-                        property_slug: propiedad.slug,
-                        cta_location: propiedad.listingProfessional ? "listing_professional_card" : "property_detail",
-                      }}
-                      ariaLabel={propiedad.listingProfessional
-                        ? copy.contactAccessible.replace("{property}", propiedad.titulo)
-                        : undefined}
-                      className="inline-flex w-full items-center justify-center rounded-full bg-[#11518b] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0d406d]"
-                    >
-                      {propiedad.listingProfessional ? copy.contact : copy.requestInformation}
-                    </TrackLinkButton>
 
                     {(professionalWhatsappUrl || !propiedad.listingProfessional) && (
                       <WhatsAppTrackerButton
