@@ -655,7 +655,8 @@ textarea {
   grid-template-columns: 13rem minmax(0, 1fr) 16rem;
   grid-template-rows: auto minmax(0, 1fr);
   border-radius: 0.5rem;
-  min-height: calc(100vh - 8.5rem);
+  height: calc(100dvh - 12rem);
+  min-height: 34rem;
   box-shadow: 0 12px 35px rgba(15, 23, 42, 0.1);
 }
 
@@ -666,7 +667,7 @@ textarea {
 
 .signature-field-palette {
   grid-area: palette;
-  @apply z-20 border-r border-slate-200 bg-white p-3;
+  @apply z-20 min-h-0 overflow-y-auto border-r border-slate-200 bg-white p-3;
 }
 .signature-owner-context {
   @apply mt-3 border-y border-slate-200 bg-slate-50 px-2 py-3;
@@ -682,7 +683,8 @@ textarea {
 }
 .signature-document-workspace {
   grid-area: document;
-  @apply order-none min-w-0 bg-[#e8ebef];
+  @apply order-none grid min-h-0 min-w-0 bg-[#e8ebef];
+  grid-template-rows: auto minmax(0, 1fr);
 }
 .signature-document-toolbar {
   @apply sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-3 py-2 backdrop-blur;
@@ -694,7 +696,7 @@ textarea {
   @apply hidden min-h-10 items-center gap-2 rounded-lg bg-[#0d1b2a] px-3 text-sm font-semibold text-white;
 }
 .signature-document-canvas-scroll {
-  @apply max-h-[calc(100vh-15rem)] overflow-auto overscroll-contain p-3 sm:p-5;
+  @apply min-h-0 overflow-auto overscroll-contain p-3 sm:p-5;
 }
 .signature-document-canvas {
   max-width: 62rem;
@@ -702,8 +704,7 @@ textarea {
 }
 .signature-field-properties {
   grid-area: properties;
-  @apply grid content-start gap-3 overflow-y-auto border-l border-slate-200 bg-white p-3;
-  max-height: calc(100vh - 8.5rem);
+  @apply grid min-h-0 content-start gap-3 overflow-y-auto border-l border-slate-200 bg-white p-3;
 }
 .signature-properties-section {
   @apply px-1 pb-3;
@@ -1690,6 +1691,7 @@ textarea {
   }
   .signature-field-editor-layout {
     @apply block overflow-visible border-0 bg-transparent;
+    height: auto;
     min-height: 0;
     box-shadow: none;
   }
@@ -1721,7 +1723,7 @@ textarea {
     @apply static px-3;
   }
   .signature-document-canvas-scroll {
-    @apply max-h-[calc(100vh-9rem)] p-2;
+    @apply max-h-[calc(100dvh-9rem)] p-2;
   }
   .signature-step-tabs {
     @apply grid-cols-2;
