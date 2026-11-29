@@ -96,6 +96,9 @@ export default function DrawnMarkCanvas({
   function begin(event: PointerEvent<HTMLCanvasElement>) {
     if (!event.isPrimary || strokesRef.current.length >= MAX_DRAWING_STROKES) return;
     event.preventDefault();
+    // Dismiss a lingering Android long-press selection before capturing the
+    // drawing gesture.
+    window.getSelection()?.removeAllRanges();
     activePointerId.current = event.pointerId;
     event.currentTarget.setPointerCapture(event.pointerId);
     const start = pointsFromEvent(event).at(-1) ?? { x: 0, y: 0 };
@@ -126,12 +129,27 @@ export default function DrawnMarkCanvas({
     activePointerId.current = null;
   }
 
+  function cancel(event: PointerEvent<HTMLCanvasElement>) {
+    if (activePointerId.current !== event.pointerId) return;
+    event.preventDefault();
+    // A canceled touch is not a pen-up at its reported coordinates. Android
+    // can cancel a pointer when text selection or a system gesture takes over;
+    // appending that position draws a stray line across the signature.
+    const next = Object.freeze(strokesRef.current.slice(0, -1));
+    strokesRef.current = next;
+    onChange(next);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    activePointerId.current = null;
+  }
+
   return (
     <canvas
       aria-describedby={describedBy}
       aria-label={kind === "initials" ? "Área para dibujar las iniciales" : "Área para dibujar la firma"}
       className={`drawn-mark-canvas is-${kind}`}
-      onPointerCancel={finish}
+      onPointerCancel={cancel}
       onPointerDown={begin}
       onPointerMove={move}
       onPointerUp={finish}
