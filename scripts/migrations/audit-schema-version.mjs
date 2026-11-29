@@ -363,6 +363,19 @@ if (!process.env.DATABASE_URL) {
                AND conname='translation_provider_usage_provider_check'
                AND pg_get_constraintdef(oid) LIKE '%azure-translator%'
           ) AS v0053
+          ,EXISTS (
+            SELECT 1 FROM pg_constraint
+             WHERE conrelid='public.signature_document_type_approvals'::regclass
+               AND conname='signature_type_approvals_document_type_check'
+               AND pg_get_constraintdef(oid) LIKE '%char_length(btrim(document_type))%'
+          ) AS v0054
+          ,EXISTS (
+            SELECT 1 FROM pg_constraint
+             WHERE conrelid='public.signature_documents'::regclass
+               AND conname='signature_documents_type_check'
+               AND pg_get_constraintdef(oid) LIKE '%char_length(btrim(document_type))%'
+               AND pg_get_constraintdef(oid) LIKE '%120%'
+          ) AS v0055
       )
       SELECT * FROM facts
     `;
