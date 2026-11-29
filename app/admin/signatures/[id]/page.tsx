@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { processPendingSignatureDeliveryAction } from "@/app/admin/signatures/actions";
 import SignatureDraftEditor from "@/components/admin/signatures/SignatureDraftEditor";
 import SignatureDocumentActions from "@/components/admin/signatures/SignatureDocumentActions";
 import IsolatedDeliveryControl from "@/components/admin/signatures/IsolatedDeliveryControl";
@@ -288,6 +289,14 @@ export default async function SignatureDraftPage({
                     <p className="text-xs text-slate-500">
                       {signatureDeliveryLabel(participant.lastDeliveryStatus)}
                     </p>
+                    {participant.lastDeliveryStatus === "pending" ? (
+                      <form action={processPendingSignatureDeliveryAction} className="mt-2">
+                        <input name="documentId" type="hidden" value={detail.id} />
+                        <button className="btn-secondary" type="submit">
+                          Enviar invitación ahora
+                        </button>
+                      </form>
+                    ) : null}
                   </div>
                 </li>
               ))}

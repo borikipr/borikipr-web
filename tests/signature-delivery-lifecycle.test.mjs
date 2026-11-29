@@ -56,11 +56,11 @@ beforeEach(async () => {
 });
 after(() => db.close());
 
-async function fixture({ approval = true, consent = true, pdfBytes = sourceBytes, geometries = [geometry] } = {}) {
-  if (approval) await db.query(`INSERT INTO signature_document_type_approvals(document_type,status,approval_mode,approval_reference,approval_date,reviewed_by,source_reference,effective_from,legacy_imported) VALUES ('ordinary_brokerage_agreement','approved','internal_business','SYNTHETIC-ONLY','2032-04-30','Synthetic operator','synthetic-fixture','2032-05-01',true)`);
-  if (consent) await db.query(`INSERT INTO signature_consent_versions(version_identifier,locale,consent_text,consent_text_sha256,status,effective_from,approval_reference,created_by_admin_id,legacy_imported,approval_mode) VALUES ('phase2e-synthetic-v1','es-PR','CONSENTIMIENTO SINTÉTICO NO APROBADO PARA PRODUCCIÓN. Prueba técnica aislada.',$1,'approved','2032-05-01','SYNTHETIC-ONLY',$2,true,'internal_business')`,[sha256SignatureValue("CONSENTIMIENTO SINTÉTICO NO APROBADO PARA PRODUCCIÓN. Prueba técnica aislada."),adminId]);
+async function fixture({ approval = true, consent = true, pdfBytes = sourceBytes, geometries = [geometry], documentType = "ordinary_brokerage_agreement" } = {}) {
+  if (approval) await db.query(`INSERT INTO signature_document_type_approvals(document_type,status,approval_mode,approval_reference,approval_date,reviewed_by,source_reference,effective_from,legacy_imported) VALUES ($1,'approved','internal_business','SYNTHETIC-ONLY','2032-04-30','Synthetic operator','synthetic-fixture','2032-05-01',true)`,[documentType]);
+  if (consent) await db.query(`INSERT INTO signature_consent_versions(version_identifier,locale,consent_text,consent_text_sha256,status,effective_from,approval_reference,created_by_admin_id,legacy_imported,approval_mode) VALUES ('phase2e-synthetic-v1','es-PR','CONSENTIMIENTO SINTÉTICO NO APROBADO PARA PRODUCCIÓN. Prueba técnica aislada.',$1,'approved','2032-05-01','SYNTHETIC-ONLY',$2,true,'internal_business') ON CONFLICT (version_identifier,locale) DO NOTHING`,[sha256SignatureValue("CONSENTIMIENTO SINTÉTICO NO APROBADO PARA PRODUCCIÓN. Prueba técnica aislada."),adminId]);
   const documentId = randomUUID();
-  const draft = await domain.createDraftWithVersion({ documentId, title: "Synthetic Phase 2E request", documentType: "ordinary_brokerage_agreement", createdByAdminId: adminId, expiresAt: new Date("2032-05-03T12:00:00Z"), filename: "synthetic.pdf", byteCount: pdfBytes.byteLength, pageCount: geometries.length, sourceSha256: sha256SignatureValue(pdfBytes), pageGeometryManifest: geometries, documentCreatedIdempotencyKey: randomUUID(), versionCreatedIdempotencyKey: randomUUID() });
+  const draft = await domain.createDraftWithVersion({ documentId, title: "Synthetic Phase 2E request", documentType, createdByAdminId: adminId, expiresAt: new Date("2032-05-03T12:00:00Z"), filename: "synthetic.pdf", byteCount: pdfBytes.byteLength, pageCount: geometries.length, sourceSha256: sha256SignatureValue(pdfBytes), pageGeometryManifest: geometries, documentCreatedIdempotencyKey: randomUUID(), versionCreatedIdempotencyKey: randomUUID() });
   const participant = await domain.addParticipant({ documentVersionId: draft.documentVersionId, nameSnapshot: "Synthetic Participant", emailSnapshot: "synthetic@example.test", role: "buyer", routingOrder: 1, actorAdminId: adminId, idempotencyKey: randomUUID() });
   const field = await domain.addField({ documentVersionId: draft.documentVersionId, participantId: participant.participantId, fieldType: "signature", pageIndex: 0, rect: { x: .1, y: .7, width: .35, height: .1 }, pageGeometryReference: geometry, label: "Firma sintética", required: true, tabOrder: 1, validationLimits: { maxLength: 120 }, actorAdminId: adminId, idempotencyKey: randomUUID() });
   return { ...draft, documentId, participantId: participant.participantId, fieldId: field.fieldId };
@@ -94,6 +94,26 @@ test("token is created only at delivery and never persisted in intent/html", asy
   const token = sentMessages[0].html.match(/\/firmar\/invitacion#([A-Za-z0-9_-]{43})/)[1];
   const stored = (await db.query(`SELECT to_jsonb(di)::text AS body, t.token_digest FROM public.signature_delivery_intents di JOIN public.signature_signing_tokens t ON t.id=di.token_id WHERE di.id=$1`, [first.intentId])).rows[0];
   assert.match(stored.token_digest, /^[0-9a-f]{64}$/); assert.doesNotMatch(stored.body, new RegExp(token)); assert.doesNotMatch(stored.body, /\/firmar\//);
+});
+
+test("document-scoped delivery sends only the selected document's pending invitation", async () => {
+  const first = await prepared();
+  const second = await prepared({ documentType: "transaction_acknowledgment" });
+  await delivery.createIntent({ participantId: first.value.participantId,
+    documentVersionId: first.value.documentVersionId, locale: "es-PR", actorAdminId: adminId,
+    idempotencyKey: randomUUID() });
+  await delivery.createIntent({ participantId: second.value.participantId,
+    documentVersionId: second.value.documentVersionId, locale: "es-PR", actorAdminId: adminId,
+    idempotencyKey: randomUUID() });
+
+  assert.deepEqual(await delivery.processPendingForDocument(first.value.documentId),
+    { processed: 1, sent: 1, failed: 0 });
+  assert.equal(sentMessages.length, 1);
+  assert.equal(sentMessages[0].recipient, "synthetic@example.test");
+  const statuses = await database.unsafe(`SELECT d.id::text document_id,di.status
+    FROM signature_delivery_intents di JOIN signature_document_versions v ON v.id=di.document_version_id
+    JOIN signature_documents d ON d.id=v.document_id ORDER BY d.created_at`);
+  assert.deepEqual(statuses.map(({ status }) => status), ["sent", "pending"]);
 });
 
 test("routing releases one group at a time and completion records Fecha de firma automatically",async()=>{
