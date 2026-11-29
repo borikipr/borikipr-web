@@ -306,6 +306,12 @@ textarea {
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.045);
 }
 
+.admin-app .signature-workflow-panel {
+  border-color: var(--admin-border);
+  border-radius: 1.25rem;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.045);
+}
+
 .admin-app .eyebrow {
   @apply text-xs tracking-[0.18em];
   color: var(--admin-gold-text);

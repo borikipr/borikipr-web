@@ -354,6 +354,7 @@ export default function SignatureDraftEditor({
   );
   const [selectedFieldId, setSelectedFieldId] = useState<string | null>(null);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
+  const [sendAcknowledged, setSendAcknowledged] = useState(false);
   const [participantState, participantAction, participantPending] =
     useActionState(addSignatureParticipantAction, INITIAL);
   const [fieldState, fieldAction, fieldPending] = useActionState(
@@ -965,7 +966,8 @@ export default function SignatureDraftEditor({
             </p>
             <h2 className="mt-1 text-2xl font-semibold">Enviar para firma</h2>
             <p
-              className={`mt-3 rounded-xl border p-3 text-sm font-semibold ${activationMode === "internal_canary" ? "border-amber-300 bg-amber-50 text-amber-900" : activationMode === "public" ? "border-red-300 bg-red-50 text-red-900" : "border-slate-300 bg-slate-50 text-slate-700"}`}
+              role="status"
+              className={`mt-3 rounded-xl border px-4 py-3 text-sm font-semibold ${activationMode === "disabled" ? "border-slate-200 bg-slate-50 text-slate-700" : "border-amber-200 bg-amber-50 text-amber-950"}`}
             >
               {activationMode === "internal_canary"
                 ? "CANARY INTERNO — prueba controlada, no envío público"
@@ -987,31 +989,20 @@ export default function SignatureDraftEditor({
                   ? formatPuertoRicoDate(detail.expiresAt)
                   : "sin fecha"}
               </p>
-              <label className="flex items-start gap-3 text-sm">
+              <label className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-800">
                 <input
                   className="mt-1"
                   name="sendAcknowledged"
                   type="checkbox"
                   value="true"
                   required
+                  checked={sendAcknowledged}
+                  onChange={(event) => setSendAcknowledged(event.target.checked)}
                 />
                 <span>
-                  Revisé el documento, destinatarios, campos, idioma, ruta y
-                  expiración.
+                  Confirmo que revisé el documento, destinatarios, campos,
+                  idioma, ruta y expiración. Autorizo el envío para firma.
                 </span>
-              </label>
-              <label className="text-sm font-semibold">
-                Escribe{" "}
-                <code>
-                  {activationMode === "public"
-                    ? "CONFIRMAR ENVIO PUBLICO"
-                    : "CONFIRMAR ENVIO CANARY INTERNO"}
-                </code>
-                <input
-                  className="mt-1 w-full rounded-lg border px-3 py-3 font-normal"
-                  name="sendConfirmationPhrase"
-                  required
-                />
               </label>
               <button
                 className="btn-primary w-full disabled:opacity-60"
@@ -1109,9 +1100,9 @@ export default function SignatureDraftEditor({
         </section>
       )}
 
-      <section className="surface-card border border-red-200 p-5" aria-labelledby="eliminar-solicitud">
-          <h2 id="eliminar-solicitud" className="font-semibold text-red-800">Eliminar solicitud</h2>
-          <p className="mt-3 text-sm text-slate-600">
+      <section className="surface-card p-5" aria-labelledby="eliminar-solicitud">
+          <h2 id="eliminar-solicitud" className="font-semibold text-slate-900">Quitar solicitud</h2>
+          <p className="mt-2 text-sm leading-6 text-slate-600">
             Borikí decidirá el tratamiento seguro. Si existe actividad, la
             solicitud saldrá de tu lista activa pero la evidencia necesaria
             permanecerá protegida.
@@ -1127,18 +1118,12 @@ export default function SignatureDraftEditor({
                 required
               />
             </label>
-            {likelyInert && (
-              <label className="text-sm font-semibold">
-                Escribe <code>ELIMINAR BORRADOR</code>
-                <input
-                  className="mt-1 w-full rounded-lg border px-3 py-3 font-normal"
-                  name="confirmationPhrase"
-                  required
-                />
-              </label>
-            )}
+            <label className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm font-medium text-slate-800">
+              <input className="mt-1" name="removeAcknowledged" type="checkbox" value="true" required />
+              <span>Confirmo que deseo quitar esta solicitud. Si no es seguro borrarla, se conservará su evidencia en Archivados.</span>
+            </label>
             <button
-              className="rounded-lg border border-red-300 px-4 py-3 font-semibold text-red-800"
+              className="btn-secondary justify-self-start"
               disabled={removePending}
               type="submit"
             >

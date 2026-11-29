@@ -61,7 +61,7 @@ test("formal categories can be restricted without fabricating external approval"
 test("inert draft deletion removes the exact private source and preserves an immutable tombstone event",async()=>{
   const created=await draft();const storage=storageFor(created.sourceR2Key,created.bytes);const service=createSignatureDraftLifecycleService(database,storage,()=>new Date("2032-06-01"));
   assert.equal((await service.inspectDeletion(created.documentId)).eligible,true);
-  await service.deleteInertDraft({documentId:created.documentId,actorAdminId:adminId,reason:"Synthetic cleanup",confirmationPhrase:"ELIMINAR BORRADOR"});
+  await service.deleteInertDraft({documentId:created.documentId,actorAdminId:adminId,reason:"Synthetic cleanup",explicitConfirmation:true});
   assert.equal(storage.objects.size,0);
   const state=(await db.query(`SELECT d.status,d.deleted_at IS NOT NULL deleted,v.source_deleted_at IS NOT NULL source_deleted FROM signature_documents d JOIN signature_document_versions v ON v.id=d.active_version_id WHERE d.id=$1`,[created.documentId])).rows[0];
   assert.deepEqual(state,{status:"archived",deleted:true,source_deleted:true});
@@ -73,7 +73,7 @@ test("participant activity blocks destructive deletion but explicit archive pres
   const created=await draft();const storage=storageFor(created.sourceR2Key,created.bytes);const service=createSignatureDraftLifecycleService(database,storage);
   await domain.addParticipant({documentVersionId:created.documentVersionId,nameSnapshot:"Synthetic Person",emailSnapshot:"synthetic@example.test",role:"Comprador",actorAdminId:adminId,idempotencyKey:randomUUID()});
   assert.deepEqual((await service.inspectDeletion(created.documentId)).reasons,["participants_exist"]);
-  await assert.rejects(service.deleteInertDraft({documentId:created.documentId,actorAdminId:adminId,reason:"No",confirmationPhrase:"ELIMINAR BORRADOR"}),/blocked/);
+  await assert.rejects(service.deleteInertDraft({documentId:created.documentId,actorAdminId:adminId,reason:"No",explicitConfirmation:true}),/blocked/);
   await service.archiveDraft({documentId:created.documentId,actorAdminId:adminId,reason:"Preserve activity"});
   assert.equal(storage.objects.size,1);assert.equal((await db.query(`SELECT status FROM signature_documents WHERE id=$1`,[created.documentId])).rows[0].status,"archived");
 });
@@ -111,8 +111,8 @@ async function completedFixture({canary=true,active=false}={}) {
 test("completed internal-canary records require strong lineage and are permanently cleaned without orphans",async()=>{
   const created=await completedFixture();const service=createSignatureDraftLifecycleService(database,created.storage,()=>new Date("2032-06-01"));
   const eligibility=await service.inspectDeletion(created.documentId);assert.equal(eligibility.eligible,true);assert.equal(eligibility.mode,"internal_test_record");
-  await assert.rejects(service.deleteEligibleRecord({documentId:created.documentId,actorAdminId:adminId,reason:"Approved test cleanup",confirmationPhrase:"ELIMINAR BORRADOR"}),/confirmation/);
-  await service.deleteEligibleRecord({documentId:created.documentId,actorAdminId:adminId,reason:"Approved test cleanup",confirmationPhrase:"ELIMINAR PRUEBA"});
+  await assert.rejects(service.deleteEligibleRecord({documentId:created.documentId,actorAdminId:adminId,reason:"Approved test cleanup",explicitConfirmation:false}),/confirmation/);
+  await service.deleteEligibleRecord({documentId:created.documentId,actorAdminId:adminId,reason:"Approved test cleanup",explicitConfirmation:true});
   assert.equal(created.storage.objects.size,0);assert.equal((await db.query(`SELECT count(*)::int count FROM signature_documents WHERE id=$1`,[created.documentId])).rows[0].count,0);
   assert.equal((await db.query(`SELECT count(*)::int count FROM signature_events WHERE document_id=$1`,[created.documentId])).rows[0].count,0);
   assert.equal((await db.query(`SELECT count(*)::int count FROM signature_test_cleanup_events WHERE document_id=$1`,[created.documentId])).rows[0].count,1);
@@ -122,7 +122,7 @@ test("completed internal-canary records require strong lineage and are permanent
 test("ordinary completed records and canaries with active protection remain fail-closed",async()=>{
   const ordinary=await completedFixture({canary:false});const ordinaryService=createSignatureDraftLifecycleService(database,ordinary.storage);
   assert.equal((await ordinaryService.inspectDeletion(ordinary.documentId)).eligible,false);
-  await assert.rejects(ordinaryService.deleteEligibleRecord({documentId:ordinary.documentId,actorAdminId:adminId,reason:"No",confirmationPhrase:"ELIMINAR PRUEBA"}),/lineage/);
+  await assert.rejects(ordinaryService.deleteEligibleRecord({documentId:ordinary.documentId,actorAdminId:adminId,reason:"No",explicitConfirmation:true}),/lineage/);
   await db.exec(`TRUNCATE signature_test_cleanup_events,signature_events,signature_field_values,signature_sessions,signature_delivery_intents,signature_signing_tokens,signature_fields,signature_participants,signature_document_versions,signature_documents,signature_readiness_snapshots,signature_launch_authorizations,signature_consent_versions,signature_document_type_approvals CASCADE`);
   const protectedCanary=await completedFixture({active:true});
   const protectedService=createSignatureDraftLifecycleService(database,protectedCanary.storage);assert.equal((await protectedService.inspectDeletion(protectedCanary.documentId)).eligible,false);
@@ -137,7 +137,7 @@ test("legacy synthetic records without a canary authorization remain removable o
   const service=createSignatureDraftLifecycleService(database,created.storage);
   const eligibility=await service.inspectDeletion(created.documentId);
   assert.equal(eligibility.eligible,true);assert.equal(eligibility.mode,"internal_test_record");
-  await service.deleteEligibleRecord({documentId:created.documentId,actorAdminId:adminId,reason:"Legacy test cleanup",confirmationPhrase:"ELIMINAR PRUEBA"});
+  await service.deleteEligibleRecord({documentId:created.documentId,actorAdminId:adminId,reason:"Legacy test cleanup",explicitConfirmation:true});
   assert.equal((await db.query(`SELECT count(*)::int count FROM signature_documents WHERE id=$1`,[created.documentId])).rows[0].count,0);
   assert.equal((await db.query(`SELECT internal_canary_authorization_id FROM signature_test_cleanup_events WHERE document_id=$1`,[created.documentId])).rows[0].internal_canary_authorization_id,null);
 });
@@ -145,11 +145,11 @@ test("legacy synthetic records without a canary authorization remain removable o
 test("legacy cleanup honors an already-removed source artifact without fetching it again",async()=>{
   const created=await draft();const storage=storageFor(created.sourceR2Key,created.bytes);
   const archived=createSignatureDraftLifecycleService(database,storage);
-  await archived.deleteInertDraft({documentId:created.documentId,actorAdminId:adminId,reason:"Initial source cleanup",confirmationPhrase:"ELIMINAR BORRADOR"});
+  await archived.deleteInertDraft({documentId:created.documentId,actorAdminId:adminId,reason:"Initial source cleanup",explicitConfirmation:true});
   const service=createSignatureDraftLifecycleService(database,storage);
   const eligibility=await service.inspectDeletion(created.documentId);
   assert.equal(eligibility.eligible,true);assert.equal(eligibility.sourceWillBeRemoved,false);
-  await service.deleteEligibleRecord({documentId:created.documentId,actorAdminId:adminId,reason:"Legacy source cleanup",confirmationPhrase:"ELIMINAR PRUEBA"});
+  await service.deleteEligibleRecord({documentId:created.documentId,actorAdminId:adminId,reason:"Legacy source cleanup",explicitConfirmation:true});
   assert.equal((await db.query(`SELECT count(*)::int count FROM signature_documents WHERE id=$1`,[created.documentId])).rows[0].count,0);
   assert.equal((await db.query(`SELECT removed_artifact_count FROM signature_test_cleanup_events WHERE document_id=$1`,[created.documentId])).rows[0].removed_artifact_count,1);
 });
@@ -163,7 +163,7 @@ test("an eligible legacy template source removes its private template snapshot w
   } finally { await db.exec(`ALTER TABLE signature_documents ENABLE TRIGGER signature_documents_transition_trigger`); }
   const service=createSignatureDraftLifecycleService(database,created.storage);
   assert.equal((await service.inspectDeletion(created.documentId)).eligible,true);
-  await service.deleteEligibleRecord({documentId:created.documentId,actorAdminId:adminId,reason:"Legacy template cleanup",confirmationPhrase:"ELIMINAR PRUEBA"});
+  await service.deleteEligibleRecord({documentId:created.documentId,actorAdminId:adminId,reason:"Legacy template cleanup",explicitConfirmation:true});
   assert.equal((await db.query(`SELECT count(*)::int count FROM signature_templates WHERE id=$1`,[template.id])).rows[0].count,0);
 });
 
@@ -183,7 +183,7 @@ test("synthetic cleanup eligibility is evaluated by safety state, not the lifecy
 test("artifact cleanup failure restores prior objects and leaves database evidence untouched",async()=>{
   const created=await completedFixture();const failingStorage={...created.storage,async deleteFinalIfExact(){return false;}};
   const service=createSignatureDraftLifecycleService(database,failingStorage);
-  await assert.rejects(service.deleteEligibleRecord({documentId:created.documentId,actorAdminId:adminId,reason:"Compensation test",confirmationPhrase:"ELIMINAR PRUEBA"}),/final_delete_failed/);
+  await assert.rejects(service.deleteEligibleRecord({documentId:created.documentId,actorAdminId:adminId,reason:"Compensation test",explicitConfirmation:true}),/final_delete_failed/);
   assert.equal(created.storage.objects.size,3);
   assert.equal((await db.query(`SELECT count(*)::int count FROM signature_documents WHERE id=$1`,[created.documentId])).rows[0].count,1);
   assert.equal((await db.query(`SELECT count(*)::int count FROM signature_test_cleanup_events WHERE document_id=$1`,[created.documentId])).rows[0].count,0);
