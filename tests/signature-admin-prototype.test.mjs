@@ -171,7 +171,7 @@ test("Admin editor exposes keyboard movement, participant assignment, limits, an
   assert.match(source, /application\/x-borikipr-signature-field/);
   assert.match(source, /detail\.participants\.length.*\/8/);
   assert.match(source, /detail\.fields\.length.*\/100/);
-  assert.match(source, /overflow-auto/);
+  assert.doesNotMatch(source, /overflow-auto/);
   assert.match(source, /aria-label/);
 });
 

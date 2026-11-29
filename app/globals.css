@@ -580,8 +580,6 @@ textarea {
   max-width: none;
 }
 
-.signature-editor.is-field-step > .signature-workflow-progress,
-.signature-editor.is-field-step > .signature-step-tabs,
 .signature-editor.is-field-step > .sticky,
 .signature-editor.is-field-step > details,
 .signature-editor.is-field-step > section:not(.signature-field-editor-layout) {
@@ -648,15 +646,15 @@ textarea {
 }
 
 .signature-field-editor-layout {
-  @apply relative grid min-w-0 overflow-hidden border border-slate-300 bg-white;
+  @apply relative grid min-w-0 border border-slate-300 bg-white;
   grid-template-areas:
     "application application application"
     "palette document properties";
   grid-template-columns: 13rem minmax(0, 1fr) 16rem;
-  grid-template-rows: auto minmax(0, 1fr);
-  border-radius: 0.5rem;
-  height: calc(100dvh - 6rem);
-  min-height: min(34rem, calc(100dvh - 6rem));
+  grid-template-rows: auto auto;
+  align-items: start;
+  border-radius: 0.875rem;
+  min-height: calc(100dvh - 10rem);
   box-shadow: 0 12px 35px rgba(15, 23, 42, 0.1);
 }
 
@@ -667,7 +665,7 @@ textarea {
 
 .signature-field-palette {
   grid-area: palette;
-  @apply z-20 min-h-0 overflow-y-auto border-r border-slate-200 bg-white p-3;
+  @apply min-w-0 border-r border-slate-200 bg-white p-3;
 }
 .signature-owner-context {
   @apply mt-3 border-y border-slate-200 bg-slate-50 px-2 py-3;
@@ -683,20 +681,17 @@ textarea {
 }
 .signature-document-workspace {
   grid-area: document;
-  @apply order-none grid min-h-0 min-w-0 bg-[#e8ebef];
-  grid-template-rows: auto minmax(0, 1fr);
+  @apply order-none grid min-w-0 bg-[#e8ebef];
+  grid-template-rows: auto auto;
 }
 .signature-document-toolbar {
-  @apply sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-3 py-2 backdrop-blur;
+  @apply flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-3 py-2;
 }
 .signature-toolbar-icon {
   @apply inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40;
 }
-.signature-mobile-tools-button {
-  @apply hidden min-h-10 items-center gap-2 rounded-lg bg-[#0d1b2a] px-3 text-sm font-semibold text-white;
-}
 .signature-document-canvas-scroll {
-  @apply min-h-0 overflow-auto overscroll-contain p-3 sm:p-5;
+  @apply min-w-0 p-3 sm:p-5;
 }
 .signature-document-canvas {
   max-width: 62rem;
@@ -704,7 +699,7 @@ textarea {
 }
 .signature-field-properties {
   grid-area: properties;
-  @apply grid min-h-0 content-start gap-3 overflow-y-auto border-l border-slate-200 bg-white p-3;
+  @apply grid min-w-0 content-start gap-3 border-l border-slate-200 bg-white p-3;
 }
 .signature-properties-section {
   @apply px-1 pb-3;
@@ -748,13 +743,6 @@ textarea {
 .signature-preflight-panel.is-blocked {
   @apply border-red-500;
 }
-.signature-mobile-sheet-close,
-.signature-mobile-sheet-backdrop,
-.signature-mobile-properties-close,
-.signature-mobile-properties-backdrop {
-  display: none;
-}
-
 .signature-routing-summary {
   @apply border border-slate-200 bg-white p-4;
   border-radius: 0.75rem;
@@ -1658,24 +1646,13 @@ textarea {
   .signature-field-editor-layout {
     grid-template-areas:
       "application application"
-      "document properties";
-    grid-template-columns: minmax(0, 1fr) 17rem;
+      "palette document"
+      "properties document";
+    grid-template-columns: 13rem minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
   }
   .signature-field-palette {
-    @apply fixed bottom-0 left-0 right-0 z-[70] max-h-[78vh] translate-y-full overflow-y-auto border-r-0 border-t p-5 transition-transform;
-    border-radius: 1rem 1rem 0 0;
-  }
-  .signature-field-palette.is-open {
-    @apply translate-y-0;
-  }
-  .signature-mobile-tools-button {
-    @apply inline-flex;
-  }
-  .signature-mobile-sheet-close {
-    @apply inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200;
-  }
-  .signature-mobile-sheet-backdrop {
-    @apply fixed inset-0 z-[60] block bg-slate-950/45;
+    @apply border-r border-t-0 p-3;
   }
   .signature-field-tools {
     @apply grid-cols-2;
@@ -1691,8 +1668,6 @@ textarea {
   }
   .signature-field-editor-layout {
     @apply block overflow-visible border-0 bg-transparent;
-    height: auto;
-    min-height: 0;
     box-shadow: none;
   }
   .signature-editor-application-bar {
@@ -1702,28 +1677,17 @@ textarea {
     @apply min-h-10 px-3 py-2;
   }
   .signature-document-workspace {
-    @apply overflow-hidden border-y border-slate-200;
+    @apply overflow-visible border-y border-slate-200;
     border-radius: 0;
   }
   .signature-field-properties {
-    display: none;
-  }
-  .signature-field-properties.has-selection {
-    @apply fixed bottom-0 left-0 right-0 z-[75] grid max-h-[74vh] overflow-y-auto border-0 border-t border-slate-200 p-4 shadow-2xl;
-    border-radius: 1rem 1rem 0 0;
-    padding-bottom: max(1rem, env(safe-area-inset-bottom));
-  }
-  .signature-mobile-properties-close {
-    @apply inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-200;
-  }
-  .signature-mobile-properties-backdrop {
-    @apply fixed inset-0 z-[70] block bg-slate-950/45;
+    @apply border-t border-l-0;
   }
   .signature-document-toolbar {
     @apply static px-3;
   }
   .signature-document-canvas-scroll {
-    @apply max-h-[calc(100dvh-9rem)] p-2;
+    @apply p-2;
   }
   .signature-step-tabs {
     @apply grid-cols-2;

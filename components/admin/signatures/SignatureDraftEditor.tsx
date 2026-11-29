@@ -17,7 +17,6 @@ import {
   IconCircleDot,
   IconChevronLeft,
   IconChevronRight,
-  IconFileText,
   IconList,
   IconMail,
   IconNumber123,
@@ -27,7 +26,6 @@ import {
   IconPhone,
   IconUser,
   IconWritingSign,
-  IconX,
 } from "@tabler/icons-react";
 import {
   addSignatureFieldAction,
@@ -355,7 +353,6 @@ export default function SignatureDraftEditor({
     detail.participants[0]?.id ?? "",
   );
   const [selectedFieldId, setSelectedFieldId] = useState<string | null>(null);
-  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [sendAcknowledged, setSendAcknowledged] = useState(false);
   const [participantState, participantAction, participantPending] =
     useActionState(addSignatureParticipantAction, INITIAL);
@@ -424,14 +421,15 @@ export default function SignatureDraftEditor({
   useEffect(() => {
     const viewport = canvasViewportRef.current;
     if (step !== 3 || !viewport) return;
-    const observer = new ResizeObserver(([entry]) => {
+    const updateSize = () => {
       setViewerSize({
-        width: entry.contentRect.width,
-        height: entry.contentRect.height,
+        width: viewport.clientWidth,
+        height: Math.max(240, window.innerHeight - 300),
       });
-    });
-    observer.observe(viewport);
-    return () => observer.disconnect();
+    };
+    updateSize();
+    window.addEventListener("resize", updateSize);
+    return () => window.removeEventListener("resize", updateSize);
   }, [step]);
   const fitZoom = width && height && viewerSize.width > 32 && viewerSize.height > 32
     ? Math.max(
@@ -633,7 +631,7 @@ export default function SignatureDraftEditor({
             </button>
           </header>
           <aside
-            className={`signature-field-palette ${mobileToolsOpen ? "is-open" : ""}`}
+            className="signature-field-palette"
             aria-label="Herramientas de campos"
           >
             <div className="flex items-center justify-between gap-3">
@@ -643,14 +641,6 @@ export default function SignatureDraftEditor({
                 </p>
                 <h2 className="mt-1 text-lg font-semibold">Añadir campos</h2>
               </div>
-              <button
-                aria-label="Cerrar herramientas"
-                className="signature-mobile-sheet-close"
-                onClick={() => setMobileToolsOpen(false)}
-                type="button"
-              >
-                <IconX aria-hidden="true" size={20} />
-              </button>
             </div>
             <div className="signature-owner-context">
               <label className="block text-xs font-bold uppercase tracking-[.08em] text-slate-500">
@@ -694,7 +684,6 @@ export default function SignatureDraftEditor({
                         onClick={() => {
                           const size = defaultFieldSize(type);
                           createField(type, { x: 0.35, y: 0.45, ...size });
-                          setMobileToolsOpen(false);
                         }}
                         onDragStart={(e) => e.dataTransfer.setData("application/x-borikipr-signature-field", type)}
                         key={type}
@@ -711,14 +700,6 @@ export default function SignatureDraftEditor({
             </div>
             <Feedback state={fieldState} />
           </aside>
-          {mobileToolsOpen && (
-            <button
-              aria-label="Cerrar herramientas"
-              className="signature-mobile-sheet-backdrop"
-              onClick={() => setMobileToolsOpen(false)}
-              type="button"
-            />
-          )}
           <div className="signature-document-workspace">
             <div className="signature-document-toolbar">
               <div>
@@ -731,13 +712,6 @@ export default function SignatureDraftEditor({
                 </p>
               </div>
               <div className="flex flex-wrap items-center justify-end gap-2">
-                <button
-                  className="signature-mobile-tools-button"
-                  onClick={() => setMobileToolsOpen(true)}
-                  type="button"
-                >
-                  <IconFileText aria-hidden="true" size={18} /> Campos
-                </button>
                 {detail.version.pageCount > 1 && <button
                   aria-label="Página anterior"
                   className="signature-toolbar-icon"
@@ -789,7 +763,7 @@ export default function SignatureDraftEditor({
                 </label>
               </div>
             </div>
-            <div ref={canvasViewportRef} className="signature-document-canvas-scroll overflow-auto">
+            <div ref={canvasViewportRef} className="signature-document-canvas-scroll">
               <div
                 className="mx-auto origin-top"
                 style={{ width: `${renderedZoom * 100}%`, maxWidth: `${renderedZoom * 900}px` }}
@@ -833,14 +807,6 @@ export default function SignatureDraftEditor({
               </div>
             </div>
           </div>
-          {selectedFieldId ? (
-            <button
-              aria-label="Cerrar propiedades del campo"
-              className="signature-mobile-properties-backdrop"
-              onClick={() => setSelectedFieldId(null)}
-              type="button"
-            />
-          ) : null}
           <aside
             className={`signature-field-properties ${selectedFieldId ? "has-selection" : ""}`}
           >
@@ -853,19 +819,9 @@ export default function SignatureDraftEditor({
                   <h2 className="font-semibold">Propiedades del campo</h2>
                 </div>
                 {selectedFieldId ? (
-                  <div className="flex items-center gap-2">
-                    <span className="rounded-full bg-blue-50 px-2 py-1 text-xs font-semibold text-[#11518b]">
-                      Seleccionado
-                    </span>
-                    <button
-                      aria-label="Cerrar propiedades del campo"
-                      className="signature-mobile-properties-close"
-                      onClick={() => setSelectedFieldId(null)}
-                      type="button"
-                    >
-                      <IconX aria-hidden="true" size={18} />
-                    </button>
-                  </div>
+                  <span className="rounded-full bg-blue-50 px-2 py-1 text-xs font-semibold text-[#11518b]">
+                    Seleccionado
+                  </span>
                 ) : null}
               </div>
               <div className="mt-4 space-y-3">

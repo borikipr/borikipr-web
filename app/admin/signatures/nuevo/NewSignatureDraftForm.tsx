@@ -109,7 +109,7 @@ export default function NewSignatureDraftForm({
               type="text"
             />
             <span className="mt-1 block text-xs text-slate-500">
-              Escribe el tipo. Los tipos personalizados requieren revisión antes de poder enviarse.
+              Escribe el tipo. Los tipos personalizados se pueden enviar sin aprobación previa.
             </span>
           </label>
         </div>

@@ -13,7 +13,7 @@ test("manual entry maps an established label to its stable classification", () =
   );
 });
 
-test("custom labels remain custom and default to formal review", () => {
+test("custom labels remain distinct from the predefined classifications", () => {
   const value = normalizeSignatureDocumentType("Acuerdo de prueba interno");
   assert.equal(value, "Acuerdo de prueba interno");
   assert.equal(isKnownSignatureDocumentType(value), false);

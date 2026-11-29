@@ -69,7 +69,7 @@ export const SIGNATURE_DOCUMENT_TYPES: readonly SignatureDocumentTypeDefinition[
   Object.freeze(SIGNATURE_DOCUMENT_TYPE_DEFINITIONS);
 
 const CUSTOM_DOCUMENT_GUIDANCE =
-  "Tipo personalizado. Requiere revisión formal antes de aprobarse para firma electrónica.";
+  "Tipo personalizado. Puede enviarse para firma sin aprobación previa de clasificación.";
 
 /** Normalize an admin-entered label and keep established types on their stable IDs. */
 export function normalizeSignatureDocumentType(value: string) {

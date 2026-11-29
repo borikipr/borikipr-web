@@ -1,5 +1,8 @@
 import { hashSignatureFieldDefinition } from "../field-definition";
-import { normalizeSignatureDocumentType } from "../document-classification";
+import {
+  isKnownSignatureDocumentType,
+  normalizeSignatureDocumentType,
+} from "../document-classification";
 import {
   canonicalSignatureJson,
   constantTimeDigestMatch,
@@ -872,17 +875,18 @@ export function createSignatureDomainServices({
       ) {
         throw new Error("signature_privacy_disclosure_invalid");
       }
-      const approvalRows = await transaction.unsafe<{
-        id: string; approval_reference: string;
-      }>(
-        `SELECT id::text, approval_reference
-           FROM public.signature_document_type_approvals
-          WHERE document_type=$1 AND status='approved' AND approval_mode IN ('internal_business','external_review') AND revoked_at IS NULL
-            AND effective_from <= $2::timestamptz
-          ORDER BY effective_from DESC LIMIT 1 FOR UPDATE`,
-        [document.document_type, iso(clock())]
-      );
-      if (!approvalRows[0]) {
+      const requiresClassificationApproval = isKnownSignatureDocumentType(document.document_type);
+      const approvalRows = requiresClassificationApproval
+        ? await transaction.unsafe<{ id: string; approval_reference: string }>(
+            `SELECT id::text, approval_reference
+               FROM public.signature_document_type_approvals
+              WHERE document_type=$1 AND status='approved' AND approval_mode IN ('internal_business','external_review') AND revoked_at IS NULL
+                AND effective_from <= $2::timestamptz
+              ORDER BY effective_from DESC LIMIT 1 FOR UPDATE`,
+            [document.document_type, iso(clock())]
+          )
+        : [];
+      if (requiresClassificationApproval && !approvalRows[0]) {
         throw new Error("signature_document_type_not_approved");
       }
       const locale = input.locale ?? "es-PR";
@@ -993,10 +997,10 @@ export function createSignatureDomainServices({
           WHERE id = $1::uuid AND row_version = $4`,
         [
           input.documentId,
-          approvalRows[0].approval_reference,
+          approvalRows[0]?.approval_reference ?? `custom:${document.document_type}`,
           sentAt,
           document.row_version,
-          approvalRows[0].id,
+          approvalRows[0]?.id ?? null,
           consentRows[0].id,
           input.privacyDisclosure.version,
           input.privacyDisclosure.esPRSha256,
@@ -1019,7 +1023,9 @@ export function createSignatureDomainServices({
           consent_version: consentRows[0].version_identifier,
           consent_text_sha256: consentRows[0].consent_text_sha256,
           locale,
-          approval_status: "approved",
+          approval_status: approvalRows[0]
+            ? "approved"
+            : "not_required_custom_type",
         },
         idempotencyKey: input.idempotencyKey,
       });
@@ -1036,7 +1042,7 @@ export function createSignatureDomainServices({
       return {
         status: "sent" as const,
         fieldDefinitionSha256,
-        approvalReference: approvalRows[0].approval_reference,
+        approvalReference: approvalRows[0]?.approval_reference ?? null,
         consentVersionId: consentRows[0].id,
         consentVersion: consentRows[0].version_identifier,
         consentTextSha256: consentRows[0].consent_text_sha256,

@@ -22,7 +22,7 @@ const [foundationSql, signerSql, deliverySql, privacyBindingSql, privacyHistoryS
   readFile(path.join(root, "db/migrations/0026_preserve_signature_privacy_disclosure_text.sql"), "utf8"),
   readFile(path.join(root, "tests/fixtures/signatures/rejections/valid-ordinary.pdf")),
 ]);
-const phase2GovernanceMigrations = await Promise.all(["0027_add_signature_launch_governance.sql","0028_harden_signature_launch_governance.sql","0029_add_signature_governance_workflows.sql","0030_harden_signature_governance_workflow_immutability.sql","0031_add_signature_legal_holds.sql","0032_correct_signature_business_governance.sql","0033_harden_signature_preflight_authorization.sql","0034_add_signature_operational_hiding.sql","0035_productize_boriki_sign.sql","0036_allow_historical_governance_effective_dates.sql","0037_add_signature_style_evidence.sql"].map((name)=>readFile(path.join(root,"db/migrations",name),"utf8")));
+const phase2GovernanceMigrations = await Promise.all(["0027_add_signature_launch_governance.sql","0028_harden_signature_launch_governance.sql","0029_add_signature_governance_workflows.sql","0030_harden_signature_governance_workflow_immutability.sql","0031_add_signature_legal_holds.sql","0032_correct_signature_business_governance.sql","0033_harden_signature_preflight_authorization.sql","0034_add_signature_operational_hiding.sql","0035_productize_boriki_sign.sql","0036_allow_historical_governance_effective_dates.sql","0037_add_signature_style_evidence.sql","0055_allow_custom_signature_draft_types.sql","0056_allow_custom_signature_types_without_approval.sql"].map((name)=>readFile(path.join(root,"db/migrations",name),"utf8")));
 function adapter(db) { const executor = (source) => ({ async unsafe(query, parameters = []) { return (await source.query(query, parameters)).rows; } }); return { ...executor(db), begin: (callback) => db.transaction((tx) => callback(executor(tx))) }; }
 const db = new PGlite();
 const esPRText = "Aviso sintético de privacidad para pruebas aisladas solamente.";
@@ -81,6 +81,33 @@ test("classification and consent gates fail closed", async () => {
   const policyBlocked = await evaluateSignatureSendReadiness({ database, documentId: noConsent.value.documentId, locale: "es-PR", publicSigningEnabled: true, eventKeysConfigured: true, retentionPolicyConfigured: false, privacyDisclosureConfigured: false, now });
   assert.ok(policyBlocked.reasons.includes("retention_policy_missing"));
   assert.ok(policyBlocked.reasons.includes("privacy_disclosure_missing"));
+});
+
+test("custom document types can be sent without a classification approval", async () => {
+  const documentType = "Acuerdo de prueba escrito por el usuario";
+  const { value, readiness } = await prepared({ approval: false, documentType });
+
+  assert.equal(readiness.eligible, true);
+  assert.equal(readiness.approvalReference, null);
+  const sent = (await db.query(
+    `SELECT status, document_type_approval_reference, document_type_approval_id::text
+       FROM signature_documents WHERE id=$1`,
+    [value.documentId],
+  )).rows[0];
+  assert.equal(sent.status, "sent");
+  assert.equal(sent.document_type_approval_reference, `custom:${documentType}`);
+  assert.equal(sent.document_type_approval_id, null);
+
+  const intent = await delivery.createIntent({
+    participantId: value.participantId,
+    documentVersionId: value.documentVersionId,
+    locale: "es-PR",
+    actorAdminId: adminId,
+    idempotencyKey: randomUUID(),
+  });
+  assert.ok(intent.intentId);
+  await delivery.deliverIntent(intent.intentId);
+  assert.equal(sentMessages.length, 1);
 });
 
 test("token is created only at delivery and never persisted in intent/html", async () => {
