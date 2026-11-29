@@ -655,8 +655,8 @@ textarea {
   grid-template-columns: 13rem minmax(0, 1fr) 16rem;
   grid-template-rows: auto minmax(0, 1fr);
   border-radius: 0.5rem;
-  height: calc(100dvh - 12rem);
-  min-height: 34rem;
+  height: calc(100dvh - 6rem);
+  min-height: min(34rem, calc(100dvh - 6rem));
   box-shadow: 0 12px 35px rgba(15, 23, 42, 0.1);
 }
 
