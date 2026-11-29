@@ -263,7 +263,7 @@ export default function SignerFieldForm({
 
           {method === "drawn" ? (
             <div className="mt-4">
-              <p className="text-sm text-slate-600" id={`drawing-help-${field.id}`}>
+              <p className="select-none text-sm text-slate-600" id={`drawing-help-${field.id}`}>
                 Dibuja {field.field_type === "initials" ? "tus iniciales" : "tu firma"} dentro del recuadro. Puedes limpiar y volver a intentar antes de adoptar.
               </p>
               <DrawnMarkCanvas
