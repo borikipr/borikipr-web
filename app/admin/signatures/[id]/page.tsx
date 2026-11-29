@@ -13,7 +13,6 @@ import { sql } from "@/lib/db";
 import { createSignatureAdminRepository } from "@/lib/signatures/admin-repository";
 import {
   signatureDeliveryLabel,
-  signatureEventLabel,
   signatureOperationalStatus,
   signatureRequiresAttention,
   signatureStatusLabel,
@@ -329,41 +328,6 @@ export default async function SignatureDraftPage({
           activationMode={activationMode}
         /></div>
       ) : null}
-      <section className="signature-activity-panel" id="historial" aria-labelledby="actividad-heading">
-        <header className="flex items-center justify-between gap-3 px-5 py-4">
-          <span className="flex flex-col">
-            <strong id="actividad-heading">Actividad</strong>
-            <small className="mt-1 text-sm font-normal text-slate-600">Historial inmutable de la solicitud</small>
-          </span>
-          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
-            {detail.events.length} eventos
-          </span>
-        </header>
-        <ol className="divide-y divide-slate-100 px-5">
-          {detail.events.map((event) => (
-            <li
-              className="grid gap-1 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
-              key={event.id}
-            >
-              <p className="text-sm font-medium">
-                {signatureEventLabel(event.eventType)}
-              </p>
-              <time
-                className="text-xs text-slate-500"
-                dateTime={new Date(event.createdAt).toISOString()}
-              >
-                {formatPuertoRicoDateTime(event.createdAt)}
-              </time>
-            </li>
-          ))}
-        </ol>
-        {!detail.events.length && (
-          <p className="p-5 text-sm text-slate-500">
-            No hay actividad registrada.
-          </p>
-        )}
-      </section>
-
       {detail.status === "completed" ? (
         <p className="text-sm text-slate-600">
           {/* Detalles avanzados moved out of the operational detail view; protected evidence remains available here. */}
