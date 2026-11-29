@@ -4,6 +4,7 @@
 import {
   startTransition,
   useActionState,
+  useEffect,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
@@ -348,7 +349,8 @@ export default function SignatureDraftEditor({
     editable ? (detail.participants.length ? 3 : 2) : 4,
   );
   const [pageIndex, setPageIndex] = useState(0);
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState(0);
+  const [viewerSize, setViewerSize] = useState({ width: 0, height: 0 });
   const [selectedParticipantId, setParticipantId] = useState(
     detail.participants[0]?.id ?? "",
   );
@@ -378,6 +380,7 @@ export default function SignatureDraftEditor({
     INITIAL,
   );
   const canvasRef = useRef<HTMLDivElement>(null);
+  const canvasViewportRef = useRef<HTMLDivElement>(null);
   const participantId = detail.participants.some(
     (participant) => participant.id === selectedParticipantId,
   )
@@ -418,6 +421,29 @@ export default function SignatureDraftEditor({
   const rotated = geometry?.rotation === 90 || geometry?.rotation === 270;
   const width = rotated ? geometry?.cropBox.height : geometry?.cropBox.width,
     height = rotated ? geometry?.cropBox.width : geometry?.cropBox.height;
+  useEffect(() => {
+    const viewport = canvasViewportRef.current;
+    if (step !== 3 || !viewport) return;
+    const observer = new ResizeObserver(([entry]) => {
+      setViewerSize({
+        width: entry.contentRect.width,
+        height: entry.contentRect.height,
+      });
+    });
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [step]);
+  const fitZoom = width && height && viewerSize.width > 32 && viewerSize.height > 32
+    ? Math.max(
+        0.2,
+        Math.min(
+          1,
+          (viewerSize.height - 32) /
+            (Math.min(viewerSize.width, 900) * (height / width)),
+        ),
+      )
+    : 1;
+  const renderedZoom = zoom === 0 ? fitZoom : zoom;
   const required = detail.fields.filter((field) => field.required).length,
     likelyInert =
       detail.status === "draft" &&
@@ -712,7 +738,7 @@ export default function SignatureDraftEditor({
                 >
                   <IconFileText aria-hidden="true" size={18} /> Campos
                 </button>
-                <button
+                {detail.version.pageCount > 1 && <button
                   aria-label="Página anterior"
                   className="signature-toolbar-icon"
                   disabled={pageIndex === 0}
@@ -720,8 +746,8 @@ export default function SignatureDraftEditor({
                   type="button"
                 >
                   <IconChevronLeft aria-hidden="true" size={19} />
-                </button>
-                <label className="text-sm font-semibold">
+                </button>}
+                {detail.version.pageCount > 1 && <label className="text-sm font-semibold">
                   <span className="sr-only">Página</span>
                   <select
                     className="rounded-lg border px-2 py-2 text-sm"
@@ -737,8 +763,8 @@ export default function SignatureDraftEditor({
                       ),
                     )}
                   </select>
-                </label>
-                <button
+                </label>}
+                {detail.version.pageCount > 1 && <button
                   aria-label="Página siguiente"
                   className="signature-toolbar-icon"
                   disabled={pageIndex + 1 >= detail.version.pageCount}
@@ -746,7 +772,7 @@ export default function SignatureDraftEditor({
                   type="button"
                 >
                   <IconChevronRight aria-hidden="true" size={19} />
-                </button>
+                </button>}
                 <label className="text-sm font-semibold">
                   <span className="sr-only">Zoom</span>
                   <select
@@ -754,6 +780,7 @@ export default function SignatureDraftEditor({
                     value={zoom}
                     onChange={(e) => setZoom(Number(e.target.value))}
                   >
+                    <option value={0}>Ajustar página</option>
                     <option value={0.75}>75%</option>
                     <option value={1}>100%</option>
                     <option value={1.25}>125%</option>
@@ -762,10 +789,10 @@ export default function SignatureDraftEditor({
                 </label>
               </div>
             </div>
-            <div className="signature-document-canvas-scroll overflow-auto">
+            <div ref={canvasViewportRef} className="signature-document-canvas-scroll overflow-auto">
               <div
                 className="mx-auto origin-top"
-                style={{ width: `${zoom * 100}%`, maxWidth: `${zoom * 900}px` }}
+                style={{ width: `${renderedZoom * 100}%`, maxWidth: `${renderedZoom * 900}px` }}
               >
                 <div
                   ref={canvasRef}

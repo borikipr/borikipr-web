@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { processPendingSignatureDeliveryAction } from "@/app/admin/signatures/actions";
 import SignatureDraftEditor from "@/components/admin/signatures/SignatureDraftEditor";
-import SignatureDocumentActions from "@/components/admin/signatures/SignatureDocumentActions";
 import IsolatedDeliveryControl from "@/components/admin/signatures/IsolatedDeliveryControl";
 import SignatureRoutingSummary from "@/components/admin/signatures/SignatureRoutingSummary";
 import {
@@ -39,7 +38,6 @@ import {
 } from "@/lib/signatures/governance-config";
 import { formatPuertoRicoDate, formatPuertoRicoDateTime } from "@/lib/puerto-rico-time";
 import { buildSignatureRoutingStages } from "@/lib/signatures/routing-ux";
-import { inspectSignatureDeletionEligibility } from "@/lib/signatures/draft-lifecycle";
 
 export default async function SignatureDraftPage({
   params,
@@ -131,7 +129,6 @@ export default async function SignatureDraftPage({
     ),
   );
   const operationallyHidden = Boolean(detail.operationallyHiddenAt && !detail.operationallyRestoredAt);
-  const deletionEligibility = await inspectSignatureDeletionEligibility(database, id);
 
   return (
     <AdminPageShell>
@@ -332,16 +329,6 @@ export default async function SignatureDraftPage({
           activationMode={activationMode}
         /></div>
       ) : null}
-      <SignatureDocumentActions
-        documentId={detail.id}
-        title={detail.title}
-        status={detail.status}
-        operationallyHidden={operationallyHidden}
-        sourceAvailable={!detail.version.sourceDeleted}
-        deletionEligible={deletionEligibility.eligible}
-        deletionMode={deletionEligibility.mode}
-      />
-
       <section className="signature-activity-panel" id="historial" aria-labelledby="actividad-heading">
         <header className="flex items-center justify-between gap-3 px-5 py-4">
           <span className="flex flex-col">
