@@ -12,17 +12,14 @@ import {
 import { FormSection } from "@/components/admin/AdminUI";
 
 type Option = Readonly<{ id: string; label: string }>;
-type DocumentType = Readonly<{ id: string; label: string; scope: string }>;
 type BrokerCandidate = Readonly<{ id: string; name: string; licenseNumber: string }>;
 
 export default function NewSignatureDraftForm({
-  documentTypes,
   brokerCandidates,
   leads,
   groups,
   minimumExpirationDate,
 }: {
-  documentTypes: readonly DocumentType[];
   brokerCandidates: readonly BrokerCandidate[];
   leads: readonly Option[];
   groups: readonly Option[];
@@ -102,24 +99,18 @@ export default function NewSignatureDraftForm({
           </label>
           <label>
             <span className="text-sm font-semibold">Tipo de documento</span>
-            <select
+            <input
               className="mt-2 w-full rounded-xl border border-[#d9d9d9] px-4 py-3"
+              autoComplete="off"
+              maxLength={120}
               name="documentType"
+              placeholder="Ej. Acuse o informe de transacción"
               required
-              defaultValue=""
-            >
-              <option disabled value="">
-                Selecciona
-              </option>
-              {documentTypes.map((type) => (
-                <option key={type.id} value={type.id}>
-                  {type.label} ·{" "}
-                  {type.scope === "ordinary_brokerage"
-                    ? "flujo ordinario de corretaje"
-                    : "confirmar alcance/formalidades"}
-                </option>
-              ))}
-            </select>
+              type="text"
+            />
+            <span className="mt-1 block text-xs text-slate-500">
+              Escribe el tipo. Los tipos personalizados requieren revisión antes de poder enviarse.
+            </span>
           </label>
         </div>
         <div>

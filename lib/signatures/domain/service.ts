@@ -1,5 +1,5 @@
 import { hashSignatureFieldDefinition } from "../field-definition";
-import { getSignatureDocumentTypeDefinition } from "../document-classification";
+import { normalizeSignatureDocumentType } from "../document-classification";
 import {
   canonicalSignatureJson,
   constantTimeDigestMatch,
@@ -309,9 +309,8 @@ export function createSignatureDomainServices({
     routingMode?: "parallel" | "sequential" | "grouped";
     requiresBrokerSignature?: boolean;
   }) {
-    if (!getSignatureDocumentTypeDefinition(input.documentType)) {
-      throw new Error("signature_document_type_unknown");
-    }
+    const documentType = normalizeSignatureDocumentType(input.documentType);
+    if (!documentType) throw new Error("signature_document_type_invalid");
     return database.begin(async (transaction) => {
       const rows = await transaction.unsafe<{ id: string }>(
         `INSERT INTO public.signature_documents (
@@ -323,7 +322,7 @@ export function createSignatureDomainServices({
           input.canonicalLeadId ?? null,
           input.leadGroupId ?? null,
           input.title,
-          input.documentType,
+          documentType,
           input.createdByAdminId,
           input.expiresAt ? iso(input.expiresAt) : null,
           input.routingMode ?? "parallel",
@@ -352,9 +351,8 @@ export function createSignatureDomainServices({
     documentCreatedIdempotencyKey: string;
     versionCreatedIdempotencyKey: string;
   }) {
-    if (!getSignatureDocumentTypeDefinition(input.documentType)) {
-      throw new Error("signature_document_type_unknown");
-    }
+    const documentType = normalizeSignatureDocumentType(input.documentType);
+    if (!documentType) throw new Error("signature_document_type_invalid");
     const sourceR2Key = signatureSourceR2Key(
       input.documentId,
       1,
@@ -371,7 +369,7 @@ export function createSignatureDomainServices({
           input.canonicalLeadId ?? null,
           input.leadGroupId ?? null,
           input.title,
-          input.documentType,
+          documentType,
           input.createdByAdminId,
           input.expiresAt ? iso(input.expiresAt) : null,
           input.routingMode ?? "parallel",
