@@ -1,5 +1,6 @@
 import { hashSignatureFieldDefinition } from "../field-definition";
 import {
+  getSignatureDocumentTypeDefinitionOrCaution,
   isKnownSignatureDocumentType,
   normalizeSignatureDocumentType,
 } from "../document-classification";
@@ -875,19 +876,21 @@ export function createSignatureDomainServices({
       ) {
         throw new Error("signature_privacy_disclosure_invalid");
       }
-      const requiresClassificationApproval = isKnownSignatureDocumentType(document.document_type);
-      const approvalRows = requiresClassificationApproval
-        ? await transaction.unsafe<{ id: string; approval_reference: string }>(
-            `SELECT id::text, approval_reference
+      const approvalRows = await transaction.unsafe<{ id: string; approval_reference: string; document_scope: string | null }>(
+            `SELECT id::text, approval_reference, document_scope
                FROM public.signature_document_type_approvals
               WHERE document_type=$1 AND status='approved' AND approval_mode IN ('internal_business','external_review') AND revoked_at IS NULL
                 AND effective_from <= $2::timestamptz
               ORDER BY effective_from DESC LIMIT 1 FOR UPDATE`,
             [document.document_type, iso(clock())]
-          )
-        : [];
-      if (requiresClassificationApproval && !approvalRows[0]) {
+          );
+      const classificationScope = approvalRows[0]?.document_scope ?? (isKnownSignatureDocumentType(document.document_type)
+        ? getSignatureDocumentTypeDefinitionOrCaution(document.document_type).scope : null);
+      if (!approvalRows[0]) {
         throw new Error("signature_document_type_not_approved");
+      }
+      if (classificationScope !== "ordinary_brokerage") {
+        throw new Error("signature_document_type_outside_public_scope");
       }
       const locale = input.locale ?? "es-PR";
       const consentRows = await transaction.unsafe<{
@@ -1025,7 +1028,7 @@ export function createSignatureDomainServices({
           locale,
           approval_status: approvalRows[0]
             ? "approved"
-            : "not_required_custom_type",
+            : "missing_approval_blocked",
         },
         idempotencyKey: input.idempotencyKey,
       });

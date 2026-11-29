@@ -81,6 +81,8 @@ if (!existing.rows[0]?.relation) {
     "0035_productize_boriki_sign.sql",
     "0036_allow_historical_governance_effective_dates.sql",
     "0037_add_signature_style_evidence.sql",
+    "0055_allow_custom_signature_draft_types.sql",
+    "0056_manage_custom_signature_classifications.sql",
   ];
   for (const name of names) {
     await db.exec(await readFile(path.join(root, "db", "migrations", name), "utf8"));

@@ -52,6 +52,24 @@ function requireApproval(input: {
   }
 }
 
+function requireClassificationDecision(input: {
+  approvalMode: SignatureApprovalMode;
+  approverRole: string;
+  externalReviewerName?: string;
+  externalReviewerReference?: string;
+  approvalReference: string;
+  immutableAcknowledged: boolean;
+}) {
+  if (!input.immutableAcknowledged) throw new Error("signature_governance_acknowledgement_required");
+  if (!input.approvalReference.trim() || !input.approverRole.trim()) {
+    throw new Error("signature_governance_approval_source_incomplete");
+  }
+  if (input.approvalMode === "external_review" &&
+      ![input.externalReviewerName, input.externalReviewerReference].every((value) => value?.trim().length)) {
+    throw new Error("signature_governance_external_approval_incomplete");
+  }
+}
+
 export function hashRetentionPolicy(policy: SignatureRetentionPolicy) {
   return sha256SignatureValue(canonicalJson(policy));
 }
@@ -59,25 +77,27 @@ export function hashRetentionPolicy(policy: SignatureRetentionPolicy) {
 export function createSignatureGovernanceWorkflow(database: SignatureDatabase, clock = () => new Date()) {
   return {
     async createClassificationDraft(input: {
-      documentType: string; displayName: string; description: string; permittedSigningUse: string;
+      documentType: string; documentScope?: "ordinary_brokerage" | "formality_caution" | "externally_controlled"; displayName: string; description: string; permittedSigningUse: string;
       actorAdminId: string; idempotencyKey?: string;
     }) {
       const documentType = normalizeSignatureDocumentType(input.documentType);
       if (!documentType) throw new Error("signature_document_type_invalid");
       const definition = getSignatureDocumentTypeDefinitionOrCaution(documentType);
+      const documentScope = isKnownSignatureDocumentType(documentType) ? definition.scope : input.documentScope;
+      if (!documentScope) throw new Error("signature_document_scope_required");
       return database.begin(async (tx) => {
         const version = await tx.unsafe<{ version_number: number }>(
           `SELECT COALESCE(max(version_number),0)+1 AS version_number
              FROM public.signature_document_type_approvals WHERE document_type=$1`, [documentType]);
         const rows = await tx.unsafe<{ id: string; version_number: number }>(
           `INSERT INTO public.signature_document_type_approvals
-            (document_type,status,version_number,display_name,description,permitted_signing_use,created_by_admin_id)
-           VALUES ($1,'draft',$2,$3,$4,$5,$6::uuid) RETURNING id::text,version_number`,
-          [documentType, version[0].version_number, input.displayName.trim(), input.description.trim(),
+            (document_type,document_scope,status,version_number,display_name,description,permitted_signing_use,created_by_admin_id)
+           VALUES ($1,$2,'draft',$3,$4,$5,$6,$7::uuid) RETURNING id::text,version_number`,
+          [documentType, documentScope, version[0].version_number, input.displayName.trim(), input.description.trim(),
             input.permittedSigningUse.trim(), input.actorAdminId]);
         await audit(tx, { entityType: "document_classification", entityId: rows[0].id, action: "created",
           actorAdminId: input.actorAdminId, previousState: null, newState: "draft",
-          snapshot: { documentType, version: rows[0].version_number, scope: definition.scope },
+          snapshot: { documentType, version: rows[0].version_number, scope: documentScope },
           idempotencyKey: input.idempotencyKey });
         return rows[0];
       });
@@ -100,23 +120,18 @@ export function createSignatureGovernanceWorkflow(database: SignatureDatabase, c
       externalReviewerReference?: string; approvalDate: string; effectiveFrom: Date; notes?: string;
       actorAdminId: string; confirmationPhrase: string; immutableAcknowledged: boolean; idempotencyKey?: string;
     }) {
-      if (input.approvalMode !== "out_of_scope") {
-        requireApproval({ approvalMode: input.approvalMode, approverRole: input.approverRole,
-          externalReviewerName: input.externalReviewerName, externalReviewerReference: input.externalReviewerReference,
-          approvalReference: input.approvalReference, confirmationPhrase: input.confirmationPhrase,
-          immutableAcknowledged: input.immutableAcknowledged });
-      } else if (!input.immutableAcknowledged || input.confirmationPhrase.normalize("NFC").trim() !== GOVERNANCE_APPROVAL_PHRASE || !input.approvalReference.trim() || !input.approverRole.trim()) {
-        throw new Error("signature_governance_confirmation_required");
-      }
+      requireClassificationDecision({ approvalMode: input.approvalMode, approverRole: input.approverRole,
+        externalReviewerName: input.externalReviewerName, externalReviewerReference: input.externalReviewerReference,
+        approvalReference: input.approvalReference, immutableAcknowledged: input.immutableAcknowledged });
       return database.begin(async (tx) => {
         const now = clock().toISOString();
-        const pending = await tx.unsafe<{ document_type:string;version_number:number;display_name:string;description:string;permitted_signing_use:string }>(
-          `SELECT document_type,version_number,display_name,description,permitted_signing_use
+        const pending = await tx.unsafe<{ document_type:string;document_scope:string|null;version_number:number;display_name:string;description:string;permitted_signing_use:string }>(
+          `SELECT document_type,document_scope,version_number,display_name,description,permitted_signing_use
              FROM public.signature_document_type_approvals WHERE id=$1::uuid AND status='pending' FOR UPDATE`, [input.id]);
         if (!pending[0]) throw new Error("signature_classification_approval_rejected");
-        const definition=getSignatureDocumentTypeDefinitionOrCaution(pending[0].document_type);
-        if(definition?.scope!=="ordinary_brokerage" && input.approvalMode==="internal_business") throw new Error("signature_high_formality_internal_approval_blocked");
-        const snapshot = { ...pending[0], approvalMode: input.approvalMode,
+        const documentScope = pending[0].document_scope ?? getSignatureDocumentTypeDefinitionOrCaution(pending[0].document_type).scope;
+        if(documentScope!=="ordinary_brokerage" && input.approvalMode==="internal_business") throw new Error("signature_high_formality_internal_approval_blocked");
+        const snapshot = { ...pending[0], documentScope, approvalMode: input.approvalMode,
           approvalReference: input.approvalReference.trim(), approverRole: input.approverRole.trim(),
           externalReviewerName: input.externalReviewerName?.trim() || null,
           externalReviewerOrganization: input.externalReviewerOrganization?.trim() || null,

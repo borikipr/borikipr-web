@@ -47,13 +47,15 @@ async function context() {
   if (!session) throw new Error("signature_governance_unauthorized");
   return { session, workflow: createSignatureGovernanceWorkflow(createSignatureDomainRuntime().database) };
 }
-function refresh() { revalidatePath("/admin/signatures/gobernanza"); }
+function refresh() { revalidatePath("/admin/signatures/gobernanza"); revalidatePath("/admin/signatures/gobernanza/gestion"); }
 async function run(operation: () => Promise<unknown>, success: string): Promise<GovernanceActionState> {
   try { await operation(); refresh(); return { ok: true, message: success }; }
   catch (error) {
     const code = error instanceof Error ? error.message : "signature_governance_rejected";
     const messages: Record<string,string> = {
       signature_governance_confirmation_required: "Confirma la inmutabilidad y escribe la frase indicada.",
+      signature_governance_acknowledgement_required: "Confirma que la decisión y su evidencia son correctas.",
+      signature_document_scope_required: "Selecciona el alcance del tipo de documento.",
       signature_governance_approval_source_incomplete: "Indica el rol y la fuente de la aprobación.",
       signature_governance_external_approval_incomplete: "Completa el revisor y la evidencia de la revisión externa.",
       signature_governance_approval_mode_invalid: "Selecciona un modo de aprobación válido.",
@@ -88,7 +90,7 @@ async function run(operation: () => Promise<unknown>, success: string): Promise<
 export async function createClassificationAction(_: GovernanceActionState, data: FormData) {
   return run(async () => {
     const { session, workflow } = await context();
-    await workflow.createClassificationDraft({ documentType: value(data,"documentType"), displayName: value(data,"displayName"),
+    await workflow.createClassificationDraft({ documentType: value(data,"documentType"), documentScope: value(data,"documentScope") as "ordinary_brokerage" | "formality_caution" | "externally_controlled", displayName: value(data,"displayName"),
       description: value(data,"description"), permittedSigningUse: value(data,"permittedSigningUse"),
       actorAdminId: session.id, idempotencyKey: randomUUID() });
   }, "Borrador de clasificación creado.");

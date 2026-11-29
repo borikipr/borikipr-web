@@ -95,7 +95,9 @@ const READINESS_LABELS: Record<string, string> = {
   event_keys_unavailable: "La configuración de evidencia no está disponible.",
   public_signing_disabled: "La activación de firma permanece deshabilitada.",
   document_classification_approval_missing:
-    "Este tipo de documento todavía no ha sido aprobado para firma electrónica.",
+    "Este tipo necesita una clasificación aprobada. Un Super Admin puede gestionarla en Clasificaciones.",
+  document_type_outside_public_scope:
+    "Esta categoría requiere formalidades externas y no está habilitada para firma pública en Borikí.",
   approved_consent_missing: "Falta aprobar el consentimiento es-PR.",
   retention_policy_missing:
     "Falta configurar y activar la política de retención.",
@@ -1131,9 +1133,9 @@ export default function SignatureDraftEditor({
           Atrás
         </button>
         <span className="text-sm font-semibold">Paso {step} de 5</span>
-        <button
+        {step < 5 && <button
           className="btn-primary"
-          disabled={step >= 5 || (step === 2 && !detail.participants.length)}
+          disabled={step === 2 && !detail.participants.length}
           onClick={() => setStep((value) => Math.min(5, value + 1))}
           type="button"
         >
@@ -1142,7 +1144,7 @@ export default function SignatureDraftEditor({
             : step === 3
               ? "Revisar"
               : "Siguiente"}
-        </button>
+        </button>}
       </div>
     </div>
   );
@@ -1176,7 +1178,7 @@ function VisualPreflightPanel({
               : `Hay ${preflight.criticalCount} problemas que debes corregir`
             : preflight.warningCount
               ? `${preflight.warningCount} ${preflight.warningCount === 1 ? "advertencia" : "advertencias"} para revisar`
-              : "Todo listo para enviar"}
+              : "Campos revisados"}
         </h2>
         <span
           className={`rounded-full px-2.5 py-1 text-xs font-bold ${preflight.sendBlocked ? "bg-red-100 text-red-800" : preflight.warningCount ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-800"}`}
@@ -1185,7 +1187,7 @@ function VisualPreflightPanel({
             ? `${preflight.criticalCount} críticos`
             : preflight.warningCount
               ? `${preflight.warningCount} advertencias`
-              : "Sin problemas"}
+              : "Diseño correcto"}
         </span>
       </div>
       {!preflight.issues.length ? (
@@ -1250,7 +1252,7 @@ function ReadinessCard({
           </ul>
           <Link
             className="mt-4 inline-flex font-semibold text-[#11518b] hover:underline"
-            href="/admin/signatures/gobernanza"
+            href={readiness.reasons.includes("document_classification_approval_missing") ? "/admin/signatures/gobernanza/gestion" : "/admin/signatures/gobernanza"}
           >
             Ver estado y soporte
           </Link>

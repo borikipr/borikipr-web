@@ -18,7 +18,7 @@ const signerMigrationSql = await readFile(path.join(root, "db/migrations/0023_ex
 const deliveryMigrationSql = await readFile(path.join(root, "db/migrations/0024_add_signature_delivery_governance.sql"), "utf8");
 const privacyBindingMigrationSql = await readFile(path.join(root, "db/migrations/0025_bind_signature_privacy_disclosure.sql"), "utf8");
 const privacyHistoryMigrationSql = await readFile(path.join(root, "db/migrations/0026_preserve_signature_privacy_disclosure_text.sql"), "utf8");
-const phase2GovernanceMigrations = await Promise.all(["0027_add_signature_launch_governance.sql","0028_harden_signature_launch_governance.sql","0029_add_signature_governance_workflows.sql","0030_harden_signature_governance_workflow_immutability.sql","0031_add_signature_legal_holds.sql","0032_correct_signature_business_governance.sql","0033_harden_signature_preflight_authorization.sql","0034_add_signature_operational_hiding.sql","0035_productize_boriki_sign.sql","0036_allow_historical_governance_effective_dates.sql","0037_add_signature_style_evidence.sql","0040_add_signature_operational_restore.sql","0041_add_signature_test_cleanup.sql","0042_expand_test_signature_cleanup.sql"].map((name)=>readFile(path.join(root,"db/migrations",name),"utf8")));
+const phase2GovernanceMigrations = await Promise.all(["0027_add_signature_launch_governance.sql","0028_harden_signature_launch_governance.sql","0029_add_signature_governance_workflows.sql","0030_harden_signature_governance_workflow_immutability.sql","0031_add_signature_legal_holds.sql","0032_correct_signature_business_governance.sql","0033_harden_signature_preflight_authorization.sql","0034_add_signature_operational_hiding.sql","0035_productize_boriki_sign.sql","0036_allow_historical_governance_effective_dates.sql","0037_add_signature_style_evidence.sql","0040_add_signature_operational_restore.sql","0041_add_signature_test_cleanup.sql","0042_expand_test_signature_cleanup.sql","0055_allow_custom_signature_draft_types.sql","0056_manage_custom_signature_classifications.sql"].map((name)=>readFile(path.join(root,"db/migrations",name),"utf8")));
 const compatibleBytes = new Uint8Array(await readFile(path.join(root, "tests/fixtures/signatures/representative/HOJA DE OFERTA - con logo.pdf")));
 const EVENT_KEY = Buffer.alloc(32, 7).toString("base64url");
 const OLD_KEY = Buffer.alloc(32, 3).toString("base64url");
@@ -154,7 +154,7 @@ test("Admin prototype remains private and the later signer surface is independen
   assert.match(uploadRoute, /checkRateLimit/);
   assert.match(sourceRoute, /private, no-store/);
   assert.match(sourceRoute, /noindex, nofollow/);
-  assert.match(editor, /Este tipo de documento todavía no ha sido aprobado para firma electrónica/);
+  assert.match(editor, /Este tipo necesita una clasificación aprobada/);
   assert.doesNotMatch(uploadRoute + actions + editor, /Resend|sendEmail|issueSigningToken/);
   assert.doesNotMatch(storage, /publicUrl|presign|R2_PUBLIC_BASE_URL/);
   assert.match(repository, /GROUP BY d\.id, v\.id, v\.page_count/);
