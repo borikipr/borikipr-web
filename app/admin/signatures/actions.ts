@@ -383,10 +383,32 @@ export async function prepareSignatureSendAction(
     const detail = await createSignatureAdminRepository(runtime.database).detail(documentId);
     if (!detail) throw new Error("signature_document_not_found");
     await runtime.delivery.releaseNextRoutingGroup({ documentVersionId:detail.version.id,locale:"es-PR" });
+    const deliveryResult = await runtime.delivery.processPendingForDocument(documentId);
     refresh(documentId);
-    return { ok: true, message: `${sendMode==="public"?"FIRMA PÚBLICA":"CANARY INTERNO"}: preparación completada; invitaciones en cola con revalidación server-side.` };
+    if (deliveryResult.failed > 0) {
+      return { ok: true, message: "La solicitud quedó enviada, pero el proveedor no entregó la invitación. Revisa el estado del destinatario antes de reenviar." };
+    }
+    return { ok: true, message: deliveryResult.sent > 0
+      ? `${sendMode==="public"?"FIRMA PÚBLICA":"CANARY INTERNO"}: invitación enviada por correo.`
+      : `${sendMode==="public"?"FIRMA PÚBLICA":"CANARY INTERNO"}: invitación pendiente en la cola de entrega.` };
   } catch {
     return { ok: false, message: INITIAL_ERROR };
+  }
+}
+
+export async function processPendingSignatureDeliveryAction(formData: FormData): Promise<void> {
+  const session = await requireSignatureManager();
+  if (!session || !isSignerRuntimeEnabled()) return;
+  const documentId = value(formData, "documentId");
+  if (!documentId) return;
+  try {
+    const runtime = createSignatureDeliveryRuntime();
+    const detail = await createSignatureAdminRepository(runtime.database).detail(documentId);
+    if (!detail || !["sent", "viewed", "partially_signed"].includes(detail.status)) return;
+    await runtime.delivery.processPendingForDocument(documentId, 10);
+    refresh(documentId);
+  } catch {
+    refresh(documentId);
   }
 }
 

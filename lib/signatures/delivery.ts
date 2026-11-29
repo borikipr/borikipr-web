@@ -331,5 +331,35 @@ export function createSignatureDeliveryService(input: {
     return { processed: rows.length, sent, failed };
   }
 
-  return { createIntent, deliverIntent, reissueInvitation, releaseNextRoutingGroup, processPending };
+  async function processPendingForDocument(documentId: string, limit = 10) {
+    const rows = await input.database.unsafe<{ id: string }>(
+      `SELECT di.id::text
+         FROM public.signature_delivery_intents di
+         JOIN public.signature_participants p ON p.id=di.participant_id
+         JOIN public.signature_document_versions v ON v.id=di.document_version_id
+         JOIN public.signature_documents d ON d.id=v.document_id
+        WHERE d.id=$1::uuid AND di.delivery_kind='invitation'
+          AND di.status='pending' AND di.attempts<5 AND p.removed_at IS NULL
+          AND p.status NOT IN ('completed','revoked','expired','declined')
+          AND d.status IN ('sent','viewed','partially_signed')
+          AND coalesce(p.routing_order,1)=(
+            SELECT min(coalesce(active.routing_order,1))
+              FROM public.signature_participants active
+             WHERE active.document_version_id=v.id AND active.removed_at IS NULL
+               AND active.status NOT IN ('completed','revoked','expired','declined')
+          )
+        ORDER BY di.created_at,di.id LIMIT $2`,
+      [documentId, Math.min(Math.max(limit, 1), 10)]
+    );
+    let sent = 0;
+    let failed = 0;
+    for (const row of rows) {
+      const result = await deliverIntent(row.id);
+      if (result.status === "sent") sent += 1;
+      if (result.status === "failed") failed += 1;
+    }
+    return { processed: rows.length, sent, failed };
+  }
+
+  return { createIntent, deliverIntent, reissueInvitation, releaseNextRoutingGroup, processPending, processPendingForDocument };
 }
