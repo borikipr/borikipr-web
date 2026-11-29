@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { createSignatureDomainServices } from "./domain/service";
 import { signatureSourceR2Key } from "./domain/r2-keys";
-import { getSignatureDocumentTypeDefinition } from "./document-classification";
+import { normalizeSignatureDocumentType } from "./document-classification";
 import {
   inspectPdfCompatibility,
   PdfCompatibilityError,
@@ -64,9 +64,8 @@ export function createSignatureDraftApplicationService({
       if (title.length < 1 || title.length > 200) {
         throw new SignatureDraftValidationError("signature_title_invalid");
       }
-      if (!getSignatureDocumentTypeDefinition(input.documentType)) {
-        throw new SignatureDraftValidationError("signature_document_type_unknown");
-      }
+      const documentType = normalizeSignatureDocumentType(input.documentType);
+      if (!documentType) throw new SignatureDraftValidationError("signature_document_type_invalid");
       const broker = input.requiresBrokerSignature
         ? await resolveSignatureBrokerCandidate(database, input.brokerCandidateId, input.createdByAdminId)
         : null;
@@ -108,7 +107,7 @@ export function createSignatureDraftApplicationService({
         const created = await domain.createDraftWithVersion({
           documentId,
           title,
-          documentType: input.documentType,
+          documentType,
           createdByAdminId: input.createdByAdminId,
           canonicalLeadId: optionalUuid(input.canonicalLeadId),
           leadGroupId: optionalUuid(input.leadGroupId),

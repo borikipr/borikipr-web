@@ -146,8 +146,8 @@ export function createSignatureDraftLifecycleService(database: SignatureDatabase
       return inspectSignatureDeletionEligibility(database, documentId);
     },
 
-    async deleteInertDraft(input: { documentId:string; actorAdminId:string; reason:string; confirmationPhrase:string; idempotencyKey?:string }) {
-      if (input.confirmationPhrase.normalize("NFC").trim() !== "ELIMINAR BORRADOR") throw new Error("signature_draft_delete_confirmation_required");
+    async deleteInertDraft(input: { documentId:string; actorAdminId:string; reason:string; explicitConfirmation:boolean; idempotencyKey?:string }) {
+      if (!input.explicitConfirmation) throw new Error("signature_draft_delete_confirmation_required");
       const reason = input.reason.normalize("NFC").trim();
       if (!reason || reason.length > 500) throw new Error("signature_draft_delete_reason_invalid");
       const item = await row(database, input.documentId);
@@ -182,7 +182,8 @@ export function createSignatureDraftLifecycleService(database: SignatureDatabase
       }
     },
 
-    async deleteEligibleRecord(input: { documentId:string; actorAdminId:string; reason:string; confirmationPhrase:string; idempotencyKey?:string }) {
+    async deleteEligibleRecord(input: { documentId:string; actorAdminId:string; reason:string; explicitConfirmation:boolean; idempotencyKey?:string }) {
+      if (!input.explicitConfirmation) throw new Error("signature_test_delete_confirmation_required");
       const reason = input.reason.normalize("NFC").trim();
       if (!reason || reason.length > 500) throw new Error("signature_delete_reason_invalid");
       const item = await row(database, input.documentId);
@@ -190,7 +191,6 @@ export function createSignatureDraftLifecycleService(database: SignatureDatabase
       if (item && draftBlockers.length === 0) return createSignatureDraftLifecycleService(database, storage, clock).deleteInertDraft(input);
       const blockers = internalTestReasons(item);
       if (!item || blockers.length) throw new Error(`signature_test_delete_blocked:${blockers.join("|")}`);
-      if (input.confirmationPhrase.normalize("NFC").trim() !== "ELIMINAR PRUEBA") throw new Error("signature_test_delete_confirmation_required");
 
       // Historical inert drafts can already have their source removed by the
       // archive path.  That persisted marker is authoritative: never try to

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { SignatureDatabase, SignatureQueryExecutor } from "./domain/types";
 import { sha256SignatureValue } from "./domain/crypto";
-import { getSignatureDocumentTypeDefinition, type SignatureApprovalMode } from "./document-classification";
+import { getSignatureDocumentTypeDefinitionOrCaution, isKnownSignatureDocumentType, normalizeSignatureDocumentType, type SignatureApprovalMode } from "./document-classification";
 import { canonicalJson } from "./prototype/hash";
 import type { SignatureRetentionPolicy } from "./retention-policy";
 import { GOVERNANCE_APPROVAL_PHRASE, RETENTION_ACTIVATION_PHRASE } from "./governance-constants";
@@ -62,21 +62,22 @@ export function createSignatureGovernanceWorkflow(database: SignatureDatabase, c
       documentType: string; displayName: string; description: string; permittedSigningUse: string;
       actorAdminId: string; idempotencyKey?: string;
     }) {
-      const definition = getSignatureDocumentTypeDefinition(input.documentType);
-      if (!definition) throw new Error("signature_document_type_invalid");
+      const documentType = normalizeSignatureDocumentType(input.documentType);
+      if (!documentType) throw new Error("signature_document_type_invalid");
+      const definition = getSignatureDocumentTypeDefinitionOrCaution(documentType);
       return database.begin(async (tx) => {
         const version = await tx.unsafe<{ version_number: number }>(
           `SELECT COALESCE(max(version_number),0)+1 AS version_number
-             FROM public.signature_document_type_approvals WHERE document_type=$1`, [input.documentType]);
+             FROM public.signature_document_type_approvals WHERE document_type=$1`, [documentType]);
         const rows = await tx.unsafe<{ id: string; version_number: number }>(
           `INSERT INTO public.signature_document_type_approvals
             (document_type,status,version_number,display_name,description,permitted_signing_use,created_by_admin_id)
            VALUES ($1,'draft',$2,$3,$4,$5,$6::uuid) RETURNING id::text,version_number`,
-          [input.documentType, version[0].version_number, input.displayName.trim(), input.description.trim(),
+          [documentType, version[0].version_number, input.displayName.trim(), input.description.trim(),
             input.permittedSigningUse.trim(), input.actorAdminId]);
         await audit(tx, { entityType: "document_classification", entityId: rows[0].id, action: "created",
           actorAdminId: input.actorAdminId, previousState: null, newState: "draft",
-          snapshot: { documentType: input.documentType, version: rows[0].version_number, scope: definition.scope },
+          snapshot: { documentType, version: rows[0].version_number, scope: definition.scope },
           idempotencyKey: input.idempotencyKey });
         return rows[0];
       });
@@ -113,7 +114,7 @@ export function createSignatureGovernanceWorkflow(database: SignatureDatabase, c
           `SELECT document_type,version_number,display_name,description,permitted_signing_use
              FROM public.signature_document_type_approvals WHERE id=$1::uuid AND status='pending' FOR UPDATE`, [input.id]);
         if (!pending[0]) throw new Error("signature_classification_approval_rejected");
-        const definition=getSignatureDocumentTypeDefinition(pending[0].document_type);
+        const definition=getSignatureDocumentTypeDefinitionOrCaution(pending[0].document_type);
         if(definition?.scope!=="ordinary_brokerage" && input.approvalMode==="internal_business") throw new Error("signature_high_formality_internal_approval_blocked");
         const snapshot = { ...pending[0], approvalMode: input.approvalMode,
           approvalReference: input.approvalReference.trim(), approverRole: input.approverRole.trim(),
@@ -330,7 +331,7 @@ export function createSignatureGovernanceWorkflow(database: SignatureDatabase, c
     },
     async authorizeProductionCanary(input: { documentId:string; participantEmails:readonly string[]; documentTypes:readonly string[]; locales:readonly SignaturePreflightLocale[]; expiresAt:Date; notes?:string; actorAdminId:string; explicitConfirmation:boolean; confirmationPhrase:string; environmentVariables?:Readonly<Record<string,string|undefined>>; idempotencyKey?:string }) {
       if(!input.explicitConfirmation || input.confirmationPhrase?.normalize("NFC").trim()!==INTERNAL_CANARY_CONFIRMATION_PHRASE) throw new Error("signature_production_canary_confirmation_required");
-      if(input.documentTypes.some((value)=>!getSignatureDocumentTypeDefinition(value))) throw new Error("signature_production_canary_scope_invalid");
+      if(input.documentTypes.some((value)=>!isKnownSignatureDocumentType(value))) throw new Error("signature_production_canary_scope_invalid");
       return database.begin(async(tx)=>{
         const preflight=await evaluateSignaturePreflight({database:tx,documentId:input.documentId,participantEmails:input.participantEmails,
           documentTypes:input.documentTypes,locales:input.locales,environment:"production",authorizationType:"internal_canary",

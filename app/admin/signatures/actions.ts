@@ -355,9 +355,11 @@ export async function prepareSignatureSendAction(
       };
     }
     const sendMode=publicEnabled&&publicLaunchGate?.allowed?"public":scopedProductionCanaryEnabled||isolatedEnabled?"internal_canary":"disabled";
-    const expectedPhrase=sendMode==="public"?"CONFIRMAR ENVIO PUBLICO":"CONFIRMAR ENVIO CANARY INTERNO";
-    if(sendMode==="disabled" || !checked(formData,"sendAcknowledged") || value(formData,"sendConfirmationPhrase")!==expectedPhrase) {
-      return {ok:false,message:`El envío requiere confirmación explícita del modo ${sendMode==="public"?"FIRMA PÚBLICA":"CANARY INTERNO"}.`};
+    if (sendMode === "disabled") {
+      return { ok: false, message: "La firma está desactivada para este entorno." };
+    }
+    if (!checked(formData, "sendAcknowledged")) {
+      return { ok: false, message: "Marca la casilla para confirmar que revisaste el documento antes de enviarlo." };
     }
     if (!privacy.configured || !privacy.disclosure) {
       return { ok: false, message: "Falta la divulgación de privacidad aprobada." };
@@ -462,9 +464,12 @@ export async function deleteSignatureDraftAction(
   const documentId = value(formData,"documentId");
   try {
     const runtime = createSignatureRuntime();
+    if (!checked(formData, "deleteAcknowledged")) {
+      return { ok:false, message:"Confirma la eliminación antes de continuar." };
+    }
     const result = await createSignatureDraftLifecycleService(runtime.database,runtime.storage).deleteEligibleRecord({
       documentId,actorAdminId:session.id,reason:value(formData,"reason"),
-      confirmationPhrase:value(formData,"confirmationPhrase"),idempotencyKey:randomUUID(),
+      explicitConfirmation:true,idempotencyKey:randomUUID(),
     });
     refresh(documentId);
     return { ok:true, message:result.status === "deleted"
@@ -472,8 +477,6 @@ export async function deleteSignatureDraftAction(
       : "Borrador eliminado de la vista operativa y PDF fuente privado removido; la evidencia de auditoría se conservó." };
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
-    if (code.includes("test_delete_confirmation")) return { ok:false, message:"Escribe ELIMINAR PRUEBA para confirmar." };
-    if (code.includes("draft_delete_confirmation")) return { ok:false, message:"Escribe ELIMINAR BORRADOR para confirmar." };
     if (code.includes("blocked")) return { ok:false, message:"Este registro contiene evidencia protegida o dependencias y no puede eliminarse. Usa Archivar." };
     return { ok:false, message:"No se pudo eliminar de forma segura. No se afirmó una eliminación incompleta." };
   }
@@ -507,6 +510,7 @@ export async function removeSignatureRequestAction(
   const documentId=value(formData,"documentId");
   const reason=value(formData,"reason");
   if(!reason) return {ok:false,message:"Escribe una razón para continuar."};
+  if(!checked(formData,"removeAcknowledged")) return {ok:false,message:"Confirma que deseas quitar esta solicitud para continuar."};
   try {
     const runtime=createSignatureRuntime();
     const lifecycle=createSignatureDraftLifecycleService(runtime.database,runtime.storage);
@@ -516,7 +520,7 @@ export async function removeSignatureRequestAction(
     const eligibility=await lifecycle.inspectDeletion(documentId);
     if(eligibility.eligible) {
       await lifecycle.deleteInertDraft({documentId,actorAdminId:session.id,reason,
-        confirmationPhrase:value(formData,"confirmationPhrase"),idempotencyKey:randomUUID()});
+        explicitConfirmation:true,idempotencyKey:randomUUID()});
       refresh(documentId);
       return {ok:true,message:"Borrador eliminado de la lista y PDF fuente privado removido. La auditoría se conservó."};
     }
@@ -532,7 +536,7 @@ export async function removeSignatureRequestAction(
     refresh(documentId);
     return {ok:true,message:"La solicitud se quitó de la lista activa. La evidencia protegida permanece disponible en Archivados."};
   } catch(error) {
-    if(error instanceof Error && error.message.includes("confirmation")) return {ok:false,message:"Escribe ELIMINAR BORRADOR para eliminar un borrador completamente inerte."};
+    if(error instanceof Error && error.message.includes("confirmation")) return {ok:false,message:"Confirma que deseas quitar esta solicitud para continuar."};
     return {ok:false,message:"No pudimos quitar la solicitud de forma segura. No se destruyó evidencia."};
   }
 }

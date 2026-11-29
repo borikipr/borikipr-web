@@ -68,10 +68,44 @@ const SIGNATURE_DOCUMENT_TYPE_DEFINITIONS = [
 export const SIGNATURE_DOCUMENT_TYPES: readonly SignatureDocumentTypeDefinition[] =
   Object.freeze(SIGNATURE_DOCUMENT_TYPE_DEFINITIONS);
 
+const CUSTOM_DOCUMENT_GUIDANCE =
+  "Tipo personalizado. Requiere revisión formal antes de aprobarse para firma electrónica.";
+
+/** Normalize an admin-entered label and keep established types on their stable IDs. */
+export function normalizeSignatureDocumentType(value: string) {
+  const input = value.normalize("NFC").trim();
+  if (/[\u0000-\u001f\u007f]/.test(input)) return null;
+  const normalized = input.replace(/\s+/g, " ");
+  if (
+    normalized.length < 2 ||
+    normalized.length > 120
+  ) return null;
+
+  const known = SIGNATURE_DOCUMENT_TYPES.find((definition) =>
+    definition.id.toLocaleLowerCase() === normalized.toLocaleLowerCase() ||
+    definition.label.normalize("NFC").trim().toLocaleLowerCase() === normalized.toLocaleLowerCase()
+  );
+  return known?.id ?? normalized;
+}
+
+export function isKnownSignatureDocumentType(documentType: string) {
+  return SIGNATURE_DOCUMENT_TYPES.some((definition) => definition.id === documentType);
+}
+
 export function isOrdinaryBrokerageDocumentType(definition: SignatureDocumentTypeDefinition) {
   return definition.scope === "ordinary_brokerage";
 }
 
 export function getSignatureDocumentTypeDefinition(documentType: string) {
   return SIGNATURE_DOCUMENT_TYPES.find((definition) => definition.id === documentType) ?? null;
+}
+
+export function getSignatureDocumentTypeDefinitionOrCaution(documentType: string) {
+  return getSignatureDocumentTypeDefinition(documentType) ?? Object.freeze({
+    id: documentType,
+    label: documentType,
+    scope: "formality_caution" as const,
+    defaultApprovalMode: "out_of_scope" as const,
+    guidance: CUSTOM_DOCUMENT_GUIDANCE,
+  });
 }

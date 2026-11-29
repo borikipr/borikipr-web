@@ -116,10 +116,10 @@ test.describe("Phase 2P operational signing UX", () => {
     const runId = Date.now().toString(36);
     const inertTitle = `TEST Phase 2P inert cleanup ${runId}`;
     await createDraft(page, inertTitle);
-    const remove = page.getByText("Eliminar solicitud", { exact: true }).locator("..");
-    await page.getByText("Eliminar solicitud", { exact: true }).click();
+    const remove = page.getByText("Quitar solicitud", { exact: true }).locator("..");
+    await page.getByText("Quitar solicitud", { exact: true }).click();
     await remove.getByLabel("Razón").fill("Limpieza sintética autorizada");
-    await remove.getByLabel(/Escribe/).fill("ELIMINAR BORRADOR");
+    await remove.getByLabel(/Confirmo que deseo quitar esta solicitud/).check();
     await remove.getByRole("button", { name: "Eliminar este borrador" }).click();
     await expect(page.getByRole("heading", { name: "Fuera de solicitudes activas" })).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole("link", { name: "Abrir PDF" })).toHaveCount(0);
@@ -131,9 +131,10 @@ test.describe("Phase 2P operational signing UX", () => {
     const evidenceTitle = `TEST Phase 2P evidence archive ${runId}`;
     await createDraft(page, evidenceTitle);
     await addRecipient(page, { name: "Evidencia Sintética", email: "phase2p-evidence@example.test", role: "Arrendatario", order: "1" });
-    const evidenceRemove = page.getByText("Eliminar solicitud", { exact: true }).locator("..");
-    await page.getByText("Eliminar solicitud", { exact: true }).click();
+    const evidenceRemove = page.getByText("Quitar solicitud", { exact: true }).locator("..");
+    await page.getByText("Quitar solicitud", { exact: true }).click();
     await evidenceRemove.getByLabel("Razón").fill("Retirar prueba sintética del flujo activo");
+    await evidenceRemove.getByLabel(/Confirmo que deseo quitar esta solicitud/).check();
     await evidenceRemove.getByRole("button", { name: "Quitar de solicitudes activas" }).click();
     await expect(page.getByRole("heading", { name: "Fuera de solicitudes activas" })).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText(/evidencia que deba mantenerse/)).toBeVisible();

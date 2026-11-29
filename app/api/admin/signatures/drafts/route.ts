@@ -7,6 +7,7 @@ import {
 import { createSignatureDraftRuntime } from "@/lib/signatures/runtime";
 import { sameSignerOrigin } from "@/lib/signatures/signer/origin";
 import { MAX_SIGNATURE_SOURCE_BYTES } from "@/lib/signatures/storage";
+import { normalizeSignatureDocumentType } from "@/lib/signatures/document-classification";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,6 +40,7 @@ function message(code: string) {
     existing_signature_not_supported: "El PDF ya contiene una firma digital.",
     signature_title_invalid: "Escribe un título válido.",
     signature_document_type_unknown: "Selecciona un tipo de documento válido.",
+    signature_document_type_invalid: "Escribe un tipo de documento entre 2 y 120 caracteres.",
     signature_source_filename_invalid: "El nombre del archivo PDF no es válido.",
     signature_link_id_invalid: "El enlace opcional seleccionado no es válido.",
     signature_broker_unavailable: "No hay un corredor autorizado disponible para este documento.",
@@ -82,9 +84,13 @@ export async function POST(request: Request) {
 
   try {
     const runtime = createSignatureDraftRuntime();
+    const documentType = normalizeSignatureDocumentType(String(formData?.get("documentType") ?? ""));
+    if (!documentType) {
+      return response({ ok: false, error: message("signature_document_type_invalid") }, 400);
+    }
     const created = await runtime.drafts.createDraft({
       title: String(formData?.get("title") ?? ""),
-      documentType: String(formData?.get("documentType") ?? ""),
+      documentType,
       createdByAdminId: session.id,
       canonicalLeadId: String(formData?.get("canonicalLeadId") ?? "") || null,
       leadGroupId: String(formData?.get("leadGroupId") ?? "") || null,
@@ -106,6 +112,10 @@ export async function POST(request: Request) {
       201
     );
   } catch (error) {
+    const diagnosticCode = error instanceof Error && /^[a-z0-9_:-]{1,120}$/i.test(error.message)
+      ? error.message
+      : "unknown_signature_draft_error";
+    console.error("[signature-draft] request failed", diagnosticCode);
     if (error instanceof SignatureDraftValidationError) {
       return response({ ok: false, error: message(error.code) }, 400);
     }
