@@ -39,7 +39,7 @@ test("preflight understands choice configuration and practical-field geometry", 
     { id: "dropdown", fieldType: "dropdown", pageIndex: 0, normalizedX: .5, normalizedY: .2, normalizedWidth: .15, normalizedHeight: .05, validationLimits: { options: ["Una opción muy larga para este campo", "Otra"] } },
   ]);
   assert.equal(result.sendBlocked, true);
-  assert.ok(result.issues.some((issue) => issue.fieldIds.includes("checkbox") && issue.severity === "critical"));
+  assert.ok(!result.issues.some((issue) => issue.fieldIds.includes("checkbox")));
   assert.ok(result.issues.some((issue) => issue.fieldIds.includes("radio") && /dos opciones/.test(issue.message)));
   assert.ok(result.issues.some((issue) => issue.fieldIds.includes("dropdown") && issue.severity === "warning"));
 });
