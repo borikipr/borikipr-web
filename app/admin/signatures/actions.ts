@@ -306,6 +306,7 @@ export async function prepareSignatureSendAction(
   const documentId = value(formData, "documentId");
   const session = await requireSignatureManager();
   if (!session) return { ok: false, message: "Sesión expirada." };
+  let documentIssued = false;
   try {
     const runtime = createSignatureDeliveryRuntime();
     const durablePrivacy = await loadActivePrivacyDisclosure(runtime.database);
@@ -380,18 +381,30 @@ export async function prepareSignatureSendAction(
         enUSText: privacy.disclosure.locales["en-US"].text,
       },
     });
+    documentIssued = true;
     const detail = await createSignatureAdminRepository(runtime.database).detail(documentId);
     if (!detail) throw new Error("signature_document_not_found");
     await runtime.delivery.releaseNextRoutingGroup({ documentVersionId:detail.version.id,locale:"es-PR" });
     const deliveryResult = await runtime.delivery.processPendingForDocument(documentId);
+    const current = await createSignatureAdminRepository(runtime.database).detail(documentId);
     refresh(documentId);
-    if (deliveryResult.failed > 0) {
-      return { ok: true, message: "La solicitud quedó enviada, pero el proveedor no entregó la invitación. Revisa el estado del destinatario antes de reenviar." };
-    }
-    return { ok: true, message: deliveryResult.sent > 0
-      ? `${sendMode==="public"?"FIRMA PÚBLICA":"CANARY INTERNO"}: invitación enviada por correo.`
-      : `${sendMode==="public"?"FIRMA PÚBLICA":"CANARY INTERNO"}: invitación pendiente en la cola de entrega.` };
+    const deliveryStatuses = current?.participants.map((participant) => participant.lastDeliveryStatus) ?? [];
+    const accepted = deliveryStatuses.includes("accepted");
+    const unconfirmed = deliveryStatuses.includes("unconfirmed");
+    const prefix = sendMode === "public" ? "FIRMA PÚBLICA" : "CANARY INTERNO";
+    if (deliveryResult.failed > 0) return { ok: true, message:
+      `${prefix}: la solicitud quedó emitida, pero no se pudo enviar ${deliveryResult.failed === 1 ? "una invitación" : "una o más invitaciones"}. Revisa el destinatario y vuelve a intentarlo desde la solicitud.` };
+    if (accepted) return { ok: true, message:
+      `${prefix}: solicitud emitida. Resend aceptó la invitación; la entrega al buzón aún no está confirmada.` };
+    if (unconfirmed) return { ok: true, message:
+      `${prefix}: solicitud emitida. No se pudo confirmar el resultado del proveedor; revisa el estado antes de reenviar.` };
+    return { ok: true, message:
+      `${prefix}: solicitud emitida. La invitación está pendiente de envío.` };
   } catch {
+    if (documentIssued) {
+      refresh(documentId);
+      return { ok: true, message: "La solicitud quedó emitida, pero no se pudo confirmar el estado del correo. Revisa la invitación en la solicitud antes de reenviar." };
+    }
     return { ok: false, message: INITIAL_ERROR };
   }
 }
@@ -423,23 +436,68 @@ export async function resendSignatureInvitationAction(
     const runtime = createSignatureDeliveryRuntime();
     const detail = await createSignatureAdminRepository(runtime.database).detail(documentId);
     const participant = detail?.participants.find((item) => item.id === value(formData, "participantId"));
-    if (!detail || !participant) throw new Error("signature_participant_not_found");
+    if (!detail || !participant) return { ok: false, message: "No se encontró el destinatario de esta solicitud." };
+    if (!["sent", "viewed", "partially_signed"].includes(detail.status)) {
+      return { ok: false, message: detail.status === "completed"
+        ? "Esta solicitud ya se completó; no se pueden reenviar invitaciones."
+        : detail.status === "expired"
+          ? "Esta solicitud venció; crea una solicitud nueva si todavía necesitas una firma."
+          : detail.status === "voided"
+            ? "Esta solicitud está cancelada y no admite reenvíos."
+            : "Esta solicitud no está activa para recibir invitaciones." };
+    }
+    if (["completed", "revoked", "expired", "declined"].includes(participant.status)) {
+      return { ok: false, message: "Este destinatario ya completó o dejó esta solicitud; no se enviará otro correo." };
+    }
     if (!(await isSignerAccessAuthorized(runtime.database, {
       participantId: participant.id,
       documentVersionId: detail.version.id,
-    }))) throw new Error("signature_participant_not_authorized");
+    }))) return { ok: false, message: "Este destinatario no está autorizado para recibir la invitación." };
+    const activeDeliveries = await runtime.database.unsafe<{ id: string; status: string }>(
+      `SELECT id::text, status FROM public.signature_delivery_intents
+        WHERE participant_id=$1::uuid AND delivery_kind='invitation'
+          AND status IN ('pending','processing')
+        ORDER BY created_at DESC LIMIT 1`, [participant.id]
+    );
+    if (activeDeliveries[0]?.status === "processing") {
+      return { ok: true, message: "La invitación ya se está enviando. No se creó un envío duplicado." };
+    }
+    if (activeDeliveries[0]?.status === "pending") {
+      const delivery = await runtime.delivery.deliverIntent(activeDeliveries[0].id);
+      refresh(documentId);
+      if (delivery.status === "sent") {
+        const latest = await createSignatureAdminRepository(runtime.database).detail(documentId);
+        const latestStatus = latest?.participants.find((item) => item.id === participant.id)?.lastDeliveryStatus;
+        return { ok: true, message: latestStatus === "accepted"
+          ? "Resend aceptó la invitación pendiente; la entrega al buzón aún no está confirmada."
+          : latestStatus === "unconfirmed"
+            ? "El proveedor respondió sin una referencia que permita confirmar el envío. Revisa Resend antes de volver a intentarlo."
+            : "La invitación se procesó; revisa el estado actualizado antes de reenviar." };
+      }
+      if (delivery.status === "failed") return { ok: false, message: "No se pudo enviar la invitación pendiente. La solicitud sigue activa y puedes volver a intentarlo." };
+      return { ok: true, message: "La invitación está en proceso; no se creó un envío duplicado." };
+    }
     const counts = await runtime.database.unsafe<{ count: number }>(
       `SELECT count(*)::integer AS count FROM public.signature_delivery_intents
         WHERE participant_id=$1::uuid AND delivery_kind='invitation'`, [participant.id]
     );
     const digest = createHash("sha256").update(`resend:${participant.id}:${counts[0]?.count ?? 0}`).digest("hex");
     const idempotencyKey = `${digest.slice(0,8)}-${digest.slice(8,12)}-4${digest.slice(13,16)}-8${digest.slice(17,20)}-${digest.slice(20,32)}`;
-    await runtime.delivery.reissueInvitation({ participantId: participant.id,
+    const reissued = await runtime.delivery.reissueInvitation({ participantId: participant.id,
       documentVersionId: detail.version.id, locale: "es-PR", actorAdminId: session.id,
       idempotencyKey });
+    const delivery = await runtime.delivery.deliverIntent(reissued.intentId);
     refresh(documentId);
-    return { ok: true, message: "Reenvío puesto en cola." };
-  } catch { return { ok: false, message: "No se puede reenviar en el estado actual." }; }
+    if (delivery.status === "failed") return { ok: false, message: "No se pudo enviar la invitación. La solicitud y el documento se conservaron; puedes volver a intentarlo." };
+    if (delivery.status === "not_claimed") return { ok: true, message: "La invitación quedó pendiente de envío. No se creó otra solicitud." };
+    const latest = await createSignatureAdminRepository(runtime.database).detail(documentId);
+    const latestStatus = latest?.participants.find((item) => item.id === participant.id)?.lastDeliveryStatus;
+    return { ok: true, message: latestStatus === "accepted"
+      ? "Resend aceptó la invitación; la entrega al buzón aún no está confirmada."
+      : latestStatus === "unconfirmed"
+        ? "El proveedor respondió sin una referencia que permita confirmar el envío. Revisa Resend antes de volver a intentarlo."
+        : "La invitación se procesó; revisa el estado actualizado antes de reenviar." };
+  } catch { return { ok: false, message: "No se pudo procesar el reenvío. La solicitud y sus campos permanecen intactos." }; }
 }
 
 export async function expireSignatureDocumentAction(

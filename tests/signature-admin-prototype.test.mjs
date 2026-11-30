@@ -177,7 +177,7 @@ test("Admin prototype remains private and the later signer surface is independen
   assert.match(sourceRoute, /private, no-store/);
   assert.match(sourceRoute, /noindex, nofollow/);
   assert.match(editor, /La autorización general para firma electrónica no está activa/);
-  assert.doesNotMatch(uploadRoute + actions + editor, /Resend|sendEmail|issueSigningToken/);
+  assert.doesNotMatch(uploadRoute + actions + editor, /new\s+Resend\s*\(|sendEmail|issueSigningToken/);
   assert.doesNotMatch(storage, /publicUrl|presign|R2_PUBLIC_BASE_URL/);
   assert.match(repository, /GROUP BY d\.id, v\.id, v\.page_count/);
   await access(path.join(root, "app/firmar"));
