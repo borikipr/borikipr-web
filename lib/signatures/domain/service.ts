@@ -1,7 +1,5 @@
 import { hashSignatureFieldDefinition } from "../field-definition";
 import {
-  getSignatureDocumentTypeDefinitionOrCaution,
-  isKnownSignatureDocumentType,
   normalizeSignatureDocumentType,
 } from "../document-classification";
 import {
@@ -367,7 +365,7 @@ export function createSignatureDomainServices({
         `INSERT INTO public.signature_documents (
            id, canonical_lead_id, lead_group_id, title, document_type,
            created_by_admin_id, expires_at, routing_mode, requires_broker_signature
-         ) VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6::uuid, $7::timestamptz,$8,$9)`,
+         ) VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6::uuid, $7::timestamptz, $8, $9)`,
         [
           input.documentId,
           input.canonicalLeadId ?? null,
@@ -879,19 +877,12 @@ export function createSignatureDomainServices({
       const approvalRows = await transaction.unsafe<{ id: string; approval_reference: string; document_scope: string | null }>(
             `SELECT id::text, approval_reference, document_scope
                FROM public.signature_document_type_approvals
-              WHERE document_type=$1 AND status='approved' AND approval_mode IN ('internal_business','external_review') AND revoked_at IS NULL
-                AND effective_from <= $2::timestamptz
+              WHERE document_scope='ordinary_brokerage' AND status='approved' AND approval_mode IN ('internal_business','external_review') AND revoked_at IS NULL
+                AND effective_from <= $1::timestamptz
               ORDER BY effective_from DESC LIMIT 1 FOR UPDATE`,
-            [document.document_type, iso(clock())]
+            [iso(clock())]
           );
-      const classificationScope = approvalRows[0]?.document_scope ?? (isKnownSignatureDocumentType(document.document_type)
-        ? getSignatureDocumentTypeDefinitionOrCaution(document.document_type).scope : null);
-      if (!approvalRows[0]) {
-        throw new Error("signature_document_type_not_approved");
-      }
-      if (classificationScope !== "ordinary_brokerage") {
-        throw new Error("signature_document_type_outside_public_scope");
-      }
+      if (!approvalRows[0]) throw new Error("signature_business_scope_authorization_missing");
       const locale = input.locale ?? "es-PR";
       const consentRows = await transaction.unsafe<{
         id: string; version_identifier: string; consent_text_sha256: string;

@@ -56,8 +56,8 @@ beforeEach(async () => {
 });
 after(() => db.close());
 
-async function fixture({ approval = true, approvalScope = null, consent = true, pdfBytes = sourceBytes, geometries = [geometry], documentType = "ordinary_brokerage_agreement" } = {}) {
-  if (approval) await db.query(`INSERT INTO signature_document_type_approvals(document_type,document_scope,status,approval_mode,approval_reference,approval_date,reviewed_by,source_reference,effective_from,legacy_imported) VALUES ($1,$2,'approved','internal_business','SYNTHETIC-ONLY','2032-04-30','Synthetic operator','synthetic-fixture','2032-05-01',true)`,[documentType,approvalScope]);
+async function fixture({ approval = true, approvalScope = "ordinary_brokerage", consent = true, pdfBytes = sourceBytes, geometries = [geometry], documentType = "ordinary_brokerage_agreement" } = {}) {
+  if (approval) await db.query(`INSERT INTO signature_document_type_approvals(document_type,document_scope,status,approval_mode,approval_reference,approval_date,reviewed_by,source_reference,effective_from,legacy_imported) VALUES ($1,$2,'approved','internal_business','SYNTHETIC-ONLY','2032-04-30','Synthetic operator','synthetic-fixture','2032-05-01',true)`,[documentType,approvalScope ?? (documentType === "ordinary_brokerage_agreement" ? "ordinary_brokerage" : null)]);
   if (consent) await db.query(`INSERT INTO signature_consent_versions(version_identifier,locale,consent_text,consent_text_sha256,status,effective_from,approval_reference,created_by_admin_id,legacy_imported,approval_mode) VALUES ('phase2e-synthetic-v1','es-PR','CONSENTIMIENTO SINTÉTICO NO APROBADO PARA PRODUCCIÓN. Prueba técnica aislada.',$1,'approved','2032-05-01','SYNTHETIC-ONLY',$2,true,'internal_business') ON CONFLICT (version_identifier,locale) DO NOTHING`,[sha256SignatureValue("CONSENTIMIENTO SINTÉTICO NO APROBADO PARA PRODUCCIÓN. Prueba técnica aislada."),adminId]);
   const documentId = randomUUID();
   const draft = await domain.createDraftWithVersion({ documentId, title: "Synthetic Phase 2E request", documentType, createdByAdminId: adminId, expiresAt: new Date("2032-05-03T12:00:00Z"), filename: "synthetic.pdf", byteCount: pdfBytes.byteLength, pageCount: geometries.length, sourceSha256: sha256SignatureValue(pdfBytes), pageGeometryManifest: geometries, documentCreatedIdempotencyKey: randomUUID(), versionCreatedIdempotencyKey: randomUUID() });
@@ -73,7 +73,7 @@ async function prepared(options) {
 }
 
 test("classification and consent gates fail closed", async () => {
-  const noApproval = await prepared({ approval: false }); assert.ok(noApproval.readiness.reasons.includes("document_classification_approval_missing"));
+  const noApproval = await prepared({ approval: false }); assert.ok(noApproval.readiness.reasons.includes("business_scope_authorization_missing"));
   await db.exec(`TRUNCATE public.signature_events, public.signature_fields, public.signature_participants, public.signature_document_versions, public.signature_documents, public.signature_consent_versions CASCADE`);
   const noConsent = await prepared({ consent: false }); assert.ok(noConsent.readiness.reasons.includes("approved_consent_missing"));
   const disabled = await evaluateSignatureSendReadiness({ database, documentId: noConsent.value.documentId, locale: "es-PR", publicSigningEnabled: false, eventKeysConfigured: true, retentionPolicyConfigured: true, privacyDisclosureConfigured: true, now });
@@ -83,15 +83,25 @@ test("classification and consent gates fail closed", async () => {
   assert.ok(policyBlocked.reasons.includes("privacy_disclosure_missing"));
 });
 
-test("custom document types remain blocked until a classification approval exists", async () => {
+test("custom description stays blocked only when the business-wide signing authorization is missing", async () => {
   const documentType = "Acuerdo de prueba escrito por el usuario";
   const { value, readiness } = await prepared({ approval: false, documentType });
 
   assert.equal(readiness.eligible, false);
-  assert.ok(readiness.reasons.includes("document_classification_approval_missing"));
+  assert.ok(readiness.reasons.includes("business_scope_authorization_missing"));
   assert.equal(readiness.approvalReference, null);
   const status = (await db.query(`SELECT status FROM signature_documents WHERE id=$1`,[value.documentId])).rows[0].status;
   assert.equal(status, "draft");
+});
+
+test("a new custom description can be sent under an existing ordinary scope without a label-specific approval",async()=>{
+  await db.query(`INSERT INTO signature_document_type_approvals(document_type,document_scope,status,approval_mode,approval_reference,approval_date,reviewed_by,source_reference,effective_from,legacy_imported) VALUES ('ordinary_brokerage_agreement','ordinary_brokerage','approved','internal_business','SYNTHETIC-SCOPE','2032-04-30','Synthetic operator','synthetic-fixture','2032-05-01',true)`);
+  const {value,readiness}=await prepared({approval:false,documentType:"Adenda nueva de prueba sin aprobación de etiqueta"});
+  assert.equal(readiness.eligible,true);
+  assert.equal(readiness.approvalReference,"SYNTHETIC-SCOPE");
+  const sent=(await db.query(`SELECT status,document_type FROM signature_documents WHERE id=$1`,[value.documentId])).rows[0];
+  assert.equal(sent.status,"sent");
+  assert.equal(sent.document_type,"Adenda nueva de prueba sin aprobación de etiqueta");
 });
 
 test("an approved ordinary custom type passes send readiness and the real delivery lifecycle",async()=>{
@@ -108,10 +118,10 @@ test("an approved ordinary custom type passes send readiness and the real delive
   assert.equal(sentMessages.length,1);
 });
 
-test("a formally cautious classification is not eligible for public signing",async()=>{
+test("document labels do not bypass the global business signing authorization",async()=>{
   const {readiness}=await prepared({approval:true,approvalScope:"formality_caution",documentType:"Documento de prueba con formalidad"});
   assert.equal(readiness.eligible,false);
-  assert.ok(readiness.reasons.includes("document_type_outside_public_scope"));
+  assert.ok(readiness.reasons.includes("business_scope_authorization_missing"));
 });
 
 test("token is created only at delivery and never persisted in intent/html", async () => {

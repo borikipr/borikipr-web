@@ -65,10 +65,10 @@ export function sanitizeSignatureFilename(filename: string) {
     .replace(/[\u0000-\u001f\u007f]/g, "")
     .replace(/\s+/g, " ")
     .slice(0, 255);
-  if (!sanitized || !/[.]pdf$/i.test(sanitized)) {
+  if (!sanitized) {
     throw new Error("signature_source_filename_invalid");
   }
-  return sanitized;
+  return /[.]pdf$/i.test(sanitized) ? sanitized : `${sanitized.slice(0, 251)}.pdf`;
 }
 
 function assertSourceObject(input: SignatureSourceObject) {

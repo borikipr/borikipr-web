@@ -1,6 +1,5 @@
 import { hashSignatureFieldDefinition } from "./field-definition";
 import { isPersistedBrokerParticipantEligible } from "./broker-candidates";
-import { getSignatureDocumentTypeDefinitionOrCaution, isKnownSignatureDocumentType } from "./document-classification";
 import type { SignatureQueryExecutor } from "./domain/types";
 
 export type SignatureSendReadiness = Readonly<{
@@ -66,15 +65,13 @@ export async function evaluateSignatureSendReadiness(input: {
     {
       const approvals = await input.database.unsafe<{ approval_reference: string; document_scope: string | null }>(
         `SELECT approval_reference, document_scope FROM public.signature_document_type_approvals
-          WHERE document_type=$1 AND status='approved' AND approval_mode IN ('internal_business','external_review') AND revoked_at IS NULL
-            AND effective_from <= $2::timestamptz
+          WHERE document_scope='ordinary_brokerage' AND status='approved' AND approval_mode IN ('internal_business','external_review') AND revoked_at IS NULL
+            AND effective_from <= $1::timestamptz
           ORDER BY effective_from DESC LIMIT 1`,
-        [row.document_type, now.toISOString()]
+        [now.toISOString()]
       );
       approvalReference = approvals[0]?.approval_reference ?? null;
-      if (!approvalReference) reasons.push("document_classification_approval_missing");
-      const scope = approvals[0]?.document_scope ?? (isKnownSignatureDocumentType(row.document_type) ? getSignatureDocumentTypeDefinitionOrCaution(row.document_type).scope : null);
-      if (scope !== "ordinary_brokerage") reasons.push("document_type_outside_public_scope");
+      if (!approvalReference) reasons.push("business_scope_authorization_missing");
     }
     const consents = await input.database.unsafe<{ version_identifier: string; consent_text_sha256: string }>(
       `SELECT version_identifier, consent_text_sha256 FROM public.signature_consent_versions

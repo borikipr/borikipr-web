@@ -324,7 +324,7 @@ test("valid draft creation preserves the counsel gate", async () => {
       publicSigningEnabled: true,
       privacyDisclosure: syntheticPrivacyDisclosure,
     }),
-    /signature_document_type_not_approved/
+    /signature_business_scope_authorization_missing/
   );
 });
 

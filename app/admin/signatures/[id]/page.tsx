@@ -18,7 +18,6 @@ import {
   signatureStatusLabel,
   signatureStatusTone,
 } from "@/lib/signatures/admin-ux";
-import { getSignatureDocumentTypeDefinition } from "@/lib/signatures/document-classification";
 import { createPostgresSignatureDatabase } from "@/lib/signatures/domain/database";
 import { evaluateSignatureSendReadiness } from "@/lib/signatures/send-readiness";
 import {
@@ -49,7 +48,6 @@ export default async function SignatureDraftPage({
   const repository = createSignatureAdminRepository(database);
   const detail = await repository.detail(id);
   if (!detail) notFound();
-  const definition = getSignatureDocumentTypeDefinition(detail.documentType);
   const publicSigningEnabled = isPublicSigningEnabled();
   const internalCanaryEnabled =
     isInternalCanarySigningEnabled() ||
@@ -305,12 +303,6 @@ export default async function SignatureDraftPage({
         !["draft", "completed"].includes(detail.status) && (
           <IsolatedDeliveryControl />
         )}
-      {definition?.scope !== "ordinary_brokerage" && (
-        <section className="surface-card border-l-4 border-amber-500 p-5 text-sm text-amber-900">
-          {definition?.guidance}
-        </section>
-      )}
-
       {detail.status === "archived" || operationallyHidden ? (
         <section className="surface-card p-5">
           <h2 className="text-lg font-semibold">

@@ -68,7 +68,8 @@ export async function POST(request: Request) {
 
   const rateLimit = await checkRateLimit({
     key: `signature_upload:${session.id}:${getClientIp(request)}`,
-    limit: 10,
+    // Keep an abuse guard without blocking normal independent requests and retries.
+    limit: 100,
     windowMs: 60 * 60 * 1000,
   });
   if (!rateLimit.allowed) return rateLimitResponse();

@@ -79,23 +79,31 @@ after(async () => db.close());
 test("Phase 2C creates a compatible private draft and deterministic whole-layout preview", async () => {
   const storage = fakeStorage();
   const drafts = createSignatureDraftApplicationService({ domain, storage });
-  const created = await drafts.createDraft({ title: "Borrador sintético Phase 2C", documentType: "ordinary_offer_or_contract", createdByAdminId: adminId, filename: "synthetic-offer.pdf", mimeType: "application/pdf", bytes: compatibleBytes });
+  const created = await drafts.createDraft({ title: "Borrador sintético Phase 2C", documentType: "Prueba libre de etiqueta", createdByAdminId: adminId, filename: "synthetic-offer.pdf", mimeType: "application/pdf", bytes: compatibleBytes });
   assert.equal(created.compatibility.compatible, true);
   assert.equal(storage.putCalls, 1);
   assert.equal(storage.objects.size, 1);
   assert.match([...storage.objects.keys()][0], /^signatures\/source\/[0-9a-f-]{36}\/1\/[0-9a-f]{64}\.pdf$/);
 
+  const independent = await drafts.createDraft({ title: "Borrador sintético independiente", documentType: "Prueba libre de etiqueta", createdByAdminId: adminId, filename: "synthetic-offer.pdf", mimeType: "application/pdf", bytes: compatibleBytes });
+  assert.notEqual(independent.documentId, created.documentId);
+  assert.notEqual(independent.documentVersionId, created.documentVersionId);
+  const sameRecipientFirst = await domain.addParticipant({ documentVersionId: created.documentVersionId, nameSnapshot: "Same Recipient", emailSnapshot: "same@example.test", role: "buyer", routingOrder: 1, actorAdminId: adminId, idempotencyKey: randomUUID() });
+  const sameRecipientSecond = await domain.addParticipant({ documentVersionId: independent.documentVersionId, nameSnapshot: "Same Recipient", emailSnapshot: "same@example.test", role: "buyer", routingOrder: 1, actorAdminId: adminId, idempotencyKey: randomUUID() });
+  assert.notEqual(sameRecipientFirst.participantId, sameRecipientSecond.participantId);
+  assert.equal(storage.objects.size, 2);
+
   const participant = await domain.addParticipant({ documentVersionId: created.documentVersionId, nameSnapshot: "Synthetic Participant", emailSnapshot: "participant@example.test", phoneSnapshot: null, role: "buyer", routingOrder: 1, actorAdminId: adminId, idempotencyKey: randomUUID() });
   const geometry = (await db.query(`SELECT page_geometry_manifest FROM public.signature_document_versions WHERE id=$1::uuid`, [created.documentVersionId])).rows[0].page_geometry_manifest[0];
   await domain.addField({ documentVersionId: created.documentVersionId, participantId: participant.participantId, fieldType: "signature", pageIndex: 0, rect: { x: 0.1, y: 0.7, width: 0.3, height: 0.08 }, pageGeometryReference: geometry, label: "Firma", required: true, tabOrder: 1, validationLimits: {}, actorAdminId: adminId, idempotencyKey: randomUUID() });
   const detail = await createSignatureAdminRepository(database).detail(created.documentId);
-  assert.equal(detail.participants.length, 1);
+  assert.equal(detail.participants.length, 2);
   assert.equal(detail.fields.length, 1);
   assert.equal(detail.version.sourceSha256, created.compatibility.sourceSha256);
   assert.equal(detail.currentFieldDefinitionSha256.length, 64);
   assert.equal(detail.currentFieldDefinitionSha256, hashSignatureFieldDefinition({ documentVersionId: detail.version.id, fields: [...detail.fields].reverse() }));
 
-  await assert.rejects(domain.prepareDocumentForSend({ documentId: created.documentId, actorAdminId: adminId, idempotencyKey: randomUUID(), locale: "es", publicSigningEnabled: true, privacyDisclosure: syntheticPrivacyDisclosure }), /signature_document_type_not_approved/);
+  await assert.rejects(domain.prepareDocumentForSend({ documentId: created.documentId, actorAdminId: adminId, idempotencyKey: randomUUID(), locale: "es", publicSigningEnabled: true, privacyDisclosure: syntheticPrivacyDisclosure }), /signature_business_scope_authorization_missing/);
   const counts = await db.query(`SELECT (SELECT count(*) FROM public.signature_signing_tokens)::integer AS tokens, (SELECT count(*) FROM public.signature_documents WHERE status <> 'draft')::integer AS non_drafts`);
   assert.deepEqual(counts.rows[0], { tokens: 0, non_drafts: 0 });
 });
@@ -128,6 +136,20 @@ test("new source objects are removed when the atomic database create fails", asy
   assert.equal(storage.objects.size, 0);
 });
 
+test("a valid PDF filename description without a .pdf suffix is preserved and normalized", async()=>{
+  const { sanitizeSignatureFilename } = await import("../lib/signatures/storage.ts");
+  assert.equal(sanitizeSignatureFilename("Prueba interna"),"Prueba interna.pdf");
+  assert.equal(sanitizeSignatureFilename("Prueba interna.PDF"),"Prueba interna.PDF");
+});
+
+test("valid PDF content is accepted when browser MIME and filename extension are inaccurate",async()=>{
+  const storage=fakeStorage();const drafts=createSignatureDraftApplicationService({domain,storage});
+  const created=await drafts.createDraft({title:"PDF metadata mismatch",documentType:"Prueba con nombre libre",createdByAdminId:adminId,filename:"proposal.data",mimeType:"application/octet-stream",bytes:compatibleBytes});
+  const version=(await db.query(`SELECT filename_snapshot,mime_type FROM signature_document_versions WHERE id=$1::uuid`,[created.documentVersionId])).rows[0];
+  assert.equal(version.filename_snapshot,"proposal.data.pdf");
+  assert.equal(version.mime_type,"application/pdf");
+});
+
 test("server-only HMAC key ring fails closed and resolves historical versions", () => {
   assert.throws(() => getSignatureSecurityConfig({}), /signature_event_hmac_current_version_invalid/);
   const config = getSignatureSecurityConfig({ SIGNATURE_EVENT_HMAC_KEYS_JSON: JSON.stringify({ 1: OLD_KEY, 2: EVENT_KEY }), SIGNATURE_EVENT_HMAC_CURRENT_VERSION: "2", SIGNATURE_NETWORK_EVIDENCE_HMAC_KEY: NETWORK_KEY });
@@ -154,7 +176,7 @@ test("Admin prototype remains private and the later signer surface is independen
   assert.match(uploadRoute, /checkRateLimit/);
   assert.match(sourceRoute, /private, no-store/);
   assert.match(sourceRoute, /noindex, nofollow/);
-  assert.match(editor, /Este tipo necesita una clasificación aprobada/);
+  assert.match(editor, /La autorización general para firma electrónica no está activa/);
   assert.doesNotMatch(uploadRoute + actions + editor, /Resend|sendEmail|issueSigningToken/);
   assert.doesNotMatch(storage, /publicUrl|presign|R2_PUBLIC_BASE_URL/);
   assert.match(repository, /GROUP BY d\.id, v\.id, v\.page_count/);

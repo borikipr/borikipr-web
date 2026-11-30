@@ -19,6 +19,18 @@ export function normalizedDrawingPoint(
   };
 }
 
+export function normalizedGestureDelta(
+  deltaX: number,
+  deltaY: number,
+  width: number,
+  height: number,
+) {
+  return Object.freeze({
+    x: deltaX / Math.max(width, 1),
+    y: deltaY / Math.max(height, 1),
+  });
+}
+
 export function drawingPointCount(strokes: readonly DrawnStroke[]) {
   return strokes.reduce((total, stroke) => total + stroke.length, 0);
 }

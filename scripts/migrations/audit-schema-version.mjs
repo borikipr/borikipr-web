@@ -390,6 +390,7 @@ if (!process.env.DATABASE_URL) {
              WHERE proname='signature_enforce_approval_immutability'
                AND pg_get_functiondef(oid) LIKE '%document_scope%'
           ) AS v0056
+
       )
       SELECT * FROM facts
     `;
