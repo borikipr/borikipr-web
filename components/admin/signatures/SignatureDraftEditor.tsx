@@ -113,6 +113,8 @@ const READINESS_LABELS: Record<string, string> = {
     "Configura la corredora final y colócala en el último grupo.",
   correction_source_still_active:
     "Cancela la solicitud original antes de enviar esta corrección.",
+  visual_preflight_blocked:
+    "Corrige los problemas de los campos indicados en la revisión visual.",
 };
 
 function Feedback({ state }: { state: SignatureAdminActionState }) {
@@ -460,6 +462,20 @@ export default function SignatureDraftEditor({
         fieldIssueSeverity.set(fieldId, issue.severity);
     }),
   );
+  const submissionReadiness: SignatureSendReadiness = {
+    ...readiness,
+    eligible:
+      readiness.eligible &&
+      !visualPreflight.sendBlocked &&
+      activationMode !== "disabled",
+    reasons: [
+      ...new Set([
+        ...readiness.reasons,
+        ...(visualPreflight.sendBlocked ? ["visual_preflight_blocked"] : []),
+        ...(activationMode === "disabled" ? ["public_signing_disabled"] : []),
+      ]),
+    ],
+  };
   function jumpToIssue(issue: SignatureVisualPreflightIssue) {
     setStep(3);
     setPageIndex(issue.pageIndex);
@@ -919,7 +935,7 @@ export default function SignatureDraftEditor({
               <Summary
                 label="Estado"
                 value={
-                  readiness.eligible && !visualPreflight.sendBlocked
+                  submissionReadiness.eligible
                     ? "Listo"
                     : "Bloqueado"
                 }
@@ -938,7 +954,7 @@ export default function SignatureDraftEditor({
               preflight={visualPreflight}
               onIssue={jumpToIssue}
             />
-            <ReadinessCard readiness={readiness} />
+            <ReadinessCard readiness={submissionReadiness} />
           </div>
         </section>
       )}
@@ -1018,7 +1034,7 @@ export default function SignatureDraftEditor({
               preflight={visualPreflight}
               onIssue={jumpToIssue}
             />
-            <ReadinessCard readiness={readiness} />
+            <ReadinessCard readiness={submissionReadiness} />
           </div>
         </section>
       )}

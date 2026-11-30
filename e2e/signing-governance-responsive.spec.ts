@@ -7,6 +7,10 @@ const enabled = process.env.E2E_SIGNING_ADMIN_QA === "1";
 const fixturePath = path.resolve("tmp/signatures/phase2p-admin-draft.pdf");
 const visualArtifactPath = path.resolve("tmp/admin-ux-artifacts");
 
+function futureExpiryDate() {
+  return new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
 async function login(page: Page) {
   await page.goto("/admin/login");
   await page.getByLabel("Usuario").fill(process.env.E2E_ADMIN_USERNAME || "synthetic-signing-admin");
@@ -20,10 +24,10 @@ async function login(page: Page) {
 async function createDraft(page: Page, title: string) {
   await page.goto("/admin/signatures/nuevo", { waitUntil: "domcontentloaded" });
   await page.getByLabel(/T.tulo interno/).fill(title);
-  await page.getByLabel(/Tipo de documento/).selectOption("transaction_acknowledgment");
+  await page.getByLabel(/Tipo de documento/).fill("ordinary_brokerage_agreement");
   await page.getByLabel("Forma de firma").selectOption("grouped");
-  await page.getByLabel(/Fecha de expiraci.n/).fill("2026-09-30");
-  await page.getByLabel(/PDF fuente/).setInputFiles(fixturePath);
+  await page.getByLabel(/Fecha de expiraci.n/).fill(futureExpiryDate());
+  await page.getByLabel(/Arrastra tu PDF aqu/i).setInputFiles(fixturePath);
   const [response] = await Promise.all([
     page.waitForResponse((item) => item.url().endsWith("/api/admin/signatures/drafts") && item.request().method() === "POST", { timeout: 120_000 }),
     page.getByRole("button", { name: "Guardar y continuar" }).click(),
@@ -63,7 +67,7 @@ test.describe("Phase 2P operational signing UX", () => {
 
   test.beforeEach(async ({ page }) => login(page));
 
-  test("desktop user can prepare recipients and fields, then understand the governance blocker", async ({ page }, testInfo) => {
+  test("desktop user can prepare recipients and fields, then sees consistent send readiness", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop-chromium", "Desktop journey runs once in desktop Chromium.");
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -87,25 +91,35 @@ test.describe("Phase 2P operational signing UX", () => {
     await expect(page.getByText("1/8", { exact: true })).toBeVisible({ timeout: 60_000 });
 
     await page.getByRole("button", { name: "Campos", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "3. Coloca los campos" })).toBeVisible();
-    await page.getByRole("button", { name: "+ Firma" }).click();
-    const field = page.getByRole("button", { name: /Mover campo Firma/ });
+    await expect(page.getByRole("heading", { name: "Coloca los campos" })).toBeVisible();
+    await page.getByRole("button", { name: "Firma", exact: true }).click();
+    const field = page.getByRole("button", { name: /Mover Firma/ });
     await expect(field).toBeVisible({ timeout: 60_000 });
     await field.focus();
     await field.press("ArrowRight");
     await page.getByRole("combobox", { name: "Página", exact: true }).selectOption("1");
     await expect(page.getByLabel("Página 2 del PDF")).toBeVisible();
-    await page.getByRole("button", { name: "Revisar", exact: true }).click();
+    await page.getByRole("button", { name: "Revisar", exact: true }).last().click();
     await page.screenshot({ fullPage: true, path: path.join(visualArtifactPath, "firmas-editor-desktop.png") });
-    await expect(page.getByText("Falta configuración para enviar este documento.")).toBeVisible();
+    await expect(page.getByText("LISTO", { exact: true }).or(page.getByText("BLOQUEADO", { exact: true }))).toBeVisible();
     await expect(page.getByText(/Readiness SHA-256/)).toBeHidden();
-    const governance = page.getByRole("link", { name: "Abrir Configuración de Firmas" });
+    const governance = page.getByRole("link", { name: "Ver estado", exact: true });
     await expect(governance).toBeVisible();
-    await governance.click();
-    await expect(page).toHaveURL(/\/admin\/signatures\/configuracion/);
+    await expect(governance).toHaveAttribute("href", "/admin/signatures/gobernanza");
+    await page.goto("/admin/signatures/gobernanza", { waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL(/\/admin\/signatures\/gobernanza/);
     await page.screenshot({ fullPage: true, path: path.join(visualArtifactPath, "configuracion-desktop.png") });
     await page.goBack();
     await expect(page).toHaveURL(new RegExp(`/admin/signatures/${documentId}`));
+    await page.getByRole("button", { name: "Enviar", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Enviar para firma" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Siguiente", exact: true })).toHaveCount(0);
+    const sendButton = page.getByRole("button", { name: /Enviar para firma|Envío bloqueado/ });
+    if (await sendButton.isEnabled()) {
+      await expect(page.getByText("LISTO", { exact: true })).toBeVisible();
+    } else {
+      await expect(page.getByText("BLOQUEADO", { exact: true })).toBeVisible();
+    }
     // The signing-only fixture intentionally omits the unrelated propiedades catalog;
     // production Admin route health is verified separately after deployment.
     expect(errors.filter((message) => !message.includes('relation "propiedades" does not exist'))).toEqual([]);
@@ -225,10 +239,12 @@ test.describe("Phase 2P operational signing UX", () => {
     for (const width of [360, 390, 412]) {
       await page.setViewportSize({ width, height: 915 });
       await page.goto("/admin/signatures/gobernanza", { waitUntil: "domcontentloaded" });
-      await expect(page.getByRole("heading", { name: "Gobernanza", exact: true })).toBeVisible();
-      await expect(page.getByRole("navigation", { name: "Secciones de gobernanza" })).toBeVisible();
-      await expect(page.getByText("Preparación para canary interno", { exact: true })).toBeVisible();
-      await expect(page.getByText("Documentos permitidos", { exact: true }).first()).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Estado y soporte", exact: true })).toBeVisible();
+      await expect(page.getByText("Firma pública", { exact: true })).toBeVisible();
+      await expect(page.getByText("Idiomas", { exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Recuperación", exact: true })).toBeVisible();
+      await expect(page.getByText("Neon", { exact: true })).toBeVisible();
+      await expect(page.getByText("R2", { exact: true })).toBeVisible();
       const geometry = await page.evaluate(() => ({
         pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         clippedControls: [...document.querySelectorAll<HTMLElement>("button,input,select,textarea,a")].filter((element) => {
