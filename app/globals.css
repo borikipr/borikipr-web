@@ -1157,8 +1157,11 @@ textarea {
   border-radius: 0.4rem;
 }
 .signer-complete-bar {
-  @apply sticky bottom-2 z-30 mt-3 flex justify-end border border-slate-200 bg-white/95 p-2.5 shadow-lg backdrop-blur;
+  @apply sticky bottom-2 z-30 mt-3 flex flex-wrap items-center justify-end gap-2 border border-slate-200 bg-white/95 p-2.5 shadow-lg backdrop-blur;
   border-radius: 0.4rem;
+}
+.signer-fields-panel li[data-required-focus] .signer-field-card {
+  @apply ring-2 ring-[#11518b];
 }
 .signature-adoption-backdrop {
   @apply fixed inset-0 z-[100] flex items-end justify-center overflow-y-auto bg-slate-950/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-5;
@@ -1190,16 +1193,14 @@ textarea {
   @apply mt-5 min-h-12 w-full rounded-lg bg-[#0d1b2a] px-5 py-3 font-semibold text-white sm:w-auto;
 }
 .drawn-mark-canvas {
-  @apply mt-3 block w-full touch-none select-none rounded-lg border-2 border-slate-400 bg-white outline-none focus:border-[#11518b] focus:ring-4 focus:ring-blue-100;
-  height: 10rem;
+  @apply mt-3 block h-auto w-full max-w-[30rem] touch-none select-none rounded-lg bg-white outline-none ring-2 ring-slate-400 focus:ring-[#11518b];
+  color-scheme: only light;
+  forced-color-adjust: none;
   cursor: crosshair;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
   touch-action: none;
-}
-.drawn-mark-canvas.is-initials {
-  height: 7.5rem;
 }
 .signature-completion-page {
   @apply mx-auto flex min-h-screen max-w-xl items-center px-5 py-12;

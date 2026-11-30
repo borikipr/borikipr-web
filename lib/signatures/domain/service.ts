@@ -23,6 +23,7 @@ import {
   verifySignerSession,
 } from "./session";
 import { normalizeSignerCapture, type SignerCaptureInput } from "../signer/capture";
+import { AUTOMATIC_SIGNATURE_FIELD_TYPES } from "../signer/required-fields";
 import {
   assertAllowedDocumentTransition,
   assertAllowedParticipantTransition,
@@ -1816,9 +1817,9 @@ export function createSignatureDomainServices({
       const signedDate = `${part("year")}-${part("month")}-${part("day")}`;
       const automaticFields = await transaction.unsafe<{ id: string; field_type: "date_signed" | "signer_name" }>(
         `SELECT f.id::text, f.field_type FROM public.signature_fields f
-          WHERE f.participant_id=$1::uuid AND f.field_type IN ('date_signed','signer_name')
+          WHERE f.participant_id=$1::uuid AND f.field_type=ANY($2::text[])
             AND NOT EXISTS (SELECT 1 FROM public.signature_field_values fv WHERE fv.signature_field_id=f.id)
-          ORDER BY f.tab_order FOR UPDATE OF f`, [context.participantId]
+          ORDER BY f.tab_order FOR UPDATE OF f`, [context.participantId, AUTOMATIC_SIGNATURE_FIELD_TYPES]
       );
       for (const field of automaticFields) {
         const automaticValue = field.field_type === "date_signed" ? signedDate : participantRows[0].name_snapshot;

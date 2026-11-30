@@ -1,58 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, type PointerEvent } from "react";
-import {
-  appendDrawingPoints,
-  MAX_DRAWING_STROKES,
-  normalizedDrawingPoint,
-} from "@/lib/signatures/drawing";
+import { useCallback, useLayoutEffect, useRef, type PointerEvent } from "react";
+import { drawingPointCount, MAX_DRAWING_POINTS, MAX_DRAWING_STROKES, normalizedDrawingPoint } from "@/lib/signatures/drawing";
 import type { DrawnStroke, PdfPoint } from "@/lib/signatures/prototype/types";
 
-function renderStrokes(
-  canvas: HTMLCanvasElement,
-  strokes: readonly DrawnStroke[],
-  kind: "signature" | "initials",
-) {
-  const bounds = canvas.getBoundingClientRect();
-  const ratio = Math.min(window.devicePixelRatio || 1, 3);
-  const width = Math.max(1, Math.round(bounds.width * ratio));
-  const height = Math.max(1, Math.round(bounds.height * ratio));
-  if (canvas.width !== width || canvas.height !== height) {
-    canvas.width = width;
-    canvas.height = height;
-  }
-  const context = canvas.getContext("2d");
-  if (!context) return;
-  context.clearRect(0, 0, width, height);
-  context.setTransform(ratio, 0, 0, ratio, 0, 0);
-  context.lineCap = "round";
-  context.lineJoin = "round";
-  context.lineWidth = kind === "initials" ? 2.35 : 2.1;
-  context.strokeStyle = "#0d1b2a";
+const DRAWING_ASPECT_RATIO = 3;
 
-  for (const stroke of strokes) {
-    if (!stroke.length) continue;
-    context.beginPath();
-    context.moveTo(stroke[0].x * bounds.width, stroke[0].y * bounds.height);
-    if (stroke.length === 2) {
-      context.lineTo(stroke[1].x * bounds.width, stroke[1].y * bounds.height);
-    } else {
-      for (let index = 1; index < stroke.length - 1; index += 1) {
-        const current = stroke[index];
-        const next = stroke[index + 1];
-        context.quadraticCurveTo(
-          current.x * bounds.width,
-          current.y * bounds.height,
-          ((current.x + next.x) / 2) * bounds.width,
-          ((current.y + next.y) / 2) * bounds.height,
-        );
-      }
-      const last = stroke[stroke.length - 1];
-      context.lineTo(last.x * bounds.width, last.y * bounds.height);
-    }
-    context.stroke();
-  }
-}
+type ActiveStroke = { pointerId: number; width: number; height: number; points: PdfPoint[] };
 
 export default function DrawnMarkCanvas({
   kind,
@@ -66,102 +20,130 @@ export default function DrawnMarkCanvas({
   describedBy: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const aspectInput = useRef<HTMLInputElement>(null);
-  const activePointerId = useRef<number | null>(null);
-  const strokesRef = useRef(strokes);
+  const active = useRef<ActiveStroke | null>(null);
+  const saved = useRef(strokes);
 
   const redraw = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const bounds = canvas.getBoundingClientRect();
-    if (aspectInput.current && bounds.width > 0 && bounds.height > 0) {
-      aspectInput.current.value = String(bounds.width / bounds.height);
+    if (!bounds.width || !bounds.height) return;
+    const ratio = Math.min(window.devicePixelRatio || 1, 3);
+    const width = Math.round(bounds.width * ratio);
+    const height = Math.round(bounds.height * ratio);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
     }
-    renderStrokes(canvas, strokesRef.current, kind);
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    context.setTransform(width / bounds.width, 0, 0, height / bounds.height, 0, 0);
+    // This white backing is display-only. The form submits vector strokes.
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, bounds.width, bounds.height);
+    context.strokeStyle = "#0d1b2a";
+    context.lineCap = "round";
+    context.lineJoin = "round";
+    context.lineWidth = kind === "initials" ? 2.35 : 2.1;
+
+    const visible = active.current ? [...saved.current, active.current.points] : saved.current;
+    for (const [first, ...rest] of visible) {
+      if (!first || !rest.length) continue;
+      context.beginPath();
+      context.moveTo(first.x * bounds.width, first.y * bounds.height);
+      for (const point of rest) context.lineTo(point.x * bounds.width, point.y * bounds.height);
+      context.stroke();
+    }
   }, [kind]);
 
-  useEffect(() => {
-    strokesRef.current = strokes;
+  useLayoutEffect(() => {
+    saved.current = strokes;
     redraw();
   }, [redraw, strokes]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const observer = new ResizeObserver(redraw);
     observer.observe(canvas);
-    return () => observer.disconnect();
+    window.addEventListener("resize", redraw);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", redraw);
+    };
   }, [redraw]);
 
-  function pointsFromEvent(event: PointerEvent<HTMLCanvasElement>) {
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const samples = event.nativeEvent.getCoalescedEvents?.() ?? [event.nativeEvent];
-    return samples.map((sample) =>
-      normalizedDrawingPoint(sample.clientX, sample.clientY, bounds),
-    );
-  }
-
   function begin(event: PointerEvent<HTMLCanvasElement>) {
-    if (!event.isPrimary || strokesRef.current.length >= MAX_DRAWING_STROKES) return;
+    if (!event.isPrimary || event.button !== 0 || active.current ||
+      saved.current.length >= MAX_DRAWING_STROKES ||
+      drawingPointCount(saved.current) > MAX_DRAWING_POINTS - 2) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    if (!bounds.width || !bounds.height || !Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
     event.preventDefault();
-    // Dismiss a lingering Android long-press selection before capturing the
-    // drawing gesture.
     window.getSelection()?.removeAllRanges();
-    activePointerId.current = event.pointerId;
     event.currentTarget.setPointerCapture(event.pointerId);
-    const start = pointsFromEvent(event).at(-1) ?? { x: 0, y: 0 };
-    const next = Object.freeze([...strokesRef.current, Object.freeze([start])]);
-    strokesRef.current = next;
-    onChange(next);
+    // Coalesced samples can be empty on pointerdown, pointerup and pen hover.
+    active.current = { pointerId: event.pointerId, width: bounds.width, height: bounds.height, points: [
+      normalizedDrawingPoint(event.clientX, event.clientY, bounds),
+    ] };
   }
 
   function move(event: PointerEvent<HTMLCanvasElement>) {
-    if (activePointerId.current !== event.pointerId) return;
+    const stroke = active.current;
+    if (!stroke || stroke.pointerId !== event.pointerId || (event.buttons & 1) === 0) return;
     event.preventDefault();
-    const next = appendDrawingPoints(strokesRef.current, pointsFromEvent(event));
-    strokesRef.current = next;
-    onChange(next);
+    const bounds = event.currentTarget.getBoundingClientRect();
+    if (bounds.width !== stroke.width || bounds.height !== stroke.height) {
+      end(event, false);
+      return;
+    }
+    const group = event.nativeEvent.getCoalescedEvents?.();
+    const samples = group?.length ? group : [event.nativeEvent];
+    const available = MAX_DRAWING_POINTS - drawingPointCount(saved.current);
+    for (const sample of samples) {
+      if (stroke.points.length >= available) break;
+      if (!Number.isFinite(sample.clientX) || !Number.isFinite(sample.clientY)) continue;
+      const point = normalizedDrawingPoint(sample.clientX, sample.clientY, bounds);
+      const last = stroke.points.at(-1)!;
+      if (point.x !== last.x || point.y !== last.y) stroke.points.push(point);
+    }
+    redraw();
   }
 
-  function finish(event: PointerEvent<HTMLCanvasElement>) {
-    if (activePointerId.current !== event.pointerId) return;
-    event.preventDefault();
-    let next = appendDrawingPoints(strokesRef.current, pointsFromEvent(event));
-    const last = next.at(-1);
-    if (last?.length === 1) next = appendDrawingPoints(next, [last[0] as PdfPoint]);
-    strokesRef.current = next;
-    onChange(next);
+  function end(event: PointerEvent<HTMLCanvasElement>, keep: boolean) {
+    const stroke = active.current;
+    if (!stroke || stroke.pointerId !== event.pointerId) return;
+    active.current = null;
+    // Only contact movement contributes ink. Release and cancellation may carry
+    // a synthesized position that is unrelated to the last contact point.
+    if (keep && stroke.points.length > 1) {
+      saved.current = [...saved.current, stroke.points];
+      onChange(saved.current);
+    }
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
-    activePointerId.current = null;
-  }
-
-  function cancel(event: PointerEvent<HTMLCanvasElement>) {
-    if (activePointerId.current !== event.pointerId) return;
-    event.preventDefault();
-    // A canceled touch is not a pen-up at its reported coordinates. Android
-    // can cancel a pointer when text selection or a system gesture takes over;
-    // appending that position draws a stray line across the signature.
-    const next = Object.freeze(strokesRef.current.slice(0, -1));
-    strokesRef.current = next;
-    onChange(next);
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-    activePointerId.current = null;
+    redraw();
   }
 
   return (
-    <canvas
-      aria-describedby={describedBy}
-      aria-label={kind === "initials" ? "Área para dibujar las iniciales" : "Área para dibujar la firma"}
-      className={`drawn-mark-canvas is-${kind}`}
-      onPointerCancel={cancel}
-      onPointerDown={begin}
-      onPointerMove={move}
-      onPointerUp={finish}
-      ref={canvasRef}
-      tabIndex={0}
-    />
+    <>
+      <input type="hidden" name="drawingAspectRatio" value={DRAWING_ASPECT_RATIO} />
+      <canvas
+        aria-describedby={describedBy}
+        aria-label={kind === "initials" ? "Área para dibujar las iniciales" : "Área para dibujar la firma"}
+        className="drawn-mark-canvas"
+        draggable={false}
+        onContextMenu={(event) => event.preventDefault()}
+        onDragStart={(event) => event.preventDefault()}
+        onLostPointerCapture={(event) => end(event, false)}
+        onPointerCancel={(event) => end(event, false)}
+        onPointerDown={begin}
+        onPointerMove={move}
+        onPointerUp={(event) => end(event, true)}
+        ref={canvasRef}
+        style={{ aspectRatio: DRAWING_ASPECT_RATIO }}
+        tabIndex={0}
+      />
+    </>
   );
 }

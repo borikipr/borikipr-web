@@ -9,6 +9,7 @@ import SignerFieldForm from "./SignerFieldForm";
 import SignerDocumentViewer from "./SignerDocumentViewer";
 import SignerActionForm from "./SignerActionForm";
 import SignerRequiredFieldNavigator from "./SignerRequiredFieldNavigator";
+import SignerCompletionForm from "./SignerCompletionForm";
 
 export const dynamic = "force-dynamic";
 
@@ -97,7 +98,7 @@ export default async function SignerSessionPage() {
           <>
             <SignerRequiredFieldNavigator fields={view.fields} />
             <div className="signer-workspace-grid">
-              <SignerDocumentViewer pageCount={view.page_count} />
+              <SignerDocumentViewer pageCount={view.page_count} fields={view.fields} />
               <aside
                 className="signer-fields-panel"
                 aria-label="Campos para completar"
@@ -127,17 +128,7 @@ export default async function SignerSessionPage() {
                 </ol>
               </aside>
             </div>
-            <SignerActionForm
-              action="/api/signatures/session/complete"
-              destination="/firmar/completado"
-              errorMessage="No se pudo completar la participación. Revisa los campos e intenta nuevamente."
-              className="signer-complete-bar"
-            >
-              <input type="hidden" name="csrf" value={csrf} />
-              <button className="min-h-12 w-full rounded-lg bg-emerald-700 px-5 py-3 font-semibold text-white sm:w-auto">
-                Finalizar
-              </button>
-            </SignerActionForm>
+            <SignerCompletionForm fields={view.fields} csrf={csrf} />
           </>
         )}
       </section>

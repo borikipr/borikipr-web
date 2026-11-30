@@ -30,5 +30,10 @@ export async function POST(request: Request) {
     response.cookies.set(SIGNER_COOKIE_NAME, "", { path: SIGNER_COOKIE_PATH, maxAge: 0 });
     response.cookies.set(SIGNER_CSRF_COOKIE_NAME, "", { path: SIGNER_COOKIE_PATH, maxAge: 0 });
     return response;
-  } catch { return new Response(null, { status: 400 }); }
+  } catch (error) {
+    if (error instanceof Error && error.message === "signature_required_fields_incomplete") {
+      return new Response(null, { status: 409 });
+    }
+    return new Response(null, { status: 400 });
+  }
 }

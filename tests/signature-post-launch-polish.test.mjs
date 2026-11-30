@@ -58,7 +58,8 @@ test("signer and Admin UI expose drawn initials and consistent accessible action
   assert.match(canvas,/getCoalescedEvents/);
   assert.match(canvas,/devicePixelRatio/);
   assert.match(canvas,/ResizeObserver/);
-  assert.match(canvas,/quadraticCurveTo/);
+  assert.match(canvas,/context\.beginPath\(\)/);
+  assert.match(canvas,/context\.moveTo\(first\.x/);
   assert.match(canvas,/onPointerCancel/);
   const styles=await source("app/globals.css");
   assert.match(styles,/\.drawn-mark-canvas[\s\S]*?bg-white/);
