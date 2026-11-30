@@ -13,6 +13,21 @@ export function signatureStatusLabel(status: string) {
   return SIGNATURE_STATUS_LABELS[status] ?? "Estado desconocido";
 }
 
+/** Date input default for a new copy, interpreted as a Puerto Rico calendar date. */
+export function defaultSignatureExpirationDateInput(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Puerto_Rico",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const year = Number(parts.find((part) => part.type === "year")?.value);
+  const month = Number(parts.find((part) => part.type === "month")?.value);
+  const day = Number(parts.find((part) => part.type === "day")?.value);
+  const date = new Date(Date.UTC(year, month - 1, day + 30));
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
+}
+
 export function signatureStatusTone(status: string) {
   if (status === "completed") return "bg-green-100 text-green-800";
   if (status === "sent" || status === "viewed" || status === "partially_signed") return "bg-blue-100 text-blue-800";

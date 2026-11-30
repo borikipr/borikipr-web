@@ -4,6 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { signatureActionPolicy } from "../lib/signatures/action-policy.ts";
+import { defaultSignatureExpirationDateInput } from "../lib/signatures/admin-ux.ts";
 
 const root=path.dirname(fileURLToPath(new URL("../package.json",import.meta.url)));
 const source=(name)=>readFile(path.join(root,name),"utf8");
@@ -23,6 +24,15 @@ test("Signing actions use one canonical eligibility result in list and detail",a
   assert.ok(!signatureActionPolicy({status:"completed",operationallyHidden:false,sourceAvailable:true,deletionEligible:false}).includes("delete"));
   for(const status of ["draft","sent","viewed","partially_signed","completed","voided","expired","archived"]){assert.ok(signatureActionPolicy({status,operationallyHidden:status==="archived",sourceAvailable:true,deletionEligible:true}).includes("delete"),status);}
   assert.match(actions,/Descargar|deletionMode/);
+});
+
+test("duplicate and correction dialogs default to an editable future Puerto Rico expiration date",async()=>{
+  assert.equal(defaultSignatureExpirationDateInput(new Date("2026-11-30T05:00:00.000Z")),"2026-12-30");
+  assert.equal(defaultSignatureExpirationDateInput(new Date("2026-12-31T12:00:00.000Z")),"2027-01-30");
+  const actions=await source("components/admin/signatures/SignatureDocumentActions.tsx");
+  assert.match(actions,/La nueva fecha se propone a 30 días y puedes cambiarla/);
+  assert.equal((actions.match(/defaultValue=\{defaultSignatureExpirationDateInput\(\)\}/g)||[]).length,2);
+  assert.equal((actions.match(/min=\{defaultSignatureExpirationDateInput\(\)\}/g)||[]).length,2);
 });
 
 test("manual media URL controls are absent while upload-backed hidden compatibility remains",async()=>{

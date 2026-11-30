@@ -40,6 +40,8 @@ async function loadRuntimeSecrets() {
   }
 }
 const runtimeSecrets = await loadRuntimeSecrets();
+const port = process.env.SIGNING_ISOLATED_PORT ?? "3100";
+if (!/^3\d{3,4}$/.test(port)) throw new Error("signature_isolated_port_invalid");
 const childEnvironment = {
   ...process.env,
   NODE_ENV: "development",
@@ -53,9 +55,10 @@ const childEnvironment = {
   SIGNING_ISOLATED_ENVIRONMENT: "true",
   SIGNING_ISOLATED_EMAIL_SINK: "memory",
   SIGNING_ISOLATED_STORAGE_DIR: storagePath,
+  NEXT_DIST_DIR: `.next-signing-isolated-${port}`,
   SESSION_SECRET: runtimeSecrets.session,
   RATE_LIMIT_HASH_SECRET: runtimeSecrets.rateLimit,
-  NEXT_PUBLIC_SITE_URL: "http://127.0.0.1:3100",
+  NEXT_PUBLIC_SITE_URL: `http://127.0.0.1:${port}`,
   NEXT_PUBLIC_GA_MEASUREMENT_ID: "",
   NEXT_PUBLIC_CLARITY_PROJECT_ID: "",
   SIGNATURE_EVENT_HMAC_CURRENT_VERSION: "1",
@@ -88,7 +91,7 @@ const childEnvironment = {
 };
 
 const nextCli = path.join(root, "node_modules", "next", "dist", "bin", "next");
-const child = spawn(process.execPath, [nextCli, "dev", "--webpack", "--hostname", "127.0.0.1", "--port", "3100"], {
+const child = spawn(process.execPath, [nextCli, "dev", "--webpack", "--hostname", "127.0.0.1", "--port", port], {
   cwd: root,
   env: childEnvironment,
   stdio: "inherit",
@@ -104,4 +107,4 @@ async function stop(code = 0) {
 child.on("exit", (code) => stop(code ?? 0));
 process.on("SIGINT", () => stop(0));
 process.on("SIGTERM", () => stop(0));
-console.log("isolated_signing_runtime_started=http://127.0.0.1:3100");
+console.log(`isolated_signing_runtime_started=http://127.0.0.1:${port}`);

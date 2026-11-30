@@ -125,37 +125,43 @@ test.describe("Phase 2P operational signing UX", () => {
     expect(errors.filter((message) => !message.includes('relation "propiedades" does not exist'))).toEqual([]);
   });
 
-  test("smart remove cleans an inert draft and archives a draft with evidence", async ({ page }, testInfo) => {
+  test("archive, restore and permanent deletion use concise administrative actions", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop-chromium", "Lifecycle mutation journey runs once in desktop Chromium.");
     const runId = Date.now().toString(36);
-    const inertTitle = `TEST Phase 2P inert cleanup ${runId}`;
-    await createDraft(page, inertTitle);
-    const remove = page.getByText("Quitar solicitud", { exact: true }).locator("..");
-    await page.getByText("Quitar solicitud", { exact: true }).click();
-    await remove.getByLabel("Razón").fill("Limpieza sintética autorizada");
-    await remove.getByLabel(/Confirmo que deseo quitar esta solicitud/).check();
-    await remove.getByRole("button", { name: "Eliminar este borrador" }).click();
-    await expect(page.getByRole("heading", { name: "Fuera de solicitudes activas" })).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByRole("link", { name: "Abrir PDF" })).toHaveCount(0);
-    await page.goto("/admin/signatures?view=active");
-    await expect(page.getByText(inertTitle, { exact: true })).toHaveCount(0);
-    await page.goto("/admin/signatures?view=archived");
-    await expect(page.getByText(inertTitle, { exact: true })).toBeVisible();
+    const title = `TEST Phase 2P archive ${runId}`;
+    const documentId = await createDraft(page, title);
+    await page.goto(`/admin/signatures/${documentId}`);
+    await expect(page.getByText("Quitar solicitud", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Guardar como plantilla", exact: true })).toHaveCount(0);
 
-    const evidenceTitle = `TEST Phase 2P evidence archive ${runId}`;
-    await createDraft(page, evidenceTitle);
-    await addRecipient(page, { name: "Evidencia Sintética", email: "phase2p-evidence@example.test", role: "Arrendatario", order: "1" });
-    const evidenceRemove = page.getByText("Quitar solicitud", { exact: true }).locator("..");
-    await page.getByText("Quitar solicitud", { exact: true }).click();
-    await evidenceRemove.getByLabel("Razón").fill("Retirar prueba sintética del flujo activo");
-    await evidenceRemove.getByLabel(/Confirmo que deseo quitar esta solicitud/).check();
-    await evidenceRemove.getByRole("button", { name: "Quitar de solicitudes activas" }).click();
-    await expect(page.getByRole("heading", { name: "Fuera de solicitudes activas" })).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByText(/evidencia que deba mantenerse/)).toBeVisible();
-    await page.goto("/admin/signatures?view=active");
-    await expect(page.getByText(evidenceTitle, { exact: true })).toHaveCount(0);
+    await page.goto("/admin/signatures?view=drafts");
+    const card = page.locator("article.signature-document-row").filter({ hasText: title });
+    await card.getByRole("button", { name: "Acciones" }).click();
+    await page.getByRole("menuitem", { name: "Archivar" }).click();
+    const archive = page.getByRole("dialog", { name: "Archivar" });
+    await expect(archive.locator('input[type="checkbox"]')).toHaveCount(0);
+    await archive.getByRole("button", { name: "Archivar" }).click();
+
     await page.goto("/admin/signatures?view=archived");
-    await expect(page.getByText(evidenceTitle, { exact: true })).toBeVisible();
+    const archived = page.locator("article.signature-document-row").filter({ hasText: title });
+    await expect(archived.getByText("Borrador", { exact: true })).toBeVisible();
+    await expect(archived.getByText("Archivado", { exact: true })).toBeVisible();
+    await archived.getByRole("button", { name: "Acciones" }).click();
+    await page.getByRole("menuitem", { name: "Desarchivar" }).click();
+    const restore = page.getByRole("dialog", { name: "Desarchivar" });
+    await restore.getByRole("button", { name: "Desarchivar" }).click();
+
+    await page.goto("/admin/signatures?view=drafts");
+    const restored = page.locator("article.signature-document-row").filter({ hasText: title });
+    await expect(restored).toBeVisible();
+    await restored.getByRole("button", { name: "Acciones" }).click();
+    await page.getByRole("menuitem", { name: "Eliminar definitivamente" }).click();
+    const deletion = page.getByRole("dialog", { name: "Eliminar definitivamente" });
+    await deletion.getByRole("checkbox").check();
+    await deletion.getByRole("button", { name: "Eliminar definitivamente" }).click();
+    await expect(page.getByText(title, { exact: true })).toHaveCount(0);
+    await page.goto("/admin/signatures?view=drafts");
+    await expect(page.getByText(title, { exact: true })).toHaveCount(0);
   });
 
   test("signature field resizes horizontally and vertically on the PDF", async ({ page }, testInfo) => {

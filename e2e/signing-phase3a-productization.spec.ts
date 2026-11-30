@@ -80,9 +80,13 @@ test.describe("Phase 3A Borikí Sign product workflow",()=>{
     await selectFieldOwner(owner,"Parte Vendedora Sintética");await page.getByRole("button",{name:"Fecha de firma",exact:true}).click();
     await page.screenshot({fullPage:true,path:path.join(artifacts,"phase3a-editor-desktop.png")});
     await page.getByRole("button",{name:"Revisar",exact:true}).last().click();
-    const template=page.getByText("Guardar como plantilla",{exact:true});await template.click();
-    const templateForm=template.locator("..");await templateForm.getByLabel("Nombre de plantilla").fill("Plantilla Phase 3A sintética");
-    await templateForm.getByRole("button",{name:"Guardar plantilla"}).click();await expect(page.getByText(/Plantilla guardada/)).toBeVisible();
+    await page.goto("/admin/signatures?view=drafts");
+    const sourceCard=page.locator("article.signature-document-row").filter({hasText:title});
+    await sourceCard.getByRole("button",{name:"Acciones"}).click();
+    await page.getByRole("menuitem",{name:"Guardar como plantilla"}).click();
+    const templateDialog=page.getByRole("dialog",{name:"Guardar como plantilla"});
+    await templateDialog.getByLabel("Nombre").fill("Plantilla Phase 3A sintética");
+    await templateDialog.getByRole("button",{name:"Guardar plantilla"}).click();await expect(templateDialog.getByText(/Plantilla guardada/)).toBeVisible();
     await page.goto("/admin/signatures/plantillas");await expect(page.getByText("Plantilla Phase 3A sintética",{exact:true}).first()).toBeVisible();
     await page.getByRole("link",{name:"Usar plantilla"}).first().click();
     await expect(page.getByText(/no reutiliza personas, firmas ni accesos/)).toBeVisible();
