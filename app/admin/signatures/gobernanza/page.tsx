@@ -3,10 +3,13 @@ import { redirect } from "next/navigation";
 import { AdminPageHeader, AdminPageShell } from "@/components/admin/AdminPageShell";
 import StatusBadge from "@/components/admin/StatusBadge";
 import { requireAdminBaseline } from "@/lib/admin/access-context";
+import { getAdminAccessContext } from "@/lib/admin/access-context";
 import { sql } from "@/lib/db";
 import { createPostgresSignatureDatabase } from "@/lib/signatures/domain/database";
 import { getSignatureGovernanceReadiness } from "@/lib/signatures/governance-readiness";
 import { inspectProductionPublicLaunchGate } from "@/lib/signatures/public-launch";
+import { isPublicSigningEnabled } from "@/lib/signatures/public-config";
+import { PublicLaunchAuthorizationForm } from "./PublicLaunchAuthorizationForm";
 
 export const dynamic = "force-dynamic";
 
@@ -20,9 +23,15 @@ const BLOCKER_LABELS: Record<string, string> = {
   event_keys_unavailable: "La integridad y validación del servicio requieren revisión.",
   neon_restore_unproven: "La recuperación de Neon requiere atención.",
   r2_independent_recovery_unproven: "La recuperación de R2 requiere atención.",
-  public_launch_authorization_missing: "La activación de la firma pública requiere revisión.",
   public_readiness_hash_missing: "La integridad y validación del servicio requieren revisión.",
   public_signing_disabled: "La activación de la firma pública requiere revisión.",
+  public_readiness_stale: "La autorización activa corresponde a una preparación anterior; debe renovarse.",
+  public_readiness_hash_mismatch: "El hash de preparación en Vercel no coincide con la configuración actual.",
+  public_launch_authorization_missing: "No existe una autorización pública activa que coincida con la preparación vigente.",
+  document_classification_evidence_invalid: "La evidencia de aprobación de una clasificación no tiene un formato válido.",
+  approved_consent_hash_invalid: "El texto aprobado de consentimiento no coincide con su evidencia de integridad.",
+  approved_privacy_hash_invalid: "El texto aprobado de privacidad no coincide con su evidencia de integridad.",
+  retention_policy_hash_invalid: "La política activa no coincide con su evidencia de integridad.",
 };
 
 function uniqueMessages(messages: readonly string[]) {
@@ -33,9 +42,10 @@ export default async function SignatureGovernancePage() {
   try { await requireAdminBaseline(); } catch { redirect("/admin/sin-acceso"); }
 
   const database = createPostgresSignatureDatabase(sql);
-  const [readiness, publicLaunchGate] = await Promise.all([
+  const [readiness, publicLaunchGate, access] = await Promise.all([
     getSignatureGovernanceReadiness(database),
     inspectProductionPublicLaunchGate(database),
+    getAdminAccessContext(),
   ]);
 
   const languagesReady = readiness.consentSlots.every((slot) => slot.approved)
@@ -44,6 +54,10 @@ export default async function SignatureGovernancePage() {
   const r2RecoveryReady = !publicLaunchGate.blockers.includes("r2_independent_recovery_unproven");
   const recoveryReady = neonRecoveryReady && r2RecoveryReady;
   const healthy = publicLaunchGate.allowed && languagesReady && recoveryReady;
+  const publicSigningEnabled = isPublicSigningEnabled(process.env);
+  const canRenewAuthorization = access?.isSuperAdmin === true
+    && publicLaunchGate.readiness.overallStatus === "pass"
+    && !publicSigningEnabled;
   const blockers = uniqueMessages(publicLaunchGate.blockers.map((blocker) => BLOCKER_LABELS[blocker] ?? "Firmas requiere una revisión del equipo autorizado."));
   const recoveryBlockers = uniqueMessages(publicLaunchGate.blockers
     .filter((blocker) => blocker === "neon_restore_unproven" || blocker === "r2_independent_recovery_unproven")
@@ -86,6 +100,16 @@ export default async function SignatureGovernancePage() {
         </ul>
       </div>}
     </section>
+
+    {access?.isSuperAdmin && <section className="surface-card overflow-hidden" aria-labelledby="renovar-lanzamiento">
+      <div className="p-5">
+        <h2 id="renovar-lanzamiento" className="text-lg font-semibold text-slate-950">Autorización de lanzamiento</h2>
+        <p className="mt-1 text-sm text-slate-600">Preparación actual: <strong>{publicLaunchGate.readiness.overallStatus === "pass" ? "lista" : "bloqueada"}</strong>. Clasificaciones: {publicLaunchGate.readiness.documentTypes.length ? publicLaunchGate.readiness.documentTypes.join(", ") : "ninguna elegible"}.</p>
+        {!canRenewAuthorization && publicLaunchGate.readiness.overallStatus !== "pass" && <div className="mt-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="alert">Resuelve los requisitos de preparación indicados arriba antes de renovar la autorización. No se puede aprobar un estado bloqueado.</div>}
+        {!canRenewAuthorization && publicLaunchGate.readiness.overallStatus === "pass" && publicSigningEnabled && <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">Para renovar con seguridad, apaga temporalmente <code>SIGNING_PUBLIC_ENABLED</code> en Production y despliega ese cambio. Luego regresa aquí y registra la autorización. La firma permanecerá pausada durante el cambio.</div>}
+      </div>
+      {canRenewAuthorization && <PublicLaunchAuthorizationForm />}
+    </section>}
 
     <section className="surface-card overflow-hidden" aria-labelledby="recuperacion">
       <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-start sm:justify-between">

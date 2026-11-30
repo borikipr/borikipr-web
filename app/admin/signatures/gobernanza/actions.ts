@@ -16,7 +16,7 @@ import {
   PUBLIC_LAUNCH_CONFIRMATION_PHRASE,
 } from "@/lib/signatures/public-launch";
 
-export type GovernanceActionState = Readonly<{ ok: boolean; message: string }>;
+export type GovernanceActionState = Readonly<{ ok: boolean; message: string; readinessHash?: string }>;
 
 function value(data: FormData, name: string) { return String(data.get(name) ?? "").trim(); }
 function checked(data: FormData, name: string) { return data.getAll(name).map(String).includes("true"); }
@@ -49,7 +49,13 @@ async function context() {
 }
 function refresh() { revalidatePath("/admin/signatures/gobernanza"); revalidatePath("/admin/signatures/gobernanza/gestion"); }
 async function run(operation: () => Promise<unknown>, success: string): Promise<GovernanceActionState> {
-  try { await operation(); refresh(); return { ok: true, message: success }; }
+  try {
+    const result = await operation();
+    refresh();
+    const readinessHash = result && typeof result === "object" && "readinessHash" in result
+      && typeof result.readinessHash === "string" ? result.readinessHash : undefined;
+    return { ok: true, message: success, ...(readinessHash ? { readinessHash } : {}) };
+  }
   catch (error) {
     const code = error instanceof Error ? error.message : "signature_governance_rejected";
     const messages: Record<string,string> = {
@@ -72,7 +78,7 @@ async function run(operation: () => Promise<unknown>, success: string): Promise<
       signature_production_canary_scope_invalid: "El alcance del canary no es válido.",
       signature_public_launch_confirmation_required: `Marca la confirmación y escribe ${PUBLIC_LAUNCH_CONFIRMATION_PHRASE}.`,
       signature_public_launch_flag_must_be_off: "La firma pública debe permanecer apagada mientras se registra la autorización.",
-      signature_public_launch_already_authorized: "Ya existe una autorización pública activa.",
+      signature_public_launch_reauthorization_conflict: "No se pudo renovar la autorización activa; vuelve a cargar el estado.",
     };
     if(code.startsWith("signature_preflight_blocked:")) {
       const blockers=code.slice(code.indexOf(":")+1).split(",");
@@ -191,8 +197,8 @@ export async function revokeInternalCanaryAction(_:GovernanceActionState,data:Fo
 
 export async function authorizePublicLaunchAction(_:GovernanceActionState,data:FormData) {
   return run(async()=>{const {session}=await context();const runtime=createSignatureDomainRuntime();
-    await authorizeProductionPublicLaunch({database:runtime.database,actorAdminId:session.id,
+    return authorizeProductionPublicLaunch({database:runtime.database,actorAdminId:session.id,
       explicitConfirmation:checked(data,"explicitConfirmation"),confirmationPhrase:value(data,"confirmationPhrase"),
       notes:value(data,"notes")});
-  },"Autorización pública y snapshot canónico registrados. La bandera pública permanece desactivada.");
+  },"Autorización pública renovada. La bandera permanece desactivada hasta actualizar el hash en Vercel.");
 }
