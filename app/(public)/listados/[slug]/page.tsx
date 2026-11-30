@@ -347,45 +347,8 @@ ${propiedadUrl}`
             </Link>
           </div>
 
-          <div className="flex flex-col gap-12 lg:grid lg:grid-cols-[1.35fr_1fr] lg:items-start">
-            <div className="contents lg:block lg:min-w-0">
-              <div className="relative order-1 min-w-0">
-                <GaleriaPropiedad
-                  imagenes={propiedad.imagenes}
-                  titulo={propiedad.titulo}
-                />
-
-                <div className="pointer-events-none absolute left-6 top-6 flex flex-wrap gap-3">
-                  <span
-                    className={`rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] ${estadoClasses(
-                      propiedad.estado
-                    )}`}
-                  >
-                    {estadoLabel(propiedad.estado, copy)}
-                  </span>
-
-                  {propiedad.destacado && (
-                    <span className="rounded-full bg-white/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#11518b]">
-                      {copy.featured}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div className="order-3 max-w-4xl lg:mt-12">
-                <p className="eyebrow">{copy.descriptionEyebrow}</p>
-
-                <h2 className="mt-4 text-3xl font-bold text-[#11518B]">
-                  {copy.descriptionTitle}
-                </h2>
-
-                <p className="mt-6 whitespace-pre-line text-lg leading-relaxed text-[#4d4d4d]">
-                  {propiedad.descripcion}
-                </p>
-              </div>
-            </div>
-
-            <div className="order-4 min-w-0 lg:order-none">
+          <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[1.35fr_1fr] lg:items-start lg:gap-12">
+            <div className="min-w-0 lg:col-span-2">
               <p className="eyebrow">
                 {propiedad.tipoNegocio === "venta" ? copy.sale : copy.rent}
               </p>
@@ -401,58 +364,159 @@ ${propiedadUrl}`
               <p className="mt-6 text-3xl font-bold tracking-tight text-[#11518b]">
                 {formatoPrecio(propiedad.precio, propiedad.tipoNegocio, copy)}
               </p>
+            </div>
 
-              <PropertyShareKit
-                canonicalUrl={propiedadUrl}
-                propertySlug={propiedad.slug}
-                propertyTitle={propiedad.titulo}
-                locale={locale}
-                copy={copy.shareKit}
+            <div className="relative min-w-0 lg:col-start-1 lg:row-start-2">
+              <GaleriaPropiedad
+                imagenes={propiedad.imagenes}
+                titulo={propiedad.titulo}
               />
 
-              {propiedad.estado === "bajo_contrato" && (
-                <div className="mt-6 rounded-2xl border border-[#d4af37] bg-[#fff9e6] p-6">
-                  <p className="text-sm font-semibold uppercase tracking-[0.15em] text-[#d4af37]">
-                    {copy.underContractTitle}
-                  </p>
+              <div className="pointer-events-none absolute left-6 top-6 flex flex-wrap gap-3">
+                <span
+                  className={`rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] ${estadoClasses(
+                    propiedad.estado
+                  )}`}
+                >
+                  {estadoLabel(propiedad.estado, copy)}
+                </span>
 
-                  <p className="mt-2 leading-relaxed text-[#4d4d4d]">
-                    {copy.underContractDescription}
-                  </p>
+                {propiedad.destacado && (
+                  <span className="rounded-full bg-white/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#11518b]">
+                    {copy.featured}
+                  </span>
+                )}
+              </div>
+            </div>
 
-                  <div className="mt-4">
-                    <Link href={getEquivalentRoute("/contact", locale) ?? "/contact"} className="btn-primary px-5 py-2.5">
-                      {propiedad.listingProfessional ? copy.contact : copy.talkToIvonne}
-                    </Link>
+            <div className="min-w-0 lg:col-start-2 lg:row-start-2 lg:row-end-4">
+              <div>
+                {propiedad.estado === "bajo_contrato" && (
+                  <div className="mt-6 rounded-2xl border border-[#d4af37] bg-[#fff9e6] p-6">
+                    <p className="text-sm font-semibold uppercase tracking-[0.15em] text-[#d4af37]">
+                      {copy.underContractTitle}
+                    </p>
+
+                    <p className="mt-2 leading-relaxed text-[#4d4d4d]">
+                      {copy.underContractDescription}
+                    </p>
+
+                    <div className="mt-4">
+                      <Link href={getEquivalentRoute("/contact", locale) ?? "/contact"} className="btn-primary px-5 py-2.5">
+                        {propiedad.listingProfessional ? copy.contact : copy.talkToIvonne}
+                      </Link>
+                    </div>
+                  </div>
+                )}
+
+                {propiedad.origenListado === "co_broke" && (
+                  <div className="mt-6 rounded-2xl border border-[#d4af37] bg-[#fff9e6] p-6">
+                    <p className="text-sm font-semibold uppercase tracking-[0.15em] text-[#d4af37]">
+                      {copy.collaborationTitle}
+                    </p>
+
+                    <p className="mt-2 leading-relaxed text-[#4d4d4d]">
+                      {propiedad.listingProfessional
+                        ? copy.collaborationDescriptionWithProfessional.replace("{name}", propiedad.listingProfessional.displayName)
+                        : copy.collaborationDescription}
+                    </p>
+                  </div>
+                )}
+
+                {propiedad.origenListado === "externo" && (
+                  <div className="mt-6 rounded-2xl border border-[#d4af37] bg-[#fff9e6] p-6">
+                    <p className="text-sm font-semibold uppercase tracking-[0.15em] text-[#d4af37]">
+                      {copy.externalTitle}
+                    </p>
+
+                    <p className="mt-2 leading-relaxed text-[#4d4d4d]">
+                      {copy.externalDescription}
+                    </p>
+                  </div>
+                )}
+                <div className="mt-8 lg:sticky lg:top-[108px]">
+                  <div className="rounded-3xl border border-[#e8e8e8] bg-[#f8f8f8] p-6 shadow-sm">
+                    <div className="mb-6 space-y-3 empty:hidden">
+                      {propiedad.estado === "coming_soon" && (
+                        <AnalyticsLink
+                          href={getEquivalentRoute(`/properties/${propiedad.slug}/registro-prioritario`, locale) ?? `/properties/${propiedad.slug}/registro-prioritario`}
+                          eventName="priority_registration_cta_click"
+                          eventParams={{
+                            property_slug: propiedad.slug,
+                            status: propiedad.estado,
+                          }}
+                          className="inline-flex w-full items-center justify-center rounded-full bg-[#d4af37] px-6 py-3 text-sm font-semibold text-[#111111] transition hover:bg-[#c19d2f]"
+                        >
+                          {copy.priorityRegistration}
+                        </AnalyticsLink>
+                      )}
+                      {propiedad.formularioShowingActivo && propiedad.fechaShowing && (
+                        <AnalyticsLink
+                          href={getEquivalentRoute(`/listados/${propiedad.slug}/registro-openhouse`, locale) ?? `/listados/${propiedad.slug}/registro-openhouse`}
+                          eventName="showing_profile_cta_click"
+                          eventParams={{ property_slug: propiedad.slug }}
+                          className="inline-flex w-full items-center justify-center rounded-full border border-[#d4af37] px-6 py-3 text-sm font-semibold text-[#111111] transition hover:bg-[#d4af37]"
+                        >
+                          {copy.openHouse}
+                        </AnalyticsLink>
+                      )}
+                    </div>
+
+                    {propiedad.listingProfessional && (
+                      <ListingProfessionalCard
+                        professional={propiedad.listingProfessional}
+                        sectionLabel={copy.listingProfessionalSection}
+                        roleLabel={professionalRoleLabel}
+                        licenseLabel={copy.licenseLabel}
+                        photoAlt={copy.professionalPhotoAlt.replace("{name}", propiedad.listingProfessional.displayName)}
+                      />
+                    )}
+
+                    <PropertyInterestForm
+                      propertyId={propiedad.id}
+                      propertySlug={propiedad.slug}
+                      propertyTitle={propiedad.titulo}
+                      municipality={propiedad.municipio}
+                      professionalName={propiedad.listingProfessional?.displayName ?? "Ivonne Erickson"}
+                    />
+
+                    <div className="mt-6 space-y-3">
+                      {(professionalWhatsappUrl || !propiedad.listingProfessional) && (
+                        <WhatsAppTrackerButton
+                          url={professionalWhatsappUrl ?? whatsappUrl}
+                          slug={propiedad.slug}
+                          ctaLocation={propiedad.listingProfessional ? "listing_professional_card" : "property_detail"}
+                          ariaLabel={propiedad.listingProfessional
+                            ? copy.whatsappAccessible
+                                .replace("{name}", propiedad.listingProfessional.displayName)
+                                .replace("{property}", propiedad.titulo)
+                            : undefined}
+                          className="inline-flex w-full items-center justify-center rounded-full border border-[#25D366] px-6 py-3 text-sm font-semibold text-[#137a3b] transition hover:bg-[#25D366] hover:text-[#0d1b2a]"
+                        >
+                          {copy.whatsapp}
+                        </WhatsAppTrackerButton>
+                      )}
+
+                      {propiedad.estado === "disponible" && (
+                        <Link
+                          href={getEquivalentRoute(`/listados/${propiedad.slug}/perfil-comprador`, locale) ?? `/listados/${propiedad.slug}/perfil-comprador`}
+                          className="inline-flex w-full items-center justify-center rounded-full border border-[#11518b] px-6 py-3 text-sm font-semibold text-[#11518b] transition hover:bg-[#11518b] hover:text-white"
+                        >
+                          {copy.buyerProfile}
+                        </Link>
+                      )}
+                    </div>
+                    <div className="mt-6 border-t border-[#dddddd] pt-6 text-sm text-[#4d4d4d]">
+                      <p className="font-semibold text-[#000000]">
+                        {copy.personalAttentionTitle}
+                      </p>
+                      <p className="mt-2 leading-relaxed">
+                        {copy.personalAttentionDescription}
+                      </p>
+                    </div>
                   </div>
                 </div>
-              )}
-
-              {propiedad.origenListado === "co_broke" && (
-                <div className="mt-6 rounded-2xl border border-[#d4af37] bg-[#fff9e6] p-6">
-                  <p className="text-sm font-semibold uppercase tracking-[0.15em] text-[#d4af37]">
-                    {copy.collaborationTitle}
-                  </p>
-
-                  <p className="mt-2 leading-relaxed text-[#4d4d4d]">
-                    {propiedad.listingProfessional
-                      ? copy.collaborationDescriptionWithProfessional.replace("{name}", propiedad.listingProfessional.displayName)
-                      : copy.collaborationDescription}
-                  </p>
-                </div>
-              )}
-
-              {propiedad.origenListado === "externo" && (
-                <div className="mt-6 rounded-2xl border border-[#d4af37] bg-[#fff9e6] p-6">
-                  <p className="text-sm font-semibold uppercase tracking-[0.15em] text-[#d4af37]">
-                    {copy.externalTitle}
-                  </p>
-
-                  <p className="mt-2 leading-relaxed text-[#4d4d4d]">
-                    {copy.externalDescription}
-                  </p>
-                </div>
-              )}
+              </div>
 
               <div className="mt-8 grid gap-4 rounded-3xl border border-[#e8e8e8] bg-white p-6 text-sm text-[#4d4d4d] shadow-sm sm:grid-cols-2">
                 <div>
@@ -490,87 +554,25 @@ ${propiedadUrl}`
                 </div>
               </div>
 
-              <div className="mt-8 lg:sticky lg:top-[108px]">
-                <div className="rounded-3xl border border-[#e8e8e8] bg-[#f8f8f8] p-6 shadow-sm">
-                  {propiedad.listingProfessional && (
-                    <ListingProfessionalCard
-                      professional={propiedad.listingProfessional}
-                      sectionLabel={copy.listingProfessionalSection}
-                      roleLabel={professionalRoleLabel}
-                      licenseLabel={copy.licenseLabel}
-                      photoAlt={copy.professionalPhotoAlt.replace("{name}", propiedad.listingProfessional.displayName)}
-                    />
-                  )}
+              <PropertyShareKit
+                canonicalUrl={propiedadUrl}
+                propertySlug={propiedad.slug}
+                propertyTitle={propiedad.titulo}
+                locale={locale}
+                copy={copy.shareKit}
+              />
+            </div>
 
-                  <PropertyInterestForm
-                    propertyId={propiedad.id}
-                    propertySlug={propiedad.slug}
-                    propertyTitle={propiedad.titulo}
-                    municipality={propiedad.municipio}
-                    professionalName={propiedad.listingProfessional?.displayName ?? "Ivonne Erickson"}
-                  />
+            <div className="max-w-4xl lg:col-start-1 lg:row-start-3">
+              <p className="eyebrow">{copy.descriptionEyebrow}</p>
 
-                  <div className="mt-6 space-y-3">
-                    {propiedad.estado === "coming_soon" && (
-                      <AnalyticsLink
-                        href={getEquivalentRoute(`/properties/${propiedad.slug}/registro-prioritario`, locale) ?? `/properties/${propiedad.slug}/registro-prioritario`}
-                        eventName="priority_registration_cta_click"
-                        eventParams={{
-                          property_slug: propiedad.slug,
-                          status: propiedad.estado,
-                        }}
-                        className="inline-flex w-full items-center justify-center rounded-full bg-[#d4af37] px-6 py-3 text-sm font-semibold text-[#111111] transition hover:bg-[#c19d2f]"
-                      >
-                        {copy.priorityRegistration}
-                      </AnalyticsLink>
-                    )}
+              <h2 className="mt-4 text-3xl font-bold text-[#11518B]">
+                {copy.descriptionTitle}
+              </h2>
 
-                    {(professionalWhatsappUrl || !propiedad.listingProfessional) && (
-                      <WhatsAppTrackerButton
-                        url={professionalWhatsappUrl ?? whatsappUrl}
-                        slug={propiedad.slug}
-                        ctaLocation={propiedad.listingProfessional ? "listing_professional_card" : "property_detail"}
-                        ariaLabel={propiedad.listingProfessional
-                          ? copy.whatsappAccessible
-                              .replace("{name}", propiedad.listingProfessional.displayName)
-                              .replace("{property}", propiedad.titulo)
-                          : undefined}
-                        className="inline-flex w-full items-center justify-center rounded-full border border-[#25D366] px-6 py-3 text-sm font-semibold text-[#137a3b] transition hover:bg-[#25D366] hover:text-[#0d1b2a]"
-                      >
-                        {copy.whatsapp}
-                      </WhatsAppTrackerButton>
-                    )}
-
-                    {propiedad.estado === "disponible" && (
-                      <Link
-                        href={getEquivalentRoute(`/listados/${propiedad.slug}/perfil-comprador`, locale) ?? `/listados/${propiedad.slug}/perfil-comprador`}
-                        className="inline-flex w-full items-center justify-center rounded-full border border-[#11518b] px-6 py-3 text-sm font-semibold text-[#11518b] transition hover:bg-[#11518b] hover:text-white"
-                      >
-                        {copy.buyerProfile}
-                      </Link>
-                    )}
-
-                    {propiedad.formularioShowingActivo && propiedad.fechaShowing && (
-                      <AnalyticsLink
-                        href={getEquivalentRoute(`/listados/${propiedad.slug}/registro-openhouse`, locale) ?? `/listados/${propiedad.slug}/registro-openhouse`}
-                        eventName="showing_profile_cta_click"
-                        eventParams={{ property_slug: propiedad.slug }}
-                        className="inline-flex w-full items-center justify-center rounded-full border border-[#d4af37] px-6 py-3 text-sm font-semibold text-[#111111] transition hover:bg-[#d4af37]"
-                      >
-                        {copy.openHouse}
-                      </AnalyticsLink>
-                    )}
-                  </div>
-                  <div className="mt-6 border-t border-[#dddddd] pt-6 text-sm text-[#4d4d4d]">
-                    <p className="font-semibold text-[#000000]">
-                      {copy.personalAttentionTitle}
-                    </p>
-                    <p className="mt-2 leading-relaxed">
-                      {copy.personalAttentionDescription}
-                    </p>
-                  </div>
-                </div>
-              </div>
+              <p className="mt-6 whitespace-pre-line text-lg leading-relaxed text-[#4d4d4d]">
+                {propiedad.descripcion}
+              </p>
             </div>
           </div>
         </section>
