@@ -92,8 +92,8 @@ function assertSourceObject(input: SignatureSourceObject) {
 
 function getSigningR2Config() {
   const accountId = process.env.R2_ACCOUNT_ID?.trim();
-  const accessKeyId = process.env.R2_ACCESS_KEY_ID?.trim();
-  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY?.trim();
+  const accessKeyId = process.env.SIGNATURES_R2_ACCESS_KEY_ID?.trim();
+  const secretAccessKey = process.env.SIGNATURES_R2_SECRET_ACCESS_KEY?.trim();
   // Signature PDFs must live in a dedicated private bucket. R2_BUCKET_NAME is
   // also used by public property images and may have public access enabled.
   const bucketName = getSignatureR2BucketName();
