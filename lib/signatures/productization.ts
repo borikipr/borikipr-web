@@ -93,9 +93,9 @@ export function createSignatureProductRepository(database:SignatureDatabase) {
     async templates(status="active") {
       const rows=await database.unsafe<{id:string;name:string;description:string|null;document_type:string;source_document_version_id:string;
         locale:"es-PR"|"en-US";routing_mode:"parallel"|"sequential"|"grouped";requires_broker_signature:boolean;
-        role_blueprint:unknown;field_blueprint:unknown}>(`SELECT id::text,name,description,document_type,source_document_version_id::text,
-          locale,routing_mode,requires_broker_signature,role_blueprint,field_blueprint FROM signature_templates
-          WHERE status=$1 ORDER BY created_at DESC`,[status]);
+        role_blueprint:unknown;field_blueprint:unknown}>(`SELECT t.id::text,t.name,t.description,t.document_type,t.source_document_version_id::text,
+          t.locale,t.routing_mode,t.requires_broker_signature,t.role_blueprint,t.field_blueprint FROM signature_templates t
+          WHERE t.status=$1 ORDER BY t.created_at DESC`,[status]);
       return rows.map((row)=>({id:row.id,name:row.name,description:row.description,documentType:row.document_type,
         sourceDocumentVersionId:row.source_document_version_id,locale:row.locale,routingMode:row.routing_mode,
         requiresBrokerSignature:row.requires_broker_signature,
@@ -104,9 +104,9 @@ export function createSignatureProductRepository(database:SignatureDatabase) {
     async template(id:string) {
       const rows=await database.unsafe<{id:string;name:string;description:string|null;document_type:string;source_document_version_id:string;
         locale:"es-PR"|"en-US";routing_mode:"parallel"|"sequential"|"grouped";requires_broker_signature:boolean;
-        role_blueprint:unknown;field_blueprint:unknown}>(`SELECT id::text,name,description,document_type,source_document_version_id::text,
-          locale,routing_mode,requires_broker_signature,role_blueprint,field_blueprint FROM signature_templates
-          WHERE id=$1::uuid AND status='active'`,[id]);
+        role_blueprint:unknown;field_blueprint:unknown}>(`SELECT t.id::text,t.name,t.description,t.document_type,t.source_document_version_id::text,
+          t.locale,t.routing_mode,t.requires_broker_signature,t.role_blueprint,t.field_blueprint FROM signature_templates t
+          WHERE t.id=$1::uuid AND t.status='active'`,[id]);
       const row=rows[0]; if(!row)return null;
       return {id:row.id,name:row.name,description:row.description,documentType:row.document_type,
         sourceDocumentVersionId:row.source_document_version_id,locale:row.locale,routingMode:row.routing_mode,

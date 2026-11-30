@@ -52,6 +52,7 @@ import { signatureDeliveryLabel } from "@/lib/signatures/admin-ux";
 import { formatPuertoRicoDate, formatPuertoRicoDateTime } from "@/lib/puerto-rico-time";
 import type { SignatureFieldType, SignatureFieldValidationLimits } from "@/lib/signatures/domain/types";
 import { fieldChoiceOptions, fieldMaxLength, SIGNATURE_FIELD_LABELS } from "@/lib/signatures/field-options";
+import { normalizedGestureDelta } from "@/lib/signatures/drawing";
 
 const INITIAL: SignatureAdminActionState = { ok: false, message: "" };
 const COLORS = [
@@ -94,10 +95,8 @@ const READINESS_LABELS: Record<string, string> = {
   expiration_invalid: "Selecciona una fecha de expiración válida.",
   event_keys_unavailable: "La configuración de evidencia no está disponible.",
   public_signing_disabled: "La activación de firma permanece deshabilitada.",
-  document_classification_approval_missing:
-    "Este tipo necesita una clasificación aprobada. Un Super Admin puede gestionarla en Clasificaciones.",
-  document_type_outside_public_scope:
-    "Esta categoría requiere formalidades externas y no está habilitada para firma pública en Borikí.",
+  business_scope_authorization_missing:
+    "La autorización general para firma electrónica no está activa. Contacta al administrador del sistema.",
   approved_consent_missing: "Falta aprobar el consentimiento es-PR.",
   retention_policy_missing:
     "Falta configurar y activar la política de retención.",
@@ -234,16 +233,18 @@ function FieldOverlay({
     event.stopPropagation();
     onSelect();
     const target = event.currentTarget,
-      origin = { x: event.clientX, y: event.clientY, rect };
+      canvasBounds = target.parentElement?.parentElement?.getBoundingClientRect(),
+      origin = { x: event.clientX, y: event.clientY, rect,
+        canvasWidth: Math.max(canvasBounds?.width ?? 1, 1),
+        canvasHeight: Math.max(canvasBounds?.height ?? 1, 1) };
     target.setPointerCapture(event.pointerId);
     const next = (pointer: PointerEvent) => {
-      const scale = Math.max(
-          target.parentElement?.parentElement?.getBoundingClientRect().width ??
-            1,
-          1,
-        ),
-        dx = (pointer.clientX - origin.x) / scale,
-        dy = (pointer.clientY - origin.y) / scale;
+      const { x: dx, y: dy } = normalizedGestureDelta(
+        pointer.clientX - origin.x,
+        pointer.clientY - origin.y,
+        origin.canvasWidth,
+        origin.canvasHeight,
+      );
       return bounded(
         mode === "move"
           ? { ...origin.rect, x: origin.rect.x + dx, y: origin.rect.y + dy }
@@ -913,7 +914,7 @@ export default function SignatureDraftEditor({
             <dl className="mt-5 grid gap-4 sm:grid-cols-2">
               <Summary
                 label="Documento"
-                value={`${detail.title} · ${detail.version.pageCount} páginas`}
+                value={`${detail.title} · ${detail.documentType} · ${detail.version.pageCount} páginas`}
               />
               <Summary
                 label="Expiración"
@@ -1002,7 +1003,8 @@ export default function SignatureDraftEditor({
                 />
                 <span>
                   Confirmo que revisé el documento, destinatarios, campos,
-                  idioma, ruta y expiración. Autorizo el envío para firma.
+                  idioma, ruta y expiración, que tengo autoridad para enviarlo
+                  y que su uso es apto para firma electrónica. Autorizo el envío.
                 </span>
               </label>
               <button
@@ -1268,7 +1270,7 @@ function ReadinessCard({
           </ul>
           <Link
             className="mt-4 inline-flex font-semibold text-[#11518b] hover:underline"
-            href={readiness.reasons.includes("document_classification_approval_missing") ? "/admin/signatures/gobernanza/gestion" : "/admin/signatures/gobernanza"}
+            href="/admin/signatures/gobernanza"
           >
             Ver estado y soporte
           </Link>

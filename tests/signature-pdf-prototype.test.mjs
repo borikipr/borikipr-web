@@ -188,10 +188,12 @@ test("unsafe and unsupported PDF structures are rejected", async (context) => {
   );
 });
 
-test("MIME, source-size, and page-count limits fail closed", async () => {
+test("PDF content is accepted despite inaccurate MIME while source-size and page-count limits fail closed", async () => {
   const valid = await fixture(rejectionDirectory, "valid-ordinary.pdf");
+  const mismatchedMime = await inspectPdfCompatibility({ bytes: valid, mimeType: "text/plain", limits });
+  assert.equal(mismatchedMime.pageCount, 1);
   await assert.rejects(
-    inspectPdfCompatibility({ bytes: valid, mimeType: "text/plain", limits }),
+    inspectPdfCompatibility({ bytes: new Uint8Array([1, 2, 3]), mimeType: "text/plain", limits }),
     (error) => error instanceof PdfCompatibilityError && error.code === "invalid_mime"
   );
   await assert.rejects(

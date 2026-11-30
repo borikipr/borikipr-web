@@ -102,6 +102,7 @@ export default function NewSignatureDraftForm({
             <input
               className="mt-2 w-full rounded-xl border border-[#d9d9d9] px-4 py-3"
               autoComplete="off"
+              list="signature-document-type-suggestions"
               maxLength={120}
               name="documentType"
               placeholder="Ej. Acuse o informe de transacción"
@@ -109,8 +110,20 @@ export default function NewSignatureDraftForm({
               type="text"
             />
             <span className="mt-1 block text-xs text-slate-500">
-              Escribe el tipo. Los tipos personalizados se pueden enviar sin aprobación previa.
+              Escribe cualquier descripción o elige una sugerencia. El texto describe el documento; por sí solo no decide si es elegible para firma.
             </span>
+            <datalist id="signature-document-type-suggestions">
+              <option value="Acuerdo ordinario de corretaje" />
+              <option value="Acuerdo de representación de comprador" />
+              <option value="Acuerdo de representación/listado" />
+              <option value="Adenda ordinaria de transacción" />
+              <option value="Arrendamiento" />
+              <option value="Oferta o contrato ordinario" />
+              <option value="Acuerdo de confidencialidad" />
+              <option value="Autorización de visita" />
+              <option value="Documento administrativo" />
+              <option value="Prueba de firma electrónica" />
+            </datalist>
           </label>
         </div>
         <div>

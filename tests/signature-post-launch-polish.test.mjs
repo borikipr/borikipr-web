@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
-import { appendDrawingPoints, hasAdoptableDrawing, MAX_DRAWING_POINTS, normalizedDrawingPoint } from "../lib/signatures/drawing.ts";
+import { appendDrawingPoints, hasAdoptableDrawing, MAX_DRAWING_POINTS, normalizedDrawingPoint, normalizedGestureDelta } from "../lib/signatures/drawing.ts";
 import { signatureActionPolicy } from "../lib/signatures/action-policy.ts";
 import { normalizeSignerCapture } from "../lib/signatures/signer/capture.ts";
 
@@ -11,6 +11,10 @@ const source=(file)=>readFile(path.join(process.cwd(),file),"utf8");
 test("pointer coordinates remain normalized across CSS and high-DPI canvas sizes",()=>{
   assert.deepEqual(normalizedDrawingPoint(150,100,{left:50,top:50,width:200,height:100}),{x:.5,y:.5});
   assert.deepEqual(normalizedDrawingPoint(-10,999,{left:0,top:0,width:300,height:150}),{x:0,y:1});
+});
+
+test("field drag normalizes horizontal and vertical movement against separate page dimensions",()=>{
+  assert.deepEqual(normalizedGestureDelta(100,100,500,1000),{x:.2,y:.1});
 });
 
 test("drawings are bounded, adoptable only with complete strokes, and retain fast coalesced points",()=>{
@@ -55,9 +59,24 @@ test("signer and Admin UI expose drawn initials and consistent accessible action
   assert.match(canvas,/devicePixelRatio/);
   assert.match(canvas,/ResizeObserver/);
   assert.match(canvas,/quadraticCurveTo/);
+  assert.match(canvas,/onPointerCancel/);
+  const styles=await source("app/globals.css");
+  assert.match(styles,/\.drawn-mark-canvas[\s\S]*?bg-white/);
+  assert.match(styles,/touch-action:\s*none/);
   assert.match(detail,/Descargar documento firmado/);
   assert.match(detail,/Descargar certificado/);
   assert.match(actions,/Acciones/);
   assert.match(actions,/Restaurar/);
   assert.match(actions,/Eliminar definitivamente/);
+});
+
+test("new request accepts an unrestricted free-text document description",async()=>{
+  const form=await source("app/admin/signatures/nuevo/NewSignatureDraftForm.tsx");
+  const editor=await source("components/admin/signatures/SignatureDraftEditor.tsx");
+  const detail=await source("app/admin/signatures/[id]/page.tsx");
+  assert.match(form,/name="documentType"[\s\S]*?type="text"/);
+  assert.match(form,/list="signature-document-type-suggestions"/);
+  assert.match(editor,/tengo autoridad para enviarlo/);
+  assert.match(form,/por sí solo no decide si es elegible/);
+  assert.doesNotMatch(detail,/getSignatureDocumentTypeDefinition|definition\?\.guidance/);
 });

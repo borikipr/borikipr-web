@@ -72,9 +72,6 @@ export async function inspectPdfCompatibility({
   mimeType: string;
   limits: PdfCompatibilityLimits;
 }): Promise<PdfCompatibilityReport> {
-  if (mimeType.toLowerCase().split(";", 1)[0].trim() !== "application/pdf") {
-    throw new PdfCompatibilityError("invalid_mime", "Only application/pdf is accepted.");
-  }
   if (bytes.byteLength === 0 || bytes.byteLength > limits.maximumSourceBytes) {
     throw new PdfCompatibilityError(
       "oversized_pdf",
@@ -84,6 +81,9 @@ export async function inspectPdfCompatibility({
 
   const headerText = new TextDecoder("latin1").decode(bytes.subarray(0, 16));
   const header = PDF_HEADER.exec(headerText);
+  if (!header && mimeType.toLowerCase().split(";", 1)[0].trim() !== "application/pdf") {
+    throw new PdfCompatibilityError("invalid_mime", "The uploaded file is not a PDF.");
+  }
   if (!header) {
     throw new PdfCompatibilityError("malformed_pdf", "PDF header is missing or invalid.");
   }

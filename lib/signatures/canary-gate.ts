@@ -10,16 +10,18 @@ export async function isSignerAccessAuthorized(database: SignatureQueryExecutor,
   if(publicMode){
     const gate=await inspectProductionPublicLaunchGate(database,environment,now);
     if(!gate.allowed||!gate.authorization)return false;
-    const bindings=await database.unsafe<{document_type:string;locale:SignaturePreflightLocale}>(`SELECT d.document_type,cv.locale
+    const bindings=await database.unsafe<{locale:SignaturePreflightLocale}>(`SELECT cv.locale
       FROM signature_participants p
       JOIN signature_document_versions v ON v.id=p.document_version_id
       JOIN signature_documents d ON d.id=v.document_id
+      JOIN signature_document_type_approvals a ON a.id=d.document_type_approval_id
       JOIN signature_consent_versions cv ON cv.id=d.consent_version_id
       WHERE p.id=$1::uuid AND p.document_version_id=$2::uuid AND p.removed_at IS NULL
         AND d.active_version_id=v.id AND d.status IN ('sent','viewed','partially_signed','completed')
-        AND d.document_type_approval_id IS NOT NULL AND d.consent_version_id IS NOT NULL`,
-      [input.participantId,input.documentVersionId]);
-    return Boolean(bindings[0]&&gate.authorization.documentTypes.includes(bindings[0].document_type)
+        AND a.document_scope='ordinary_brokerage' AND a.status='approved' AND a.revoked_at IS NULL AND a.retired_at IS NULL
+        AND a.effective_from<=$3::timestamptz AND d.consent_version_id IS NOT NULL`,
+      [input.participantId,input.documentVersionId,now.toISOString()]);
+    return Boolean(bindings[0]
       &&gate.authorization.locales.includes(bindings[0].locale));
   }
   const canaryMode=isProductionInternalCanaryCapabilityEnabled(environment);

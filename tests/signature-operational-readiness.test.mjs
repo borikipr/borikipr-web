@@ -30,6 +30,8 @@ const migrations = await Promise.all([
   "0032_correct_signature_business_governance.sql",
   "0033_harden_signature_preflight_authorization.sql",
   "0034_add_signature_operational_hiding.sql","0035_productize_boriki_sign.sql",
+  "0055_allow_custom_signature_draft_types.sql",
+  "0056_manage_custom_signature_classifications.sql",
 ].map((name) => readFile(path.join(root, "db/migrations", name), "utf8")));
 const db = new PGlite();
 const executor = (source) => ({ async unsafe(query, parameters = []) { return (await source.query(query, parameters)).rows; } });
