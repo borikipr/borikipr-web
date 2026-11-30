@@ -75,3 +75,10 @@ data or break an older deployment. Never roll back a destructive data
 transformation blindly. For a partial migration, stop traffic to the affected
 workflow, inspect transaction state, and use the migration-specific recovery
 plan or Neon restore point.
+
+Migration `0060` permits a previously restored request to be archived again by
+starting a new visibility cycle. It changes only the existing lifecycle guard
+functions; immutable governance events remain the full archive/restore
+history. Apply it after confirming the 0059 schema fingerprint and review the
+function definitions after execution. Its rollback restores the former
+one-cycle-only guards without changing request rows or audit events.

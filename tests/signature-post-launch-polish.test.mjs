@@ -52,12 +52,12 @@ test("drawn initials use existing vector evidence without weakening typed initia
 });
 
 test("lifecycle action policy is state-aware and deletion fails closed",()=>{
-  assert.deepEqual(signatureActionPolicy({status:"draft",operationallyHidden:false,sourceAvailable:true,deletionEligible:true}),["edit","duplicate","archive","delete"]);
+  assert.deepEqual(signatureActionPolicy({status:"draft",operationallyHidden:false,sourceAvailable:true,deletionEligible:true}),["edit","archive","delete"]);
   const waiting=signatureActionPolicy({status:"partially_signed",operationallyHidden:false,sourceAvailable:true,deletionEligible:false});
-  for(const action of ["view","resend","remind","correct","cancel","duplicate","history"])assert.ok(waiting.includes(action));
+  for(const action of ["view","resend","remind","correct","cancel","history"])assert.ok(waiting.includes(action));
   assert.ok(waiting.includes("archive"));
   const completed=signatureActionPolicy({status:"completed",operationallyHidden:false,sourceAvailable:true,deletionEligible:false});
-  assert.ok(completed.includes("duplicate")&&completed.includes("archive")&&completed.includes("history")&&completed.includes("advanced"));
+  assert.ok(completed.includes("archive")&&completed.includes("history")&&completed.includes("advanced"));
   assert.ok(!completed.includes("delete")&&!completed.includes("cancel"));
   const archived=signatureActionPolicy({status:"completed",operationallyHidden:true,sourceAvailable:true,deletionEligible:false});
   assert.ok(archived.includes("restore")&&!archived.includes("archive"));

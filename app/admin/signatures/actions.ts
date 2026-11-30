@@ -544,9 +544,6 @@ export async function deleteSignatureDraftAction(
   const documentId = value(formData,"documentId");
   try {
     const runtime = createSignatureRuntime();
-    if (!checked(formData, "deleteAcknowledged")) {
-      return { ok:false, message:"Confirma la eliminación antes de continuar." };
-    }
     const result = await createSignatureDraftLifecycleService(runtime.database,runtime.storage).deleteEligibleRecord({
       documentId,actorAdminId:session.id,reason:value(formData,"reason") || "Eliminación solicitada por el administrador",
       explicitConfirmation:true,idempotencyKey:randomUUID(),
@@ -557,6 +554,12 @@ export async function deleteSignatureDraftAction(
       : "Borrador eliminado de la vista operativa y PDF fuente privado removido; la evidencia de auditoría se conservó." };
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
+    const safeCode = /^(signature_[a-z0-9_]+)(?::|$)/i.exec(code)?.[1] ?? "unexpected";
+    const databaseCode = typeof error === "object" && error !== null && "code" in error
+      && typeof (error as { code?: unknown }).code === "string"
+      && /^[0-9A-Z]{5}$/.test((error as { code: string }).code)
+      ? (error as { code: string }).code : undefined;
+    console.error("signature_document_deletion_failed", { code:safeCode, databaseCode });
     if (code.includes("blocked")) return { ok:false, message:"Este registro contiene evidencia protegida o dependencias y no puede eliminarse. Usa Archivar." };
     return { ok:false, message:"No se pudo eliminar de forma segura. No se afirmó una eliminación incompleta." };
   }
@@ -689,19 +692,19 @@ export async function deleteSignatureTemplateAction(_state:SignatureAdminActionS
 
 function puertoRicoExpiry(value:string){if(!/^\d{4}-\d{2}-\d{2}$/.test(value))throw new Error("expiration_invalid");const date=new Date(`${value}T23:59:59-04:00`);if(date.getTime()<=Date.now())throw new Error("expiration_invalid");return date;}
 
-async function cloneSignatureRequest(formData:FormData,mode:"duplicate"|"correct"){
+async function prepareSignatureCorrection(formData:FormData){
   const session=await requireSignatureManager();if(!session)throw new Error("unauthorized");
   const sourceId=value(formData,"documentId");const runtime=createSignatureRuntime();const repository=createSignatureAdminRepository(runtime.database);
   const detail=await repository.detail(sourceId);const descriptor=await repository.sourceDescriptor(sourceId);
   if(!detail||!descriptor||detail.version.sourceDeleted)throw new Error("signature_source_unavailable");
-  if(mode==="correct"&&!['sent','viewed','partially_signed'].includes(detail.status))throw new Error("signature_correction_not_available");
+  if(!['sent','viewed','partially_signed'].includes(detail.status))throw new Error("signature_correction_not_available");
   const bytes=await runtime.storage.getSource({key:descriptor.key,byteCount:descriptor.byteCount,sourceSha256:descriptor.sourceSha256});
   const draftRuntime=createSignatureDraftRuntime();
   const created=await draftRuntime.drafts.createDraft({title:value(formData,"title"),documentType:detail.documentType,
     createdByAdminId:session.id,canonicalLeadId:detail.canonicalLeadId,leadGroupId:detail.leadGroupId,
     expiresAt:puertoRicoExpiry(value(formData,"expiresOn")),filename:descriptor.filename,mimeType:"application/pdf",bytes,
     routingMode:detail.routingMode,requiresBrokerSignature:detail.requiresBrokerSignature});
-  if(mode==="correct")await runtime.database.unsafe(`UPDATE signature_documents SET corrects_document_id=$2::uuid WHERE id=$1::uuid AND status='draft'`,[created.documentId,sourceId]);
+  await runtime.database.unsafe(`UPDATE signature_documents SET corrects_document_id=$2::uuid WHERE id=$1::uuid AND status='draft'`,[created.documentId,sourceId]);
   const ids=new Map<string,string>();
   for(const participant of detail.participants.filter((item)=>!item.isBrokerFinalSigner)){
     const added=await runtime.domain.addParticipant({documentVersionId:created.documentVersionId,nameSnapshot:participant.name,
@@ -715,19 +718,14 @@ async function cloneSignatureRequest(formData:FormData,mode:"duplicate"|"correct
       rect:{x:field.normalizedX,y:field.normalizedY,width:field.normalizedWidth,height:field.normalizedHeight},
       pageGeometryReference:field.pageGeometryReference,label:field.label,required:field.required,tabOrder:field.tabOrder,
       validationLimits:field.validationLimits,actorAdminId:session.id,idempotencyKey:randomUUID()});}
-  const cloneSnapshot=createHash("sha256").update(JSON.stringify({sourceDocumentId:sourceId,targetDocumentId:created.documentId,mode})).digest("hex");
+  const cloneSnapshot=createHash("sha256").update(JSON.stringify({sourceDocumentId:sourceId,targetDocumentId:created.documentId,mode:"correct"})).digest("hex");
   await runtime.database.unsafe(`INSERT INTO signature_governance_events(entity_type,entity_id,action,actor_admin_id,snapshot_sha256,previous_state,new_state,idempotency_key)
-    VALUES('signing_request',$1::uuid,$2,$3::uuid,$4,$5,'draft',$6::uuid)`,
-    [created.documentId,mode==="correct"?"corrected":"duplicated",session.id,cloneSnapshot,sourceId,randomUUID()]);
+    VALUES('signing_request',$1::uuid,'corrected',$2::uuid,$3,$4,'draft',$5::uuid)`,
+    [created.documentId,session.id,cloneSnapshot,sourceId,randomUUID()]);
   redirect(`/admin/signatures/${created.documentId}`);
 }
 
-export async function duplicateSignatureRequestAction(_state:SignatureAdminActionState,formData:FormData):Promise<SignatureAdminActionState>{
-  try{await cloneSignatureRequest(formData,"duplicate");return{ok:true,message:"Copia creada."};}
-  catch(error){if((error as {digest?:string})?.digest)throw error;return{ok:false,message:"No se pudo duplicar la solicitud."};}
-}
-
 export async function correctSignatureRequestAction(_state:SignatureAdminActionState,formData:FormData):Promise<SignatureAdminActionState>{
-  try{await cloneSignatureRequest(formData,"correct");return{ok:true,message:"Corrección preparada."};}
+  try{await prepareSignatureCorrection(formData);return{ok:true,message:"Corrección preparada."};}
   catch(error){if((error as {digest?:string})?.digest)throw error;return{ok:false,message:"Solo las solicitudes activas pueden prepararse para corrección."};}
 }

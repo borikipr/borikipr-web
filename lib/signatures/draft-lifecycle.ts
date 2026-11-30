@@ -343,16 +343,19 @@ export function createSignatureDraftLifecycleService(database: SignatureDatabase
       if (!reason || reason.length > 500) throw new Error("signature_request_hide_reason_invalid");
       return database.begin(async (tx) => {
         const now = clock().toISOString();
-        const rows = await tx.unsafe<{id:string;status:string}>(`UPDATE signature_documents
-          SET operationally_hidden_at=$2::timestamptz,operationally_hidden_by_admin_id=$3::uuid,
-              operationally_hidden_reason=$4
-          WHERE id=$1::uuid AND status<>'archived' AND operationally_hidden_at IS NULL
-          RETURNING id::text,status`, [input.documentId,now,input.actorAdminId,reason]);
+        const rows = await tx.unsafe<{id:string;status:string;operationally_hidden_at:string|Date}>(`UPDATE signature_documents
+          SET operationally_hidden_at=GREATEST($2::timestamptz,COALESCE(operationally_hidden_at + interval '1 millisecond',$2::timestamptz)),
+              operationally_hidden_by_admin_id=$3::uuid,
+              operationally_hidden_reason=$4,operationally_restored_at=NULL,
+              operationally_restored_by_admin_id=NULL,operationally_restore_reason=NULL
+          WHERE id=$1::uuid AND status<>'archived'
+            AND (operationally_hidden_at IS NULL OR operationally_restored_at IS NOT NULL)
+          RETURNING id::text,status,operationally_hidden_at`, [input.documentId,now,input.actorAdminId,reason]);
         if (!rows[0]) throw new Error("signature_request_hide_rejected");
         await tx.unsafe(`INSERT INTO signature_governance_events(entity_type,entity_id,action,actor_admin_id,
           snapshot_sha256,previous_state,new_state,idempotency_key)
           VALUES ('signing_request',$1::uuid,'workflow_hidden',$2::uuid,$3,$4,$4,$5::uuid)`,
-          [input.documentId,input.actorAdminId,sha256SignatureValue(canonicalJson({documentId:input.documentId,status:rows[0].status,hiddenAt:now,reason})),rows[0].status,input.idempotencyKey ?? randomUUID()]);
+          [input.documentId,input.actorAdminId,sha256SignatureValue(canonicalJson({documentId:input.documentId,status:rows[0].status,hiddenAt:new Date(rows[0].operationally_hidden_at).toISOString(),reason})),rows[0].status,input.idempotencyKey ?? randomUUID()]);
         return { status:rows[0].status, hidden:true as const };
       });
     },
@@ -383,17 +386,18 @@ export function createSignatureDraftLifecycleService(database: SignatureDatabase
       if (!item.operationally_hidden_at) throw new Error("signature_request_restore_rejected");
       return database.begin(async (tx) => {
         const now = clock().toISOString();
-        const rows = await tx.unsafe<{id:string;status:string}>(`UPDATE signature_documents
-          SET operationally_restored_at=$2::timestamptz,operationally_restored_by_admin_id=$3::uuid,
+        const rows = await tx.unsafe<{id:string;status:string;operationally_restored_at:string|Date}>(`UPDATE signature_documents
+          SET operationally_restored_at=GREATEST($2::timestamptz,operationally_hidden_at),
+              operationally_restored_by_admin_id=$3::uuid,
               operationally_restore_reason=$4
           WHERE id=$1::uuid AND operationally_hidden_at IS NOT NULL AND operationally_restored_at IS NULL
             AND status<>'archived' AND deleted_at IS NULL
-          RETURNING id::text,status`, [input.documentId,now,input.actorAdminId,reason]);
+          RETURNING id::text,status,operationally_restored_at`, [input.documentId,now,input.actorAdminId,reason]);
         if (!rows[0]) throw new Error("signature_request_restore_rejected");
         await tx.unsafe(`INSERT INTO signature_governance_events(entity_type,entity_id,action,actor_admin_id,
           snapshot_sha256,previous_state,new_state,idempotency_key)
           VALUES ('signing_request',$1::uuid,'workflow_restored',$2::uuid,$3,$4,$4,$5::uuid)`,
-          [input.documentId,input.actorAdminId,sha256SignatureValue(canonicalJson({documentId:input.documentId,status:rows[0].status,restoredAt:now,reason})),rows[0].status,input.idempotencyKey ?? randomUUID()]);
+          [input.documentId,input.actorAdminId,sha256SignatureValue(canonicalJson({documentId:input.documentId,status:rows[0].status,restoredAt:new Date(rows[0].operationally_restored_at).toISOString(),reason})),rows[0].status,input.idempotencyKey ?? randomUUID()]);
         return { status:rows[0].status, restored:true as const };
       });
     },

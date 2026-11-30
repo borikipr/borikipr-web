@@ -20,19 +20,22 @@ test("Signing actions use one canonical eligibility result in list and detail",a
   assert.match(actions,/actions\.has\("delete"\) &&/);
   assert.match(actions,/deletionEligible/);
   assert.match(styles,/\.signature-actions-item:disabled/);
-  assert.deepEqual(signatureActionPolicy({status:"completed",operationallyHidden:false,sourceAvailable:true,deletionEligible:true}).filter((item)=>["duplicate","archive","history","advanced","delete"].includes(item)),["duplicate","archive","delete","history","advanced"]);
+  assert.deepEqual(signatureActionPolicy({status:"completed",operationallyHidden:false,sourceAvailable:true,deletionEligible:true}).filter((item)=>["archive","history","advanced","delete"].includes(item)),["archive","delete","history","advanced"]);
   assert.ok(!signatureActionPolicy({status:"completed",operationallyHidden:false,sourceAvailable:true,deletionEligible:false}).includes("delete"));
   for(const status of ["draft","sent","viewed","partially_signed","completed","voided","expired","archived"]){assert.ok(signatureActionPolicy({status,operationallyHidden:status==="archived",sourceAvailable:true,deletionEligible:true}).includes("delete"),status);}
   assert.match(actions,/Descargar|deletionMode/);
 });
 
-test("duplicate and correction dialogs default to an editable future Puerto Rico expiration date",async()=>{
+test("correction dialog defaults to an editable future Puerto Rico expiration date and request duplication is absent",async()=>{
   assert.equal(defaultSignatureExpirationDateInput(new Date("2026-11-30T05:00:00.000Z")),"2026-12-30");
   assert.equal(defaultSignatureExpirationDateInput(new Date("2026-12-31T12:00:00.000Z")),"2027-01-30");
   const actions=await source("components/admin/signatures/SignatureDocumentActions.tsx");
-  assert.match(actions,/La nueva fecha se propone a 30 días y puedes cambiarla/);
-  assert.equal((actions.match(/defaultValue=\{defaultSignatureExpirationDateInput\(\)\}/g)||[]).length,2);
-  assert.equal((actions.match(/min=\{defaultSignatureExpirationDateInput\(\)\}/g)||[]).length,2);
+  assert.doesNotMatch(actions,/Duplicar solicitud|duplicateSignatureRequestAction/);
+  const deletionDialog=actions.slice(actions.indexOf('open={dialog === "delete"}'),actions.indexOf('open={dialog === "template"}'));
+  assert.ok(deletionDialog.length>0);
+  assert.doesNotMatch(deletionDialog,/deleteAcknowledged|Nota opcional|type="checkbox"/);
+  assert.equal((actions.match(/defaultValue=\{defaultSignatureExpirationDateInput\(\)\}/g)||[]).length,1);
+  assert.equal((actions.match(/min=\{defaultSignatureExpirationDateInput\(\)\}/g)||[]).length,1);
 });
 
 test("manual media URL controls are absent while upload-backed hidden compatibility remains",async()=>{

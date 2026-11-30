@@ -1,6 +1,6 @@
 export type SignatureActionKey =
   | "view" | "edit" | "resend" | "remind" | "correct" | "cancel"
-  | "duplicate" | "archive" | "restore" | "delete" | "history" | "advanced";
+  | "archive" | "restore" | "delete" | "history" | "advanced";
 
 export function signatureActionPolicy(input: {
   status: string;
@@ -11,7 +11,6 @@ export function signatureActionPolicy(input: {
   const active = ["sent", "viewed", "partially_signed"].includes(input.status);
   const actions: SignatureActionKey[] = [input.status === "draft" ? "edit" : "view"];
   if (active) actions.push("resend", "remind", "correct", "cancel");
-  if (input.sourceAvailable) actions.push("duplicate");
   if (input.operationallyHidden) actions.push("restore");
   else if (["draft", "sent", "viewed", "partially_signed", "completed", "voided", "expired"].includes(input.status)) actions.push("archive");
   if (input.deletionEligible) actions.push("delete");

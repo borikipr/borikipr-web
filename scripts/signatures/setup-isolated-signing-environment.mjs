@@ -101,6 +101,7 @@ if (!existing.rows[0]?.relation) {
     "0057_restore_archived_signature_drafts.sql",
     "0058_signature_document_deletion.sql",
     "0059_signature_template_management.sql",
+    "0060_repeatable_signature_archive_cycles.sql",
   ];
   for (const name of names) {
     await db.exec(await readFile(path.join(root, "db", "migrations", name), "utf8"));
@@ -186,6 +187,11 @@ const styledEvidenceConstraint = await db.query(`SELECT pg_get_constraintdef(oid
   FROM pg_constraint WHERE conname='signature_field_values_payload_check'`);
 if (!styledEvidenceConstraint.rows[0]?.definition?.includes("great-vibes")) {
   await db.exec(await readFile(path.join(root,"db","migrations","0037_add_signature_style_evidence.sql"),"utf8"));
+}
+const repeatableArchiveCycles = await db.query(`SELECT pg_get_functiondef(oid) AS definition
+  FROM pg_proc WHERE proname='signature_enforce_operational_hide_immutability'`);
+if (!repeatableArchiveCycles.rows[0]?.definition?.includes("archive cycle must be restored before it can be archived again")) {
+  await db.exec(await readFile(path.join(root,"db","migrations","0060_repeatable_signature_archive_cycles.sql"),"utf8"));
 }
 
 const passwordHash = await bcrypt.hash(password, 12);
