@@ -529,4 +529,26 @@ test("compact fields preserve PDF placement and handwritten proportions", async 
   // must retain the original colored PDF background.
   const sample = (Math.floor(original.height * .206) * original.width + Math.floor(original.width * .11)) * 4;
   assert.deepEqual(signed.rgba.slice(sample, sample + 4), original.rgba.slice(sample, sample + 4));
+
+  const rightOnlyField = {
+    id: "right-half-only-signature", participantId: participant.id, type: "signature", pageIndex: 0,
+    rect: { x: .55, y: .8, width: .16, height: .018 },
+    value: { method: "drawn", aspectRatio: 3, strokes: [[
+      { x: .73, y: .42 }, { x: .84, y: .37 }, { x: .92, y: .49 }, { x: .98, y: .44 },
+    ]] },
+  };
+  const rightOnlyPdf = await finalizePrototypePdf(finalizationInput(source, inspection, [rightOnlyField]));
+  const [rightOnlyRendered] = await renderPdfWithPdfJs(rightOnlyPdf.finalBytes, 2);
+  const left = Math.floor(rightOnlyField.rect.x * rightOnlyRendered.width);
+  const top = Math.floor(rightOnlyField.rect.y * rightOnlyRendered.height);
+  const right = Math.ceil((rightOnlyField.rect.x + rightOnlyField.rect.width) * rightOnlyRendered.width);
+  const bottom = Math.ceil((rightOnlyField.rect.y + rightOnlyField.rect.height) * rightOnlyRendered.height);
+  let changedInkPixels = 0;
+  for (let y = top; y < bottom; y++) for (let x = left; x < right; x++) {
+    const offset = (y * original.width + x) * 4;
+    if (Math.abs(rightOnlyRendered.rgba[offset] - original.rgba[offset]) > 35 ||
+      Math.abs(rightOnlyRendered.rgba[offset + 1] - original.rgba[offset + 1]) > 35 ||
+      Math.abs(rightOnlyRendered.rgba[offset + 2] - original.rgba[offset + 2]) > 35) changedInkPixels++;
+  }
+  assert.ok(changedInkPixels > 0, "a signature captured only in the canvas right half renders in the finalized PDF field");
 });

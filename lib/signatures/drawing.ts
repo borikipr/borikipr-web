@@ -37,6 +37,17 @@ export function drawingPointCount(strokes: readonly DrawnStroke[]) {
   return strokes.reduce((total, stroke) => total + stroke.length, 0);
 }
 
+/** Reduce oversampled pointer paths while keeping every stroke's contact endpoints. */
+export function compactDrawingStroke(stroke: readonly PdfPoint[]): readonly PdfPoint[] {
+  if (stroke.length <= 2) return stroke;
+  const compacted = stroke.filter((_, index) => index === 0 || index === stroke.length - 1 || index % 2 === 0);
+  return compacted;
+}
+
+export function compactDrawingStrokes(strokes: readonly DrawnStroke[]): readonly DrawnStroke[] {
+  return strokes.map((stroke) => compactDrawingStroke(stroke));
+}
+
 export function hasAdoptableDrawing(strokes: readonly DrawnStroke[]) {
   return strokes.length > 0 && strokes.every((stroke) => stroke.length >= 2);
 }

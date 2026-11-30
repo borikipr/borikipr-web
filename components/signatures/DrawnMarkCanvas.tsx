@@ -1,10 +1,13 @@
 "use client";
 
 import { useCallback, useLayoutEffect, useRef, type PointerEvent } from "react";
-import { drawingPointCount, MAX_DRAWING_POINTS, MAX_DRAWING_STROKES, normalizedDrawingPoint } from "@/lib/signatures/drawing";
+import { compactDrawingStrokes, drawingPointCount, MAX_DRAWING_POINTS, MAX_DRAWING_STROKES, normalizedDrawingPoint } from "@/lib/signatures/drawing";
 import type { DrawnStroke, PdfPoint } from "@/lib/signatures/prototype/types";
 
 const DRAWING_ASPECT_RATIO = 3;
+// Browsers can emit several coalesced pen samples per display pixel. Keeping
+// sub-pixel duplicates can exhaust the bounded vector payload mid-signature.
+const MIN_SAMPLE_DISTANCE_CSS_PX = 0.65;
 
 type ActiveStroke = { pointerId: number; width: number; height: number; points: PdfPoint[] };
 
@@ -74,8 +77,7 @@ export default function DrawnMarkCanvas({
 
   function begin(event: PointerEvent<HTMLCanvasElement>) {
     if (!event.isPrimary || event.button !== 0 || active.current ||
-      saved.current.length >= MAX_DRAWING_STROKES ||
-      drawingPointCount(saved.current) > MAX_DRAWING_POINTS - 2) return;
+      saved.current.length >= MAX_DRAWING_STROKES) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     if (!bounds.width || !bounds.height || !Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
     event.preventDefault();
@@ -98,15 +100,27 @@ export default function DrawnMarkCanvas({
     }
     const group = event.nativeEvent.getCoalescedEvents?.();
     const samples = group?.length ? group : [event.nativeEvent];
-    const available = MAX_DRAWING_POINTS - drawingPointCount(saved.current);
+    let changed = false;
     for (const sample of samples) {
-      if (stroke.points.length >= available) break;
       if (!Number.isFinite(sample.clientX) || !Number.isFinite(sample.clientY)) continue;
       const point = normalizedDrawingPoint(sample.clientX, sample.clientY, bounds);
       const last = stroke.points.at(-1)!;
-      if (point.x !== last.x || point.y !== last.y) stroke.points.push(point);
+      const dx = (point.x - last.x) * bounds.width;
+      const dy = (point.y - last.y) * bounds.height;
+      if (Math.hypot(dx, dy) < MIN_SAMPLE_DISTANCE_CSS_PX) continue;
+
+      // Never stop a live stroke at the vector payload limit. Pen/touch
+      // hardware may report many coalesced samples; compact the already
+      // captured paths, preserving each stroke's endpoints, then continue.
+      if (drawingPointCount(saved.current) + stroke.points.length >= MAX_DRAWING_POINTS) {
+        saved.current = compactDrawingStrokes(saved.current);
+        onChange(saved.current);
+        stroke.points = [...compactDrawingStrokes([stroke.points])[0]];
+      }
+      stroke.points.push(point);
+      changed = true;
     }
-    redraw();
+    if (changed) redraw();
   }
 
   function end(event: PointerEvent<HTMLCanvasElement>, keep: boolean) {
