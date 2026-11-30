@@ -120,6 +120,7 @@ test("professional profile identity remains presentation-only and uses managed a
   assert.match(migration, /profile_image_url text NULL/);
   assert.match(rollback, /rollback blocked: admin profile identity data exists/);
   assert.match(schemaAudit, /AS v0043/);
+  assert.match(schemaAudit, /AS v0056/);
   assert.doesNotMatch(migration, /activo.*professional_title|professional_title.*activo/s);
 });
 

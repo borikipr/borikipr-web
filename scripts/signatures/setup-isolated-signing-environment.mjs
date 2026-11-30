@@ -61,6 +61,15 @@ if (!existing.rows[0]?.relation) {
       status text NOT NULL DEFAULT 'active',
       updated_at timestamptz NOT NULL DEFAULT now()
     );
+    CREATE TABLE public.admin_module_access (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      admin_user_id uuid NOT NULL REFERENCES public.admin_users(id) ON DELETE RESTRICT,
+      module_key text NOT NULL,
+      access_level text NOT NULL,
+      granted_by_admin_id uuid NULL REFERENCES public.admin_users(id) ON DELETE RESTRICT,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      UNIQUE (admin_user_id, module_key)
+    );
   `);
   const names = [
     "0013_extend_admin_authentication.sql",
@@ -81,6 +90,12 @@ if (!existing.rows[0]?.relation) {
     "0035_productize_boriki_sign.sql",
     "0036_allow_historical_governance_effective_dates.sql",
     "0037_add_signature_style_evidence.sql",
+    "0038_add_signature_practical_fields.sql",
+    "0039_add_public_launch_readiness_scope.sql",
+    "0040_add_signature_operational_restore.sql",
+    "0054_allow_custom_signature_document_types.sql",
+    "0055_allow_custom_signature_draft_types.sql",
+    "0056_manage_custom_signature_classifications.sql",
   ];
   for (const name of names) {
     await db.exec(await readFile(path.join(root, "db", "migrations", name), "utf8"));
@@ -90,6 +105,24 @@ if (!existing.rows[0]?.relation) {
 await db.exec(`
   ALTER TABLE public.leads ADD COLUMN IF NOT EXISTS email_normalized text NULL;
   ALTER TABLE public.leads ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'new';
+  -- Keep the disposable admin schema aligned with fields selected by the
+  -- current authentication query; these are inert profile defaults in tests.
+  ALTER TABLE public.admin_users
+    ADD COLUMN IF NOT EXISTS professional_title text NULL,
+    ADD COLUMN IF NOT EXISTS professional_roles text[] NOT NULL DEFAULT '{}'::text[],
+    ADD COLUMN IF NOT EXISTS professional_license_number text NULL,
+    ADD COLUMN IF NOT EXISTS profile_image_url text NULL,
+    ADD COLUMN IF NOT EXISTS professional_email text NULL,
+    ADD COLUMN IF NOT EXISTS professional_phone_e164 text NULL,
+    ADD COLUMN IF NOT EXISTS professional_phone_whatsapp_enabled boolean NOT NULL DEFAULT false,
+    ADD COLUMN IF NOT EXISTS professional_bio text NULL,
+    ADD COLUMN IF NOT EXISTS public_profile_enabled boolean NOT NULL DEFAULT false,
+    ADD COLUMN IF NOT EXISTS public_profile_approval_state text NOT NULL DEFAULT 'draft',
+    ADD COLUMN IF NOT EXISTS account_state text NOT NULL DEFAULT 'active',
+    ADD COLUMN IF NOT EXISTS system_role text NOT NULL DEFAULT 'super_admin',
+    ADD COLUMN IF NOT EXISTS last_login_at timestamptz NULL,
+    ADD COLUMN IF NOT EXISTS assigned_broker_user_id uuid NULL,
+    ADD COLUMN IF NOT EXISTS signing_broker_authorized_at timestamptz NULL;
 `);
 
 const privacyTextColumns = await db.query(`SELECT count(*)::integer AS count
@@ -153,10 +186,10 @@ if (!styledEvidenceConstraint.rows[0]?.definition?.includes("great-vibes")) {
 const passwordHash = await bcrypt.hash(password, 12);
 await db.query(
   `INSERT INTO public.admin_users (
-     username, password_hash, activo, display_name, email, session_version
-   ) VALUES ($1,$2,true,$3,$4,1)
+     username, password_hash, activo, display_name, email, session_version, account_state, system_role
+   ) VALUES ($1,$2,true,$3,$4,1,'active','super_admin')
    ON CONFLICT (username) DO UPDATE SET
-     password_hash=excluded.password_hash, activo=true,
+     password_hash=excluded.password_hash, activo=true, account_state='active', system_role='super_admin',
      display_name=excluded.display_name, email=excluded.email`,
   ["synthetic-signing-admin", passwordHash, "Synthetic Signing Admin", "synthetic-admin@example.test"]
 );
@@ -164,6 +197,14 @@ const admin = (await db.query(
   `SELECT id::text FROM public.admin_users WHERE username=$1`,
   ["synthetic-signing-admin"]
 )).rows[0];
+await db.query(
+  `UPDATE public.admin_users
+      SET professional_roles=ARRAY['real_estate_broker']::text[],
+          professional_license_number='TEST-PR-0000',
+          signing_broker_authorized_at=now()
+    WHERE id=$1::uuid`,
+  [admin.id]
+);
 
 await db.query(
   `INSERT INTO public.signature_document_type_approvals (

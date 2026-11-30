@@ -42,8 +42,8 @@ export async function evaluatePublicLaunchReadiness(
   const governance = await getSignatureGovernanceReadiness(database, environment, now);
   const [classificationRows, consentRows, privacyRows, retentionRows] = await Promise.all([
     database.unsafe<{
-      id: string; document_type: string; approval_mode: string; approval_snapshot_sha256: string | null;
-    }>(`SELECT DISTINCT ON (document_type) id::text,document_type,approval_mode,approval_snapshot_sha256
+      id: string; document_type: string; document_scope: string | null; approval_mode: string; approval_snapshot_sha256: string | null;
+    }>(`SELECT DISTINCT ON (document_type) id::text,document_type,document_scope,approval_mode,approval_snapshot_sha256
       FROM signature_document_type_approvals
       WHERE status='approved' AND revoked_at IS NULL AND retired_at IS NULL
         AND effective_from<=$1::timestamptz
@@ -68,8 +68,9 @@ export async function evaluatePublicLaunchReadiness(
   ]);
 
   const classifications: PublicLaunchClassification[] = classificationRows
-    .filter((row) => getSignatureDocumentTypeDefinition(row.document_type)?.scope === "ordinary_brokerage")
+    .filter((row) => (row.document_scope ?? getSignatureDocumentTypeDefinition(row.document_type)?.scope) === "ordinary_brokerage")
     .map((row) => ({ id: row.id, documentType: row.document_type,
+      scope: row.document_scope ?? getSignatureDocumentTypeDefinition(row.document_type)?.scope ?? "unknown",
       approvalMode: row.approval_mode, snapshotSha256: row.approval_snapshot_sha256 ?? "" }))
     .sort((left, right) => left.documentType.localeCompare(right.documentType));
   const consents = consentRows

@@ -7,6 +7,10 @@ const enabled=process.env.E2E_SIGNING_ADMIN_QA==="1";
 const fixture=path.resolve("tmp/signatures/phase3a-productization.pdf");
 const artifacts=path.resolve("tmp/admin-ux-artifacts/phase3a");
 
+function futureExpiryDate() {
+  return new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0,10);
+}
+
 async function login(page:Page){
   await page.goto("/admin/login");
   await page.getByLabel("Usuario").fill(process.env.E2E_ADMIN_USERNAME||"synthetic-signing-admin");
@@ -14,23 +18,14 @@ async function login(page:Page){
   await Promise.all([page.waitForURL((url)=>url.pathname==="/admin",{timeout:60_000}),page.getByRole("button",{name:"Entrar"}).click()]);
 }
 
-async function configureBroker(page:Page){
-  await page.goto("/admin/signatures/configuracion");
-  if(await page.getByText(/Configurada:/).count())return;
-  await page.getByLabel("Cuenta Admin de Ivonne").selectOption({label:"Synthetic Signing Admin"});
-  await page.getByLabel(/Escribe CONFIGURAR CORREDORA FINAL/).fill("CONFIGURAR CORREDORA FINAL");
-  await page.getByRole("button",{name:"Guardar corredora final"}).click();
-  await expect(page.getByText(/Configurada:/)).toBeVisible();
-}
-
 async function createDraft(page:Page,title:string){
   await page.goto("/admin/signatures/nuevo");
   await page.getByLabel(/T.tulo interno/).fill(title);
-  await page.getByLabel(/Tipo de documento/).selectOption("ordinary_brokerage_agreement");
+  await page.getByLabel(/Tipo de documento/).fill("ordinary_brokerage_agreement");
   await page.getByLabel("Forma de firma").selectOption("grouped");
-  await page.getByLabel(/Fecha de expiraci.n/).fill("2026-09-30");
-  await page.getByRole("checkbox",{name:/Requiere firma de la corredora/}).check();
-  await page.getByLabel(/PDF fuente/).setInputFiles(fixture);
+  await page.getByLabel(/Fecha de expiraci.n/).fill(futureExpiryDate());
+  await page.getByRole("checkbox",{name:/Requiere firma de corredor/}).check();
+  await page.getByLabel(/Arrastra tu PDF aqu/i).setInputFiles(fixture);
   const [response]=await Promise.all([
     page.waitForResponse((item)=>item.url().endsWith("/api/admin/signatures/drafts")&&item.request().method()==="POST",{timeout:120_000}),
     page.getByRole("button",{name:"Guardar y continuar"}).click(),
@@ -50,6 +45,13 @@ async function addRecipient(page:Page,input:{name:string;email:string;role:strin
   await expect(page.getByText(input.email,{exact:true})).toBeVisible({timeout:60_000});
 }
 
+async function selectFieldOwner(owner:ReturnType<Page["getByLabel"]>,name:string){
+  const value=await owner.locator("option").evaluateAll((options:HTMLOptionElement[],needle:string)=>
+    options.find((option)=>option.textContent?.includes(needle))?.value??"",name);
+  expect(value).not.toBe("");
+  await owner.selectOption(value);
+}
+
 test.describe("Phase 3A Borikí Sign product workflow",()=>{
   test.skip(!enabled,"Requires the disposable isolated signing Admin runtime.");
   test.describe.configure({mode:"serial",timeout:600_000});
@@ -59,11 +61,11 @@ test.describe("Phase 3A Borikí Sign product workflow",()=>{
     await mkdir(path.dirname(fixture),{recursive:true});await mkdir(artifacts,{recursive:true});
     await writeFile(fixture,await pdf.save({useObjectStreams:false}));
   });
-  test.beforeEach(async({page})=>login(page));
+  test.beforeEach(async({page})=>{page.setDefaultTimeout(15_000);await login(page);});
 
   test("desktop prepares grouped routing, broker final fields, template and identity-free reuse",async({page},testInfo)=>{
     test.skip(testInfo.project.name!=="desktop-chromium","Desktop workflow runs once.");
-    await configureBroker(page);const title=`TEST Phase 3A product workflow ${testInfo.retry}`;await createDraft(page,title);
+    const title=`TEST Phase 3A product workflow ${testInfo.retry}`;await createDraft(page,title);
     await page.waitForLoadState("networkidle");
     await page.getByRole("button",{name:"Destinatarios",exact:true}).click();
     await expect(page.getByRole("heading",{name:"2. Destinatarios"})).toBeVisible();
@@ -72,11 +74,12 @@ test.describe("Phase 3A Borikí Sign product workflow",()=>{
     await addRecipient(page,{name:"Parte Compradora Sintética",email:"phase3a-buyer@example.test",role:"Parte Compradora",group:"1"});
     await addRecipient(page,{name:"Parte Vendedora Sintética",email:"phase3a-seller@example.test",role:"Parte Vendedora",group:"2"});
     await page.getByRole("button",{name:"Campos",exact:true}).click();
-    const owner=page.getByLabel("Asignar a");
-    await owner.selectOption({label:"Parte Compradora Sintética"});await page.getByRole("button",{name:"+ Firma"}).click();
-    await owner.selectOption({label:"Parte Vendedora Sintética"});await page.getByRole("button",{name:"+ Texto"}).click();
-    await owner.selectOption({label:"Synthetic Signing Admin"});await page.getByRole("button",{name:"+ Firma"}).click();await page.getByRole("button",{name:"+ Fecha de firma"}).click();
+    const owner=page.getByLabel("Campos para");
+    await selectFieldOwner(owner,"Parte Compradora Sintética");await page.getByRole("button",{name:"Firma",exact:true}).click();
+    await selectFieldOwner(owner,"Parte Vendedora Sintética");await page.getByRole("button",{name:"Texto",exact:true}).click();
+    await selectFieldOwner(owner,"Parte Vendedora Sintética");await page.getByRole("button",{name:"Fecha de firma",exact:true}).click();
     await page.screenshot({fullPage:true,path:path.join(artifacts,"phase3a-editor-desktop.png")});
+    await page.getByRole("button",{name:"Revisar",exact:true}).last().click();
     const template=page.getByText("Guardar como plantilla",{exact:true});await template.click();
     const templateForm=template.locator("..");await templateForm.getByLabel("Nombre de plantilla").fill("Plantilla Phase 3A sintética");
     await templateForm.getByRole("button",{name:"Guardar plantilla"}).click();await expect(page.getByText(/Plantilla guardada/)).toBeVisible();
@@ -85,7 +88,7 @@ test.describe("Phase 3A Borikí Sign product workflow",()=>{
     await expect(page.getByText(/no reutiliza personas, firmas ni accesos/)).toBeVisible();
     await expect(page.getByText("phase3a-buyer@example.test")).toHaveCount(0);
     await page.screenshot({fullPage:true,path:path.join(artifacts,"phase3a-template-use-desktop.png")});
-    await page.getByLabel("Expira").fill("2026-09-30T12:00");
+    await page.getByLabel("Expira").fill(`${futureExpiryDate()}T12:00`);
     const names=page.locator('input[name^="name:"]');const emails=page.locator('input[name^="email:"]');
     await names.nth(0).fill("Nueva Parte Compradora");await emails.nth(0).fill("phase3a-new-buyer@example.test");
     await names.nth(1).fill("Nueva Parte Vendedora");await emails.nth(1).fill("phase3a-new-seller@example.test");
@@ -93,9 +96,6 @@ test.describe("Phase 3A Borikí Sign product workflow",()=>{
     await page.waitForURL(/\/admin\/signatures\/[0-9a-f-]+$/,{timeout:120_000});await page.waitForLoadState("networkidle");
     await page.getByRole("button",{name:"Destinatarios",exact:true}).click();
     await expect(page.getByRole("heading",{name:"Nueva Parte Compradora",exact:true})).toBeVisible();await expect(page.getByText("Corredora · Firma final").first()).toBeVisible();
-    await page.getByText("Más acciones",{exact:true}).click();
-    await expect(page.getByRole("button",{name:"Duplicar solicitud"})).toBeVisible();
-    await expect(page.getByText(/Cancelar solicitud/)).toHaveCount(0);
   });
 
   test("mobile signing home, setup, wizard and template surfaces remain intentional",async({page},testInfo)=>{

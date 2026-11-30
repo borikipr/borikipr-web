@@ -104,7 +104,7 @@ test("sender and signer surfaces expose parity UX without changing security sema
   assert.match(editor,/SignatureRoutingSummary/);
   assert.match(editor,/signature-editor-application-bar/);
   assert.match(editor,/Campos para/);
-  assert.match(editor,/signature-mobile-properties-backdrop/);
+  assert.doesNotMatch(editor,/signature-mobile-properties-backdrop/);
   assert.doesNotMatch(editor,/toLocale(?:DateString|String)\(\"es-PR\"/);
   assert.match(routing,/Ruta de firmas/);
   assert.match(editor,/Reenviar invitación/);
@@ -121,9 +121,13 @@ test("sender and signer surfaces expose parity UX without changing security sema
   assert.match(actions,/conserva su evidencia/);
   assert.match(templates,/signature-template-grid/);
   assert.match(styles,/signature-field-editor-layout/);
+  assert.doesNotMatch(styles,/\.signature-field-palette\s*\{[^}]*overflow-y-auto/s);
+  assert.doesNotMatch(styles,/\.signature-document-canvas-scroll\s*\{[^}]*overflow-auto/s);
+  assert.doesNotMatch(styles,/\.signature-field-properties\s*\{[^}]*overflow-y-auto/s);
+  assert.doesNotMatch(styles,/\.signature-editor\.is-field-step\s*>\s*\.signature-workflow-progress[\s\S]{0,120}display:\s*none/s);
   assert.match(styles,/signature-adoption-dialog/);
   assert.match(styles,/grid-template-areas:\s*"application application application"/);
-  assert.match(styles,/\.signature-field-properties\.has-selection/);
+  assert.match(styles,/\.signature-field-properties\s*\{/);
   assert.match(styles,/\.signature-lifecycle-mobile-menu/);
   assert.match(styles,/\.signature-directory-toolbar\s*\{[\s\S]*?max-width:\s*100%/);
   assert.match(styles,/\.signature-lifecycle-tabs\s*\{[\s\S]*?min-w-0/);

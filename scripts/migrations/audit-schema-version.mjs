@@ -376,6 +376,20 @@ if (!process.env.DATABASE_URL) {
                AND pg_get_constraintdef(oid) LIKE '%char_length(btrim(document_type))%'
                AND pg_get_constraintdef(oid) LIKE '%120%'
           ) AS v0055
+          ,EXISTS (
+            SELECT 1 FROM information_schema.columns
+             WHERE table_schema='public' AND table_name='signature_document_type_approvals'
+               AND column_name='document_scope' AND data_type='text'
+          ) AND EXISTS (
+            SELECT 1 FROM pg_constraint
+             WHERE conrelid='public.signature_document_type_approvals'::regclass
+               AND conname='signature_type_approvals_scope_check'
+               AND pg_get_constraintdef(oid) LIKE '%externally_controlled%'
+          ) AND EXISTS (
+            SELECT 1 FROM pg_proc
+             WHERE proname='signature_enforce_approval_immutability'
+               AND pg_get_functiondef(oid) LIKE '%document_scope%'
+          ) AS v0056
       )
       SELECT * FROM facts
     `;

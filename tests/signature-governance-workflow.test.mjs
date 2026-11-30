@@ -10,7 +10,8 @@ import { parseSignatureRetentionPolicy } from "../lib/signatures/retention-polic
 
 const root=path.dirname(fileURLToPath(new URL("../package.json",import.meta.url)));
 const actionSource=await readFile(path.join(root,"app/admin/signatures/gobernanza/actions.ts"),"utf8");
-const migrations=await Promise.all(["0022_create_signature_foundation.sql","0023_extend_signature_signer_evidence.sql","0024_add_signature_delivery_governance.sql","0025_bind_signature_privacy_disclosure.sql","0026_preserve_signature_privacy_disclosure_text.sql","0027_add_signature_launch_governance.sql","0028_harden_signature_launch_governance.sql","0029_add_signature_governance_workflows.sql","0030_harden_signature_governance_workflow_immutability.sql","0031_add_signature_legal_holds.sql","0032_correct_signature_business_governance.sql","0033_harden_signature_preflight_authorization.sql","0034_add_signature_operational_hiding.sql","0035_productize_boriki_sign.sql"].map(name=>readFile(path.join(root,"db/migrations",name),"utf8")));
+const customClassificationRollback=await readFile(path.join(root,"db/migrations/0056_manage_custom_signature_classifications.rollback.sql"),"utf8");
+const migrations=await Promise.all(["0022_create_signature_foundation.sql","0023_extend_signature_signer_evidence.sql","0024_add_signature_delivery_governance.sql","0025_bind_signature_privacy_disclosure.sql","0026_preserve_signature_privacy_disclosure_text.sql","0027_add_signature_launch_governance.sql","0028_harden_signature_launch_governance.sql","0029_add_signature_governance_workflows.sql","0030_harden_signature_governance_workflow_immutability.sql","0031_add_signature_legal_holds.sql","0032_correct_signature_business_governance.sql","0033_harden_signature_preflight_authorization.sql","0034_add_signature_operational_hiding.sql","0035_productize_boriki_sign.sql","0055_allow_custom_signature_draft_types.sql","0056_manage_custom_signature_classifications.sql"].map(name=>readFile(path.join(root,"db/migrations",name),"utf8")));
 const db=new PGlite();
 const executor=(source)=>({async unsafe(query,parameters=[]){return (await source.query(query,parameters)).rows;}});
 const database={...executor(db),begin:(callback)=>db.transaction(tx=>callback(executor(tx)))};
@@ -30,11 +31,29 @@ test("internal business approval is normal, external review remains optional, an
   const row=(await db.query(`SELECT approval_mode,counsel_name,approved_by_admin_id::text,entered_by_admin_id::text,status,approval_snapshot_sha256 FROM signature_document_type_approvals WHERE id=$1`,[draft.id])).rows[0];
   assert.equal(row.approval_mode,"internal_business");assert.equal(row.counsel_name,null);assert.equal(row.approved_by_admin_id,adminId);assert.equal(row.entered_by_admin_id,adminId);assert.equal(row.status,"approved");assert.match(row.approval_snapshot_sha256,/^[0-9a-f]{64}$/);
   await assert.rejects(db.query(`UPDATE signature_document_type_approvals SET approver_role='changed' WHERE id=$1`,[draft.id]),/immutable/);
+  await assert.rejects(db.query(`UPDATE signature_document_type_approvals SET document_scope='externally_controlled' WHERE id=$1`,[draft.id]),/immutable/);
 
   const external=await workflow.createClassificationDraft({documentType:"lease",displayName:"Synthetic external review",description:"Synthetic",permittedSigningUse:"Synthetic",actorAdminId:adminId});
   await workflow.submitClassification({id:external.id,actorAdminId:adminId});
   await workflow.approveClassification({id:external.id,approvalMode:"external_review",approverRole:"Authorized operator",externalReviewerName:"External Reviewer",externalReviewerOrganization:"Test Organization",externalReviewerRole:"Reviewer",externalReviewerReference:"TEST-EVIDENCE",approvalReference:"TEST-EXTERNAL",approvalDate:"2032-05-01",effectiveFrom:new Date("2032-05-01"),actorAdminId:adminId,confirmationPhrase:GOVERNANCE_APPROVAL_PHRASE,immutableAcknowledged:true});
   assert.equal((await db.query(`SELECT approval_mode,counsel_name FROM signature_document_type_approvals WHERE id=$1`,[external.id])).rows[0].approval_mode,"external_review");
+});
+
+test("custom ordinary classifications can be managed and approved without a typed confirmation phrase",async()=>{
+  const workflow=createSignatureGovernanceWorkflow(database,()=>new Date("2032-05-01T00:00:00Z"));
+  const draft=await workflow.createClassificationDraft({documentType:"Addendum de prueba comercial",documentScope:"ordinary_brokerage",displayName:"Addendum comercial",description:"Clasificación sintética para prueba.",permittedSigningUse:"Acuerdos ordinarios del flujo de corretaje.",actorAdminId:adminId});
+  await workflow.submitClassification({id:draft.id,actorAdminId:adminId});
+  await workflow.approveClassification({id:draft.id,approvalMode:"internal_business",approvalReference:"SYNTHETIC-CLASSIFICATION",approverRole:"Super Admin de prueba",approvalDate:"2032-05-01",effectiveFrom:new Date("2032-05-01T00:00:00Z"),actorAdminId:adminId,confirmationPhrase:"",immutableAcknowledged:true});
+  const row=(await db.query(`SELECT document_type,document_scope,status,approval_mode FROM signature_document_type_approvals WHERE id=$1`,[draft.id])).rows[0];
+  assert.deepEqual(row,{document_type:"Addendum de prueba comercial",document_scope:"ordinary_brokerage",status:"approved",approval_mode:"internal_business"});
+});
+
+test("custom classification rollback refuses to discard managed classifications",async()=>{
+  const workflow=createSignatureGovernanceWorkflow(database);
+  await workflow.createClassificationDraft({documentType:"Clasificación personalizada",documentScope:"ordinary_brokerage",displayName:"Clasificación de prueba",description:"Prueba de reversión",permittedSigningUse:"Prueba aislada",actorAdminId:adminId});
+  await assert.rejects(db.transaction((tx)=>tx.exec(customClassificationRollback)),/Cannot remove custom classification metadata/);
+  const scopeColumn=(await db.query(`SELECT count(*)::int count FROM information_schema.columns WHERE table_schema='public' AND table_name='signature_document_type_approvals' AND column_name='document_scope'`)).rows[0].count;
+  assert.equal(scopeColumn,1);
 });
 
 test("consent and privacy require review and exact immutable hashes",async()=>{

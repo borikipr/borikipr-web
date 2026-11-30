@@ -22,7 +22,7 @@ const [foundationSql, signerSql, deliverySql, privacyBindingSql, privacyHistoryS
   readFile(path.join(root, "db/migrations/0026_preserve_signature_privacy_disclosure_text.sql"), "utf8"),
   readFile(path.join(root, "tests/fixtures/signatures/rejections/valid-ordinary.pdf")),
 ]);
-const phase2GovernanceMigrations = await Promise.all(["0027_add_signature_launch_governance.sql","0028_harden_signature_launch_governance.sql","0029_add_signature_governance_workflows.sql","0030_harden_signature_governance_workflow_immutability.sql","0031_add_signature_legal_holds.sql","0032_correct_signature_business_governance.sql","0033_harden_signature_preflight_authorization.sql","0034_add_signature_operational_hiding.sql","0035_productize_boriki_sign.sql","0036_allow_historical_governance_effective_dates.sql","0037_add_signature_style_evidence.sql"].map((name)=>readFile(path.join(root,"db/migrations",name),"utf8")));
+const phase2GovernanceMigrations = await Promise.all(["0027_add_signature_launch_governance.sql","0028_harden_signature_launch_governance.sql","0029_add_signature_governance_workflows.sql","0030_harden_signature_governance_workflow_immutability.sql","0031_add_signature_legal_holds.sql","0032_correct_signature_business_governance.sql","0033_harden_signature_preflight_authorization.sql","0034_add_signature_operational_hiding.sql","0035_productize_boriki_sign.sql","0036_allow_historical_governance_effective_dates.sql","0037_add_signature_style_evidence.sql","0055_allow_custom_signature_draft_types.sql","0056_manage_custom_signature_classifications.sql"].map((name)=>readFile(path.join(root,"db/migrations",name),"utf8")));
 function adapter(db) { const executor = (source) => ({ async unsafe(query, parameters = []) { return (await source.query(query, parameters)).rows; } }); return { ...executor(db), begin: (callback) => db.transaction((tx) => callback(executor(tx))) }; }
 const db = new PGlite();
 const esPRText = "Aviso sintético de privacidad para pruebas aisladas solamente.";
@@ -56,8 +56,8 @@ beforeEach(async () => {
 });
 after(() => db.close());
 
-async function fixture({ approval = true, consent = true, pdfBytes = sourceBytes, geometries = [geometry], documentType = "ordinary_brokerage_agreement" } = {}) {
-  if (approval) await db.query(`INSERT INTO signature_document_type_approvals(document_type,status,approval_mode,approval_reference,approval_date,reviewed_by,source_reference,effective_from,legacy_imported) VALUES ($1,'approved','internal_business','SYNTHETIC-ONLY','2032-04-30','Synthetic operator','synthetic-fixture','2032-05-01',true)`,[documentType]);
+async function fixture({ approval = true, approvalScope = null, consent = true, pdfBytes = sourceBytes, geometries = [geometry], documentType = "ordinary_brokerage_agreement" } = {}) {
+  if (approval) await db.query(`INSERT INTO signature_document_type_approvals(document_type,document_scope,status,approval_mode,approval_reference,approval_date,reviewed_by,source_reference,effective_from,legacy_imported) VALUES ($1,$2,'approved','internal_business','SYNTHETIC-ONLY','2032-04-30','Synthetic operator','synthetic-fixture','2032-05-01',true)`,[documentType,approvalScope]);
   if (consent) await db.query(`INSERT INTO signature_consent_versions(version_identifier,locale,consent_text,consent_text_sha256,status,effective_from,approval_reference,created_by_admin_id,legacy_imported,approval_mode) VALUES ('phase2e-synthetic-v1','es-PR','CONSENTIMIENTO SINTÉTICO NO APROBADO PARA PRODUCCIÓN. Prueba técnica aislada.',$1,'approved','2032-05-01','SYNTHETIC-ONLY',$2,true,'internal_business') ON CONFLICT (version_identifier,locale) DO NOTHING`,[sha256SignatureValue("CONSENTIMIENTO SINTÉTICO NO APROBADO PARA PRODUCCIÓN. Prueba técnica aislada."),adminId]);
   const documentId = randomUUID();
   const draft = await domain.createDraftWithVersion({ documentId, title: "Synthetic Phase 2E request", documentType, createdByAdminId: adminId, expiresAt: new Date("2032-05-03T12:00:00Z"), filename: "synthetic.pdf", byteCount: pdfBytes.byteLength, pageCount: geometries.length, sourceSha256: sha256SignatureValue(pdfBytes), pageGeometryManifest: geometries, documentCreatedIdempotencyKey: randomUUID(), versionCreatedIdempotencyKey: randomUUID() });
@@ -81,6 +81,37 @@ test("classification and consent gates fail closed", async () => {
   const policyBlocked = await evaluateSignatureSendReadiness({ database, documentId: noConsent.value.documentId, locale: "es-PR", publicSigningEnabled: true, eventKeysConfigured: true, retentionPolicyConfigured: false, privacyDisclosureConfigured: false, now });
   assert.ok(policyBlocked.reasons.includes("retention_policy_missing"));
   assert.ok(policyBlocked.reasons.includes("privacy_disclosure_missing"));
+});
+
+test("custom document types remain blocked until a classification approval exists", async () => {
+  const documentType = "Acuerdo de prueba escrito por el usuario";
+  const { value, readiness } = await prepared({ approval: false, documentType });
+
+  assert.equal(readiness.eligible, false);
+  assert.ok(readiness.reasons.includes("document_classification_approval_missing"));
+  assert.equal(readiness.approvalReference, null);
+  const status = (await db.query(`SELECT status FROM signature_documents WHERE id=$1`,[value.documentId])).rows[0].status;
+  assert.equal(status, "draft");
+});
+
+test("an approved ordinary custom type passes send readiness and the real delivery lifecycle",async()=>{
+  const documentType="Acuerdo de prueba con alcance aprobado";
+  const {value,readiness}=await prepared({approval:true,approvalScope:"ordinary_brokerage",documentType});
+  assert.equal(readiness.eligible,true);
+  assert.equal(readiness.approvalReference,"SYNTHETIC-ONLY");
+  const document=(await db.query(`SELECT status,document_type_approval_reference,document_type_approval_id FROM signature_documents WHERE id=$1`,[value.documentId])).rows[0];
+  assert.equal(document.status,"sent");
+  assert.equal(document.document_type_approval_reference,"SYNTHETIC-ONLY");
+  assert.ok(document.document_type_approval_id);
+  const intent=await delivery.createIntent({participantId:value.participantId,documentVersionId:value.documentVersionId,locale:"es-PR",actorAdminId:adminId,idempotencyKey:randomUUID()});
+  await delivery.deliverIntent(intent.intentId);
+  assert.equal(sentMessages.length,1);
+});
+
+test("a formally cautious classification is not eligible for public signing",async()=>{
+  const {readiness}=await prepared({approval:true,approvalScope:"formality_caution",documentType:"Documento de prueba con formalidad"});
+  assert.equal(readiness.eligible,false);
+  assert.ok(readiness.reasons.includes("document_type_outside_public_scope"));
 });
 
 test("token is created only at delivery and never persisted in intent/html", async () => {
