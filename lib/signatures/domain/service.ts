@@ -1867,7 +1867,8 @@ export function createSignatureDomainServices({
         idempotencyKey: derivedIdempotencyKey(input.idempotencyKey, "session_completed"),
       });
       const remaining = await transaction.unsafe<{ count: number }>(
-        `SELECT count(*)::integer AS count FROM public.signature_participants WHERE document_version_id=$1::uuid AND status<>'completed'`,
+        `SELECT count(*)::integer AS count FROM public.signature_participants
+          WHERE document_version_id=$1::uuid AND removed_at IS NULL AND status<>'completed'`,
         [context.documentVersionId]
       );
       if (remaining[0].count > 0) {

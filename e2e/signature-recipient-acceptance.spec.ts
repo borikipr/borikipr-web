@@ -10,6 +10,8 @@ test.beforeAll(async () => {
       import SignerFieldForm from "./app/firmar/sesion/SignerFieldForm";
       import SignerCompletionForm from "./app/firmar/sesion/SignerCompletionForm";
       import SignerRequiredFieldNavigator from "./app/firmar/sesion/SignerRequiredFieldNavigator";
+      import CompletionConfirmation from "./app/firmar/completado/CompletionConfirmation";
+      import { completionPresentation } from "./lib/signatures/signer/completion-presentation";
       const root = createRoot(document.getElementById("fixture"));
       const signature = { id: "signature", field_type: "signature", label: "Firma",
         required: true, completed: false, validation_limits: {}, page_index: 1 };
@@ -29,6 +31,8 @@ test.beforeAll(async () => {
           <div id="signer-field-date"><input aria-label="Fecha de prueba" /></div>
           <SignerCompletionForm fields={fields} csrf="synthetic" /></>);
       };
+      window.completionFixture = (state) => root.render(<CompletionConfirmation
+        presentation={completionPresentation(state)} finalizationPending={state.finalization === "pending"} />);
       window.addEventListener("boriki:signer-page", (event) => {
         document.body.dataset.highlighted = event.detail.fieldId;
       });
@@ -299,4 +303,28 @@ test("completion stays blocked until each required field is saved", async ({ pag
   expect(submissions).toBe(2);
   confirm();
   await expect(page.getByText("Firma confirmada")).toBeVisible();
+});
+
+test("completion confirmation reflects server-derived single and multi-recipient outcomes on desktop and mobile widths", async ({ page }) => {
+  await page.route("http://signer.test/", (route) => route.fulfill({
+    contentType: "text/html",
+    body: '<meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;background:#f5f7fa}.signature-completion-page{padding:24px}.signature-completion-card{box-sizing:border-box;width:min(100%,680px);margin:auto;background:white;padding:24px;border:1px solid #dbe2ea;border-radius:16px;overflow-wrap:anywhere}.signature-completion-check{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#e5f7ed;color:#087443}</style><div id="fixture"></div>',
+  }));
+  await page.goto("http://signer.test/");
+  await page.addScriptTag({ content: bundle });
+  const state = (input: Record<string, unknown>) => page.evaluate((value) => {
+    (window as unknown as { completionFixture: (state: unknown) => void }).completionFixture(value);
+  }, input);
+  const card = page.locator(".signature-completion-card");
+  await page.setViewportSize({ width: 320, height: 800 });
+  await state({ documentStatus: "completed", finalized: true, activeParticipantCount: 1, completedParticipantCount: 1, finalization: "completed" });
+  await expect(page.getByRole("heading", { name: "Documento firmado" })).toBeVisible();
+  await expect(page.getByText("El documento ha sido firmado correctamente. Todas las firmas requeridas han sido completadas.")).toBeVisible();
+  await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 320);
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await state({ documentStatus: "partially_signed", finalized: false, activeParticipantCount: 2, completedParticipantCount: 1, finalization: "awaiting_signers" });
+  await expect(page.getByRole("heading", { name: "Firma completada" })).toBeVisible();
+  await expect(page.getByText("Tu participación fue completada correctamente. El documento continuará con los demás firmantes.")).toBeVisible();
+  await expect(card).toBeVisible();
+  await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 1366);
 });
