@@ -145,7 +145,9 @@ export async function finalizeCompletedSignatureDocument(
   const participants = await runtime.database.unsafe<{
     id: string; name_snapshot: string; role: string; completed_at: string | Date | null; status: string;
     routing_order: number | null; is_broker_final_signer: boolean;
-  }>(`SELECT id::text, name_snapshot, role, completed_at, status, routing_order, is_broker_final_signer FROM public.signature_participants WHERE document_version_id=$1::uuid ORDER BY coalesce(routing_order,1),id`, [document.version_id]);
+  }>(`SELECT id::text, name_snapshot, role, completed_at, status, routing_order, is_broker_final_signer
+       FROM public.signature_participants WHERE document_version_id=$1::uuid AND removed_at IS NULL
+       ORDER BY coalesce(routing_order,1),id`, [document.version_id]);
   if (!participants.length || participants.some((participant) => participant.status !== "completed" || !participant.completed_at)) {
     throw new Error("signature_participants_incomplete");
   }

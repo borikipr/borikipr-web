@@ -56,13 +56,21 @@ beforeEach(async () => {
 });
 after(() => db.close());
 
-async function fixture({ approval = true, approvalScope = "ordinary_brokerage", consent = true, pdfBytes = sourceBytes, geometries = [geometry], documentType = "ordinary_brokerage_agreement" } = {}) {
+async function fixture({ approval = true, approvalScope = "ordinary_brokerage", consent = true, pdfBytes = sourceBytes, geometries = [geometry], documentType = "ordinary_brokerage_agreement", removedRecipient = false } = {}) {
   if (approval) await db.query(`INSERT INTO signature_document_type_approvals(document_type,document_scope,status,approval_mode,approval_reference,approval_date,reviewed_by,source_reference,effective_from,legacy_imported) VALUES ($1,$2,'approved','internal_business','SYNTHETIC-ONLY','2032-04-30','Synthetic operator','synthetic-fixture','2032-05-01',true)`,[documentType,approvalScope ?? (documentType === "ordinary_brokerage_agreement" ? "ordinary_brokerage" : null)]);
   if (consent) await db.query(`INSERT INTO signature_consent_versions(version_identifier,locale,consent_text,consent_text_sha256,status,effective_from,approval_reference,created_by_admin_id,legacy_imported,approval_mode) VALUES ('phase2e-synthetic-v1','es-PR','CONSENTIMIENTO SINTÉTICO NO APROBADO PARA PRODUCCIÓN. Prueba técnica aislada.',$1,'approved','2032-05-01','SYNTHETIC-ONLY',$2,true,'internal_business') ON CONFLICT (version_identifier,locale) DO NOTHING`,[sha256SignatureValue("CONSENTIMIENTO SINTÉTICO NO APROBADO PARA PRODUCCIÓN. Prueba técnica aislada."),adminId]);
   const documentId = randomUUID();
   const draft = await domain.createDraftWithVersion({ documentId, title: "Synthetic Phase 2E request", documentType, createdByAdminId: adminId, expiresAt: new Date("2032-05-03T12:00:00Z"), filename: "synthetic.pdf", byteCount: pdfBytes.byteLength, pageCount: geometries.length, sourceSha256: sha256SignatureValue(pdfBytes), pageGeometryManifest: geometries, documentCreatedIdempotencyKey: randomUUID(), versionCreatedIdempotencyKey: randomUUID() });
   const participant = await domain.addParticipant({ documentVersionId: draft.documentVersionId, nameSnapshot: "Synthetic Participant", emailSnapshot: "synthetic@example.test", role: "buyer", routingOrder: 1, actorAdminId: adminId, idempotencyKey: randomUUID() });
   const field = await domain.addField({ documentVersionId: draft.documentVersionId, participantId: participant.participantId, fieldType: "signature", pageIndex: 0, rect: { x: .1, y: .7, width: .35, height: .1 }, pageGeometryReference: geometry, label: "Firma sintética", required: true, tabOrder: 1, validationLimits: { maxLength: 120 }, actorAdminId: adminId, idempotencyKey: randomUUID() });
+  if (removedRecipient) {
+    const removed = await domain.addParticipant({ documentVersionId: draft.documentVersionId,
+      nameSnapshot: "Removed synthetic participant", emailSnapshot: "removed@example.test", role: "seller",
+      routingOrder: 1, actorAdminId: adminId, idempotencyKey: randomUUID() });
+    await db.query(`UPDATE public.signature_participants
+      SET removed_at=$2::timestamptz, removed_by_admin_id=$3::uuid, removal_reason='Removed before sending'
+      WHERE id=$1::uuid`, [removed.participantId, now.toISOString(), adminId]);
+  }
   return { ...draft, documentId, participantId: participant.participantId, fieldId: field.fieldId };
 }
 async function prepared(options) {
@@ -251,8 +259,8 @@ test("void requires a reason and atomically revokes access without mutating comp
   assert.equal((await domain.verifyEventChain(value.documentId)).valid, true);
 });
 
-test("synthetic invitation signs, finalizes, and yields participant-bound private completion access", async () => {
-  const { value } = await prepared();
+test("single active recipient completes when a removed draft recipient remains in history", async () => {
+  const { value } = await prepared({ removedRecipient: true });
   const intent = await delivery.createIntent({ participantId: value.participantId, documentVersionId: value.documentVersionId, locale: "es-PR", actorAdminId: adminId, idempotencyKey: randomUUID() });
   await delivery.deliverIntent(intent.intentId); const token = sentMessages[0].html.match(/\/firmar\/invitacion#([A-Za-z0-9_-]{43})/)[1];
   const session = await domain.redeemSigningToken({ plaintextToken: token, idempotencyKey: randomUUID() });
