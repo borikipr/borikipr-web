@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
-import { appendDrawingPoints, hasAdoptableDrawing, MAX_DRAWING_POINTS, normalizedDrawingPoint, normalizedGestureDelta } from "../lib/signatures/drawing.ts";
+import { appendDrawingPoints, compactDrawingStroke, compactDrawingStrokes, drawingPointCount, hasAdoptableDrawing, MAX_DRAWING_POINTS, normalizedDrawingPoint, normalizedGestureDelta } from "../lib/signatures/drawing.ts";
 import { signatureActionPolicy } from "../lib/signatures/action-policy.ts";
 import { normalizeSignerCapture } from "../lib/signatures/signer/capture.ts";
 
@@ -27,6 +27,18 @@ test("drawings are bounded, adoptable only with complete strokes, and retain fas
   const result=appendDrawingPoints([[{x:.1,y:.2}]],points);
   assert.equal(result[0].length,MAX_DRAWING_POINTS);
   assert.equal(hasAdoptableDrawing(result),true);
+});
+
+test("dense pointer sampling compacts without truncating canvas reach or connecting strokes",()=>{
+  const dense=Array.from({length:MAX_DRAWING_POINTS},(_,index)=>({x:index/(MAX_DRAWING_POINTS-1),y:.5}));
+  const compacted=compactDrawingStroke(dense);
+  assert.ok(compacted.length<dense.length);
+  assert.deepEqual(compacted[0],dense[0]);
+  assert.deepEqual(compacted.at(-1),dense.at(-1));
+  const strokes=compactDrawingStrokes([dense,[{x:.9,y:.1},{x:.95,y:.2}]]);
+  assert.deepEqual(strokes[1],[{x:.9,y:.1},{x:.95,y:.2}]);
+  assert.ok(drawingPointCount(strokes)<drawingPointCount([dense,strokes[1]]));
+  assert.equal(strokes.length,2);
 });
 
 test("drawn initials use existing vector evidence without weakening typed initials",()=>{
