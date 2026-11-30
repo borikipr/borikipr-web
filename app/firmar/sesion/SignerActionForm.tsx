@@ -30,6 +30,11 @@ export default function SignerActionForm({
         credentials: "same-origin",
         headers: { Accept: "application/json" },
       });
+      if (response.status === 422 && action === "/api/signatures/session/field") {
+        setError("El valor no cabe en este campo. Usa un valor más corto si es correcto o pide al remitente que amplíe el campo.");
+        setSubmitting(false);
+        return;
+      }
       if (response.status !== 204) throw new Error("signer_mutation_rejected");
       window.location.assign(destination);
     } catch {

@@ -26,21 +26,6 @@ export type SignatureVisualPreflightIssue = Readonly<{
   message: string;
 }>;
 
-const MINIMUM_SIZE: Readonly<Record<SignatureVisualFieldType, Readonly<{ width: number; height: number }>>> = {
-  signature: { width: 0.18, height: 0.055 },
-  initials: { width: 0.07, height: 0.04 },
-  date: { width: 0.12, height: 0.035 },
-  date_signed: { width: 0.14, height: 0.035 },
-  text: { width: 0.08, height: 0.03 },
-  checkbox: { width: 0.025, height: 0.025 },
-  radio: { width: 0.12, height: 0.04 },
-  dropdown: { width: 0.14, height: 0.035 },
-  number: { width: 0.09, height: 0.03 },
-  email: { width: 0.16, height: 0.03 },
-  phone: { width: 0.12, height: 0.03 },
-  signer_name: { width: 0.14, height: 0.035 },
-};
-
 function fieldName(field: SignatureVisualField) {
   return field.label?.trim() || SIGNATURE_FIELD_LABELS[field.fieldType];
 }
@@ -83,8 +68,8 @@ export function evaluateSignatureVisualPreflight(
           : `${fieldName(field)} está parcialmente fuera de la página.`,
       });
     }
-    const minimum = MINIMUM_SIZE[field.fieldType];
-    if (field.normalizedWidth < minimum.width || field.normalizedHeight < minimum.height) {
+    if (![field.normalizedX, field.normalizedY, field.normalizedWidth, field.normalizedHeight].every(Number.isFinite) ||
+      field.normalizedWidth <= 0 || field.normalizedHeight <= 0) {
       issues.push({
         id: `small:${field.id}`,
         code: "field_too_small",

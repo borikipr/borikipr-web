@@ -109,3 +109,9 @@ export function getSignatureDocumentTypeDefinitionOrCaution(documentType: string
     guidance: CUSTOM_DOCUMENT_GUIDANCE,
   });
 }
+
+// Older approved records predate document_scope. Only built-in ordinary types
+// may inherit their known scope; an explicit scope always takes precedence.
+export const LEGACY_ORDINARY_SIGNATURE_TYPES = SIGNATURE_DOCUMENT_TYPES
+  .filter((definition) => definition.scope === "ordinary_brokerage")
+  .map((definition) => definition.id);

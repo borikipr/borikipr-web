@@ -1,6 +1,10 @@
+import { PDFDocument, StandardFonts } from "pdf-lib";
+import { fitSignatureText, signatureTextPadding, SIGNATURE_DATE_PREFERRED_FONT_SIZE } from "../text-fit";
+import type { PdfPageGeometry } from "../prototype/types";
+import { LEGACY_ORDINARY_SIGNATURE_TYPES } from "../document-classification";
 import { hashSignatureFieldDefinition } from "../field-definition";
 import {
-  normalizeSignatureDocumentType,
+  LEGACY_ORDINARY_SIGNATURE_TYPES, normalizeSignatureDocumentType,
 } from "../document-classification";
 import {
   canonicalSignatureJson,
@@ -877,10 +881,10 @@ export function createSignatureDomainServices({
       const approvalRows = await transaction.unsafe<{ id: string; approval_reference: string; document_scope: string | null }>(
             `SELECT id::text, approval_reference, document_scope
                FROM public.signature_document_type_approvals
-              WHERE document_scope='ordinary_brokerage' AND status='approved' AND approval_mode IN ('internal_business','external_review') AND revoked_at IS NULL
+              WHERE (document_scope='ordinary_brokerage' OR (document_scope IS NULL AND document_type=ANY($2::text[]))) AND status='approved' AND approval_mode IN ('internal_business','external_review') AND revoked_at IS NULL AND retired_at IS NULL
                 AND effective_from <= $1::timestamptz
               ORDER BY effective_from DESC LIMIT 1 FOR UPDATE`,
-            [iso(clock())]
+            [iso(clock()), LEGACY_ORDINARY_SIGNATURE_TYPES]
           );
       if (!approvalRows[0]) throw new Error("signature_business_scope_authorization_missing");
       const locale = input.locale ?? "es-PR";
@@ -1726,8 +1730,10 @@ export function createSignatureDomainServices({
     const context = await getSessionContext(input);
     return database.begin(async (transaction) => {
       await assertActiveSessionInTransaction(transaction, input, context);
-      const rows = await transaction.unsafe<{ field_type: SignatureFieldType; participant_id: string; validation_limits: SignatureFieldValidationLimits | string }>(
-        `SELECT f.field_type, f.participant_id::text, f.validation_limits FROM public.signature_fields f
+      const rows = await transaction.unsafe<{ field_type: SignatureFieldType; participant_id: string; validation_limits: SignatureFieldValidationLimits | string;
+        normalized_width: number | string; normalized_height: number | string; page_geometry_reference: PdfPageGeometry | string }>(
+        `SELECT f.field_type, f.participant_id::text, f.validation_limits,
+                f.normalized_width, f.normalized_height, f.page_geometry_reference FROM public.signature_fields f
          JOIN public.signature_participants p ON p.id=f.participant_id
          WHERE f.id=$1::uuid AND f.document_version_id=$2::uuid AND p.status='consented' FOR UPDATE OF f`,
         [input.fieldId, context.documentVersionId]
@@ -1736,6 +1742,27 @@ export function createSignatureDomainServices({
       if (!field || field.participant_id !== context.participantId) throw new Error("signature_field_not_owned");
       const limits = typeof field.validation_limits === "string" ? JSON.parse(field.validation_limits) : field.validation_limits;
       const normalized = normalizeSignerCapture(field.field_type, input.value, limits);
+      const value = normalized.prototypeValue;
+      if ((value.method === "text" || value.method === "date") && field.field_type !== "checkbox") {
+        const geometry: PdfPageGeometry = typeof field.page_geometry_reference === "string"
+          ? JSON.parse(field.page_geometry_reference) : field.page_geometry_reference;
+        const rotated = geometry.rotation === 90 || geometry.rotation === 270;
+        const width = Number(field.normalized_width) * (rotated ? geometry.cropBox.height : geometry.cropBox.width);
+        const height = Number(field.normalized_height) * (rotated ? geometry.cropBox.width : geometry.cropBox.height);
+        const padding = signatureTextPadding(width, height);
+        const font = await (await PDFDocument.create()).embedFont(StandardFonts.Helvetica);
+        try {
+          const fit = fitSignatureText({
+            value: value.value, availableWidth: width - 2 * padding, availableHeight: height - 2 * padding,
+            preferredFontSize: value.method === "date" ? SIGNATURE_DATE_PREFERRED_FONT_SIZE : Math.min(26, height * 0.62),
+            widthAtSize: (text, size) => font.widthOfTextAtSize(text, size),
+            heightAtSize: (size) => font.heightAtSize(size, { descender: true }),
+          });
+          if (!fit.fits) throw new Error("value exceeds field");
+        } catch {
+          throw new Error("signature_field_text_does_not_fit");
+        }
+      }
       const inserted = await transaction.unsafe<{ id: string }>(
         `INSERT INTO public.signature_field_values (
            signature_field_id, participant_id, capture_method, sanitized_typed_value,

@@ -1,3 +1,4 @@
+import { LEGACY_ORDINARY_SIGNATURE_TYPES } from "./document-classification";
 import { hashSignatureFieldDefinition } from "./field-definition";
 import { isPersistedBrokerParticipantEligible } from "./broker-candidates";
 import type { SignatureQueryExecutor } from "./domain/types";
@@ -65,10 +66,10 @@ export async function evaluateSignatureSendReadiness(input: {
     {
       const approvals = await input.database.unsafe<{ approval_reference: string; document_scope: string | null }>(
         `SELECT approval_reference, document_scope FROM public.signature_document_type_approvals
-          WHERE document_scope='ordinary_brokerage' AND status='approved' AND approval_mode IN ('internal_business','external_review') AND revoked_at IS NULL
+          WHERE (document_scope='ordinary_brokerage' OR (document_scope IS NULL AND document_type=ANY($2::text[]))) AND status='approved' AND approval_mode IN ('internal_business','external_review') AND revoked_at IS NULL AND retired_at IS NULL
             AND effective_from <= $1::timestamptz
           ORDER BY effective_from DESC LIMIT 1`,
-        [now.toISOString()]
+        [now.toISOString(), LEGACY_ORDINARY_SIGNATURE_TYPES]
       );
       approvalReference = approvals[0]?.approval_reference ?? null;
       if (!approvalReference) reasons.push("business_scope_authorization_missing");

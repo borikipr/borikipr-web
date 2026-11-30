@@ -158,6 +158,44 @@ test.describe("Phase 2P operational signing UX", () => {
     await expect(page.getByText(evidenceTitle, { exact: true })).toBeVisible();
   });
 
+  test("signature field resizes horizontally and vertically on the PDF", async ({ page }, testInfo) => {
+    await createDraft(page, "TEST compact signature field");
+    await addRecipient(page, { name: "Prueba compacta", email: "compact@example.test", role: "Firmante", order: "1" });
+    await page.getByRole("button", { name: "Campos", exact: true }).click();
+    await page.getByRole("button", { name: "Firma", exact: true }).click();
+    const field = page.getByRole("button", { name: /Mover Firma/ });
+    const handle = page.getByRole("button", { name: /Redimensionar Firma/ });
+    await handle.scrollIntoViewIfNeeded();
+    const size = () => field.evaluate((element) => {
+      const parent = element.parentElement!;
+      return { width: parseFloat(parent.style.width), height: parseFloat(parent.style.height) };
+    });
+    const before = await size();
+    const box = (await handle.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    const pageHeight = (await field.boundingBox())!.height * 100 / before.height;
+    const endY = y - pageHeight * (before.height - 1) / 100;
+    if (testInfo.project.name === "mobile-chromium") {
+      const touch = await page.context().newCDPSession(page);
+      await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: endY }] });
+      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await touch.detach();
+    } else {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, endY, { steps: 5 });
+      await page.mouse.up();
+    }
+    await expect.poll(async () => (await size()).height).toBeLessThan(2);
+    expect((await size()).width).toBeCloseTo(before.width, 2);
+    await expect(handle).toBeEnabled();
+    await handle.press("Shift+ArrowLeft");
+    await expect.poll(async () => (await size()).width).toBeLessThan(before.width);
+    expect((await size()).height).toBeLessThan(2);
+  });
+
   test("mobile drawer, directory cards and preparation steps fit 360, 390 and 412px", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "mobile-chromium", "Mobile journey runs in the touch-capable project.");
     for (const width of [360, 390, 412]) {

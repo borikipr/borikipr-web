@@ -35,7 +35,7 @@ export type SignatureFieldType = import("../domain/types").SignatureFieldType;
 export type DrawnStroke = readonly PdfPoint[];
 
 export type PrototypeFieldValue =
-  | Readonly<{ method: "drawn"; strokes: readonly DrawnStroke[] }>
+  | Readonly<{ method: "drawn"; strokes: readonly DrawnStroke[]; aspectRatio?: number }>
   | Readonly<{ method: "typed"; value: string; style?: SignatureStyleId }>
   | Readonly<{ method: "date"; value: string }>
   | Readonly<{ method: "text"; value: string }>

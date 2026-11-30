@@ -4,7 +4,7 @@ import { getSignatureSecurityConfig } from "./config";
 import { getSignatureDocumentTypeDefinition } from "./document-classification";
 import { getSignatureGovernanceReadiness } from "./governance-readiness";
 import { canonicalJson } from "./prototype/hash";
-import { SIGNING_PUBLIC_READINESS_SHA256_ENV, isPublicSigningEnabled } from "./public-config";
+import { isPublicSigningEnabled } from "./public-config";
 import { PUBLIC_LAUNCH_CONFIRMATION_PHRASE } from "./public-launch-constants";
 
 export { PUBLIC_LAUNCH_CONFIRMATION_PHRASE } from "./public-launch-constants";
@@ -204,30 +204,26 @@ export async function inspectProductionPublicLaunchGate(
 ) {
   const blockers: string[] = [];
   if (!isPublicSigningEnabled(environment)) blockers.push("public_signing_disabled");
-  const configuredHash = environment[SIGNING_PUBLIC_READINESS_SHA256_ENV]?.trim() ?? "";
-  if (!/^[0-9a-f]{64}$/.test(configuredHash)) blockers.push("public_readiness_hash_missing");
-  const authorizations = /^[0-9a-f]{64}$/.test(configuredHash)
-    ? await database.unsafe<{ id: string; readiness_snapshot_sha256: string; authorized_document_types: string[]; authorized_locales: ("es-PR"|"en-US")[] }>(
-      `SELECT a.id::text,a.readiness_snapshot_sha256,a.authorized_document_types,a.authorized_locales
-       FROM signature_launch_authorizations a
-       JOIN signature_readiness_snapshots s ON s.id=a.readiness_snapshot_id
-         AND s.environment='production' AND s.authorization_type='production_public_launch'
-         AND s.overall_status='pass' AND s.snapshot_sha256=a.readiness_snapshot_sha256
-       WHERE a.environment='production' AND a.authorization_type='production_public_launch'
-         AND a.status='active' AND a.phase2o_legacy=false
-         AND (a.expires_at IS NULL OR a.expires_at>$1::timestamptz)
-         AND a.readiness_snapshot_sha256=$2
-       LIMIT 1`, [now.toISOString(),configuredHash]) : [];
+  const authorizations = await database.unsafe<{
+    id: string; readiness_snapshot_sha256: string; snapshot: unknown;
+    authorized_document_types: string[]; authorized_locales: ("es-PR"|"en-US")[];
+  }>(`SELECT a.id::text,a.readiness_snapshot_sha256,s.snapshot,a.authorized_document_types,a.authorized_locales
+     FROM signature_launch_authorizations a
+     JOIN signature_readiness_snapshots s ON s.id=a.readiness_snapshot_id
+       AND s.environment='production' AND s.authorization_type='production_public_launch'
+       AND s.overall_status='pass' AND s.snapshot_sha256=a.readiness_snapshot_sha256
+     WHERE a.environment='production' AND a.authorization_type='production_public_launch'
+       AND a.status='active' AND a.phase2o_legacy=false AND a.explicit_confirmation=true
+       AND a.authorized_at<=$1::timestamptz
+       AND (a.expires_at IS NULL OR a.expires_at>$1::timestamptz)
+     ORDER BY a.authorized_at DESC LIMIT 1`, [now.toISOString()]);
   const authorization = authorizations[0] ?? null;
+  if (authorization && digest(authorization.snapshot) !== authorization.readiness_snapshot_sha256) {
+    blockers.push("public_launch_evidence_invalid");
+  }
   if (!authorization) blockers.push("public_launch_authorization_missing");
   const readiness = await evaluatePublicLaunchReadiness(database, environment, now);
   blockers.push(...readiness.blockers);
-  if (authorization && readiness.readinessHash !== authorization.readiness_snapshot_sha256) {
-    blockers.push("public_readiness_stale");
-  }
-  if (authorization && configuredHash !== readiness.readinessHash) {
-    blockers.push("public_readiness_hash_mismatch");
-  }
   const uniqueBlockers = [...new Set(blockers)].sort();
   return Object.freeze({ allowed: uniqueBlockers.length === 0,
     blockers: Object.freeze(uniqueBlockers), readiness,

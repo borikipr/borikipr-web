@@ -31,7 +31,7 @@ export function PublicLaunchAuthorizationForm() {
     </button>
     {state.message && <p className={`text-sm ${state.ok ? "text-emerald-800" : "text-red-800"}`} role={state.ok ? "status" : "alert"}>{state.message}</p>}
     {state.readinessHash && <div className="grid gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
-      <p className="text-sm font-semibold text-emerald-950">Autorización auditada. Copia este hash en la variable Production <code>SIGNING_PUBLIC_READINESS_SHA256</code> de Vercel.</p>
+      <p className="text-sm font-semibold text-emerald-950">Autorización registrada. Se conserva en Borikí y la firma se habilita cuando el servicio está activo y cumple los controles de preparación.</p>
       <code className="break-all rounded bg-white p-3 text-xs text-slate-900">{state.readinessHash}</code>
       <p className="text-sm text-emerald-900">Después activa <code>SIGNING_PUBLIC_ENABLED=true</code> en Production y despliega esos cambios de entorno. La firma seguirá cerrada hasta que la autorización, el hash y la bandera coincidan.</p>
     </div>}

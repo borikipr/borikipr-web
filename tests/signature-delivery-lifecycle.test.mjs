@@ -95,7 +95,7 @@ test("custom description stays blocked only when the business-wide signing autho
 });
 
 test("a new custom description can be sent under an existing ordinary scope without a label-specific approval",async()=>{
-  await db.query(`INSERT INTO signature_document_type_approvals(document_type,document_scope,status,approval_mode,approval_reference,approval_date,reviewed_by,source_reference,effective_from,legacy_imported) VALUES ('ordinary_brokerage_agreement','ordinary_brokerage','approved','internal_business','SYNTHETIC-SCOPE','2032-04-30','Synthetic operator','synthetic-fixture','2032-05-01',true)`);
+  await db.query(`INSERT INTO signature_document_type_approvals(document_type,document_scope,status,approval_mode,approval_reference,approval_date,reviewed_by,source_reference,effective_from,legacy_imported) VALUES ('ordinary_brokerage_agreement',NULL,'approved','internal_business','SYNTHETIC-SCOPE','2032-04-30','Synthetic operator','synthetic-fixture','2032-05-01',true)`);
   const {value,readiness}=await prepared({approval:false,documentType:"Adenda nueva de prueba sin aprobación de etiqueta"});
   assert.equal(readiness.eligible,true);
   assert.equal(readiness.approvalReference,"SYNTHETIC-SCOPE");
