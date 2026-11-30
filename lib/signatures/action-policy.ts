@@ -13,7 +13,7 @@ export function signatureActionPolicy(input: {
   if (active) actions.push("resend", "remind", "correct", "cancel");
   if (input.sourceAvailable) actions.push("duplicate");
   if (input.operationallyHidden) actions.push("restore");
-  else if (["draft", "completed", "voided", "expired"].includes(input.status)) actions.push("archive");
+  else if (["draft", "sent", "viewed", "partially_signed", "completed", "voided", "expired"].includes(input.status)) actions.push("archive");
   if (input.deletionEligible) actions.push("delete");
   if (input.status !== "draft") actions.push("history");
   if (input.status === "completed") actions.push("advanced");

@@ -19,7 +19,8 @@ type EligibilityRow = Readonly<{
   internal_canary_authorization_id: string | null;
   active_internal_canary_authorizations: number;
   operationally_hidden_at: string | Date | null; operationally_restored_at: string | Date | null;
-  source_deleted_at: string | Date | null;
+  source_deleted_at: string | Date | null; deleted_at: string | Date | null;
+  shared_source_refs: number; shared_final_refs: number; shared_certificate_refs: number;
 }>;
 
 export type SignatureDraftDeletionEligibility = Readonly<{
@@ -27,14 +28,17 @@ export type SignatureDraftDeletionEligibility = Readonly<{
   reasons: readonly string[];
   title: string | null;
   sourceWillBeRemoved: boolean;
-  mode: "inert_draft" | "internal_test_record" | null;
+  mode: "inert_draft" | "internal_test_record" | "completed_or_closed_record" | null;
 }>;
 
 async function row(database: SignatureQueryExecutor, documentId: string) {
   const rows = await database.unsafe<EligibilityRow>(`SELECT d.id::text document_id,v.id::text version_id,d.title,d.status,d.document_type_approval_reference,
       v.source_r2_key,v.byte_count,v.source_sha256,v.source_deleted_at,v.final_r2_key,v.final_byte_count,
       v.final_pdf_sha256,v.certificate_r2_key,v.certificate_byte_count,v.certificate_sha256,
-      d.operationally_hidden_at,d.operationally_restored_at,
+      d.operationally_hidden_at,d.operationally_restored_at,d.deleted_at,
+      (SELECT count(*)::int FROM signature_document_versions other WHERE other.id<>v.id AND other.source_r2_key=v.source_r2_key) shared_source_refs,
+      (SELECT count(*)::int FROM signature_document_versions other WHERE other.id<>v.id AND other.final_r2_key=v.final_r2_key AND v.final_r2_key IS NOT NULL) shared_final_refs,
+      (SELECT count(*)::int FROM signature_document_versions other WHERE other.id<>v.id AND other.certificate_r2_key=v.certificate_r2_key AND v.certificate_r2_key IS NOT NULL) shared_certificate_refs,
       (SELECT count(*)::int FROM signature_participants p WHERE p.document_version_id=v.id) participants,
       (SELECT count(*)::int FROM signature_fields f WHERE f.document_version_id=v.id) fields_count,
       (SELECT count(*)::int FROM signature_field_values fv JOIN signature_fields f ON f.id=fv.signature_field_id WHERE f.document_version_id=v.id) values_count,
@@ -108,6 +112,24 @@ function internalTestReasons(item: EligibilityRow | null) {
     ...(item.document_business_links === 0 ? [] : ["document_business_link_exists"]),
     ...(item.correction_dependencies === 0 ? [] : ["correction_dependency_exists"]),
     ...(item.template_instance_dependencies === 0 ? [] : ["template_instances_exist"]),
+    ...(item.template_source_dependencies === 0 ? [] : ["template_source_dependency_exists"]),
+    ...(item.status !== "completed" || (item.finalized && item.final_r2_key && item.final_pdf_sha256 && item.certificate_r2_key && item.certificate_sha256) ? [] : ["artifact_descriptor_incomplete"]),
+  ];
+}
+
+function closedRecordReasons(item: EligibilityRow | null) {
+  if (!item) return ["document_not_found"];
+  return [
+    ...(["draft", "completed", "voided", "expired", "archived"].includes(item.status) ? [] : ["document_not_closed"]),
+    ...(item.versions_count === 1 ? [] : ["multiple_versions_exist"]),
+    ...(item.active_sessions === 0 ? [] : ["active_sessions_exist"]),
+    ...(item.usable_tokens === 0 ? [] : ["usable_tokens_exist"]),
+    ...(item.pending_deliveries === 0 ? [] : ["pending_deliveries_exist"]),
+    ...(item.active_internal_canary_authorizations === 0 ? [] : ["internal_canary_authorization_active"]),
+    ...(item.legal_holds === 0 ? [] : ["legal_hold_exists"]),
+    ...(item.correction_dependencies === 0 ? [] : ["correction_dependency_exists"]),
+    ...(item.template_source_dependencies === 0 ? [] : ["template_source_dependency_exists"]),
+    ...(item.template_instance_dependencies === 0 ? [] : ["template_instance_dependency_exists"]),
     ...(item.status !== "completed" || (item.finalized && item.final_r2_key && item.final_pdf_sha256 && item.certificate_r2_key && item.certificate_sha256) ? [] : ["artifact_descriptor_incomplete"]),
   ];
 }
@@ -125,12 +147,15 @@ export async function inspectSignatureDeletionEligibility(
   const item = await row(database, documentId);
   const draftBlockers = reasons(item);
   const testBlockers = internalTestReasons(item);
+  const closedBlockers = closedRecordReasons(item);
   const mode = draftBlockers.length === 0
     ? "inert_draft"
     : testBlockers.length === 0
       ? "internal_test_record"
-      : null;
-  const blockers = mode ? [] : item?.status === "draft" ? draftBlockers : testBlockers;
+      : closedBlockers.length === 0
+        ? "completed_or_closed_record"
+        : null;
+  const blockers = mode ? [] : item?.status === "draft" ? draftBlockers : closedBlockers.length ? closedBlockers : testBlockers;
   return {
     eligible: Boolean(mode),
     reasons: Object.freeze(blockers),
@@ -184,11 +209,58 @@ export function createSignatureDraftLifecycleService(database: SignatureDatabase
 
     async deleteEligibleRecord(input: { documentId:string; actorAdminId:string; reason:string; explicitConfirmation:boolean; idempotencyKey?:string }) {
       if (!input.explicitConfirmation) throw new Error("signature_test_delete_confirmation_required");
-      const reason = input.reason.normalize("NFC").trim();
-      if (!reason || reason.length > 500) throw new Error("signature_delete_reason_invalid");
+      const reason = input.reason.normalize("NFC").trim() || "Eliminación solicitada por el administrador";
+      if (reason.length > 500) throw new Error("signature_delete_reason_invalid");
       const item = await row(database, input.documentId);
-      const draftBlockers = reasons(item);
-      if (item && draftBlockers.length === 0) return createSignatureDraftLifecycleService(database, storage, clock).deleteInertDraft(input);
+      const closedBlockers = closedRecordReasons(item);
+      if (item && closedBlockers.length === 0 && internalTestReasons(item).length > 0) {
+        const reason = input.reason.normalize("NFC").trim() || null;
+        if (reason && reason.length > 500) throw new Error("signature_delete_reason_invalid");
+        const source = item.source_deleted_at ? null : {
+          key:item.source_r2_key, byteCount:Number(item.byte_count), sourceSha256:item.source_sha256,
+        };
+        const final = item.final_r2_key && item.final_pdf_sha256 && item.final_byte_count
+          ? { key:item.final_r2_key, byteCount:Number(item.final_byte_count), sha256:item.final_pdf_sha256 } : null;
+        const certificate = item.certificate_r2_key && item.certificate_sha256 && item.certificate_byte_count
+          ? { key:item.certificate_r2_key, byteCount:Number(item.certificate_byte_count), sha256:item.certificate_sha256 } : null;
+        const sourceBytes = source ? await storage.getSource(source) : null;
+        const finalBytes = final ? await storage.getFinal(final) : null;
+        const certificateBytes = certificate ? await storage.getCertificate(certificate) : null;
+        const deleted: ("source"|"final"|"certificate")[] = [];
+        const shared = { source:item.shared_source_refs>0, final:item.shared_final_refs>0, certificate:item.shared_certificate_refs>0 };
+        const restore = async () => {
+          if (source && sourceBytes && deleted.includes("source")) await storage.putSource({ ...source, bytes:sourceBytes, mimeType:"application/pdf" });
+          if (final && finalBytes && deleted.includes("final")) await storage.putFinal({ ...final, bytes:finalBytes, mimeType:"application/pdf" });
+          if (certificate && certificateBytes && deleted.includes("certificate")) await storage.putCertificate({ ...certificate, bytes:certificateBytes, mimeType:"application/pdf" });
+        };
+        try {
+          if (source && !shared.source) { if (!(await storage.deleteSourceIfExact(source))) throw new Error("signature_delete_source_failed"); deleted.push("source"); }
+          if (final && !shared.final) { if (!(await storage.deleteFinalIfExact(final))) throw new Error("signature_test_final_delete_failed"); deleted.push("final"); }
+          if (certificate && !shared.certificate) { if (!(await storage.deleteCertificateIfExact(certificate))) throw new Error("signature_test_certificate_delete_failed"); deleted.push("certificate"); }
+          return await database.begin(async (tx) => {
+            const current = await row(tx, input.documentId);
+            if (!current || closedRecordReasons(current).length || current.version_id !== item.version_id
+              || current.source_sha256 !== item.source_sha256 || current.final_pdf_sha256 !== item.final_pdf_sha256
+              || current.certificate_sha256 !== item.certificate_sha256) throw new Error("signature_delete_race_rejected");
+            const counts = { participants:item.participants, fields:item.fields_count, values:item.values_count, sessions:item.sessions, tokens:item.tokens, deliveries:item.deliveries, events:item.events_count, versions:item.versions_count };
+            await tx.unsafe(`INSERT INTO signature_document_deletion_events(document_id,actor_admin_id,deleted_at,reason,title_sha256,source_sha256,final_pdf_sha256,certificate_sha256,lifecycle_status,removed_row_counts,removed_artifact_count)
+              VALUES($1::uuid,$2::uuid,$3::timestamptz,$4,$5,$6,$7,$8,$9,($10::text)::jsonb,$11)`,
+              [item.document_id,input.actorAdminId,clock().toISOString(),reason,sha256SignatureValue(item.title),item.source_sha256,item.final_pdf_sha256,item.certificate_sha256,item.status,JSON.stringify(counts),deleted.length]);
+            await tx.unsafe(`DELETE FROM signature_delivery_intents WHERE document_version_id=$1::uuid`,[item.version_id]);
+            await tx.unsafe(`DELETE FROM signature_field_values WHERE signature_field_id IN (SELECT id FROM signature_fields WHERE document_version_id=$1::uuid)`,[item.version_id]);
+            await tx.unsafe(`DELETE FROM signature_events WHERE document_version_id=$1::uuid`,[item.version_id]);
+            await tx.unsafe(`DELETE FROM signature_sessions WHERE document_version_id=$1::uuid`,[item.version_id]);
+            await tx.unsafe(`DELETE FROM signature_signing_tokens WHERE document_version_id=$1::uuid`,[item.version_id]);
+            await tx.unsafe(`DELETE FROM signature_fields WHERE document_version_id=$1::uuid`,[item.version_id]);
+            await tx.unsafe(`DELETE FROM signature_participants WHERE document_version_id=$1::uuid`,[item.version_id]);
+            await tx.unsafe(`SET CONSTRAINTS signature_documents_active_version_fk DEFERRED`);
+            await tx.unsafe(`DELETE FROM signature_document_versions WHERE id=$1::uuid`,[item.version_id]);
+            const removed=await tx.unsafe<{id:string}>(`DELETE FROM signature_documents WHERE id=$1::uuid RETURNING id::text`,[item.document_id]);
+            if(!removed[0]) throw new Error("signature_delete_race_rejected");
+            return {status:"deleted" as const,sourceDeleted:true as const,auditRetained:true as const,sharedArtifactsRetained:Object.values(shared).filter(Boolean).length};
+          });
+        } catch (error) { await restore(); throw error; }
+      }
       const blockers = internalTestReasons(item);
       if (!item || blockers.length) throw new Error(`signature_test_delete_blocked:${blockers.join("|")}`);
 
@@ -227,7 +299,6 @@ export function createSignatureDraftLifecycleService(database: SignatureDatabase
           await tx.unsafe(`INSERT INTO signature_test_cleanup_events(document_id,document_version_id,internal_canary_authorization_id,actor_admin_id,reason,title_sha256,source_sha256,final_pdf_sha256,certificate_sha256,eligibility_snapshot_sha256,removed_row_counts,removed_artifact_count,deleted_at)
             VALUES($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5,$6,$7,$8,$9,$10,($11::text)::jsonb,$12,$13::timestamptz)`,
             [item.document_id,item.version_id,item.internal_canary_authorization_id,input.actorAdminId,reason,sha256SignatureValue(item.title),item.source_sha256,item.final_pdf_sha256,item.certificate_sha256,sha256SignatureValue(eligibilitySnapshot),JSON.stringify(counts),deleted.length + (item.source_deleted_at ? 1 : 0),clock().toISOString()]);
-          await tx.unsafe(`DELETE FROM signature_templates WHERE source_document_version_id=$1::uuid`,[item.version_id]);
           await tx.unsafe(`DELETE FROM signature_delivery_intents WHERE document_version_id=$1::uuid`,[item.version_id]);
           await tx.unsafe(`DELETE FROM signature_field_values WHERE signature_field_id IN (SELECT id FROM signature_fields WHERE document_version_id=$1::uuid)`,[item.version_id]);
           await tx.unsafe(`DELETE FROM signature_events WHERE document_version_id=$1::uuid`,[item.version_id]);
@@ -290,9 +361,26 @@ export function createSignatureDraftLifecycleService(database: SignatureDatabase
       const reason = input.reason.normalize("NFC").trim();
       if (!reason || reason.length > 500) throw new Error("signature_request_restore_reason_invalid");
       const item = await row(database, input.documentId);
-      if (!item || !item.operationally_hidden_at || item.operationally_restored_at || item.status === "archived" || item.source_deleted_at) {
+      if (!item || item.source_deleted_at || item.deleted_at || item.operationally_restored_at) {
         throw new Error("signature_request_restore_rejected");
       }
+      if (item.status === "archived") {
+        return database.begin(async (tx) => {
+          const now = clock().toISOString();
+          const restored = await tx.unsafe<{id:string}>(`UPDATE signature_documents
+            SET status='draft',archived_at=NULL,archived_by_admin_id=NULL,archive_reason=NULL
+            WHERE id=$1::uuid AND status='archived' AND deleted_at IS NULL
+              AND EXISTS (SELECT 1 FROM signature_document_versions v WHERE v.id=active_version_id AND v.source_deleted_at IS NULL AND v.locked_at IS NULL)
+            RETURNING id::text`, [input.documentId]);
+          if (!restored[0]) throw new Error("signature_request_restore_rejected");
+          await tx.unsafe(`INSERT INTO signature_governance_events(entity_type,entity_id,action,actor_admin_id,
+            snapshot_sha256,previous_state,new_state,idempotency_key)
+            VALUES ('signing_request',$1::uuid,'workflow_restored',$2::uuid,$3,'archived:draft','draft',$4::uuid)`,
+            [input.documentId,input.actorAdminId,sha256SignatureValue(canonicalJson({documentId:input.documentId,status:"draft",restoredAt:now})),input.idempotencyKey ?? randomUUID()]);
+          return {status:"draft",restored:true as const};
+        });
+      }
+      if (!item.operationally_hidden_at) throw new Error("signature_request_restore_rejected");
       return database.begin(async (tx) => {
         const now = clock().toISOString();
         const rows = await tx.unsafe<{id:string;status:string}>(`UPDATE signature_documents

@@ -14,10 +14,10 @@ test("Signing actions use one canonical eligibility result in list and detail",a
   assert.match(menu,/below \+ menuHeight > window\.innerHeight/);assert.match(styles,/max-height: calc\(100vh - 24px\)/);
   assert.doesNotMatch(actions,/<details className="signature-actions"/);
   assert.match(list,/inspectSignatureDeletionEligibility/);assert.match(list,/SignatureDocumentActions/);
-  assert.match(detailPage,/inspectSignatureDeletionEligibility/);assert.doesNotMatch(list,/deletionEligible: false/);
+  assert.doesNotMatch(detailPage,/inspectSignatureDeletionEligibility/);assert.match(list,/inspectSignatureDeletionEligibility/);
   assert.match(actions,/detailHref/);assert.match(list,/detailHref=\{`\/admin\/signatures\/\$\{row\.id\}`\}/);
-  assert.match(actions,/disabled=\{!actions\.has\("delete"\)\}/);
-  assert.match(actions,/No se puede eliminar porque contiene evidencia o una dependencia protegida\./);
+  assert.match(actions,/actions\.has\("delete"\) &&/);
+  assert.match(actions,/deletionEligible/);
   assert.match(styles,/\.signature-actions-item:disabled/);
   assert.deepEqual(signatureActionPolicy({status:"completed",operationallyHidden:false,sourceAvailable:true,deletionEligible:true}).filter((item)=>["duplicate","archive","history","advanced","delete"].includes(item)),["duplicate","archive","delete","history","advanced"]);
   assert.ok(!signatureActionPolicy({status:"completed",operationallyHidden:false,sourceAvailable:true,deletionEligible:false}).includes("delete"));

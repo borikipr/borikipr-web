@@ -390,6 +390,34 @@ if (!process.env.DATABASE_URL) {
              WHERE proname='signature_enforce_approval_immutability'
                AND pg_get_functiondef(oid) LIKE '%document_scope%'
           ) AS v0056
+          ,EXISTS (
+            SELECT 1 FROM pg_proc
+             WHERE proname='signature_enforce_document_transition'
+               AND pg_get_functiondef(oid) LIKE '%OLD.status = ''archived'' AND NEW.status = ''draft''%'
+               AND pg_get_functiondef(oid) LIKE '%source_deleted_at IS NULL AND v.locked_at IS NULL%'
+          ) AS v0057
+          ,EXISTS (
+            SELECT 1 FROM information_schema.tables
+             WHERE table_schema='public' AND table_name='signature_document_deletion_events'
+          ) AND EXISTS (
+            SELECT 1 FROM pg_proc
+             WHERE proname='signature_test_cleanup_permitted'
+               AND pg_get_functiondef(oid) LIKE '%signature_document_deletion_events%'
+          ) AND EXISTS (
+            SELECT 1 FROM pg_trigger
+             WHERE tgname='signature_document_deletion_events_immutable_trigger' AND NOT tgisinternal
+          ) AS v0058
+          ,EXISTS (
+            SELECT 1 FROM information_schema.tables
+             WHERE table_schema='public' AND table_name='signature_template_deletion_events'
+          ) AND EXISTS (
+            SELECT 1 FROM pg_trigger
+             WHERE tgname='signature_template_deletion_events_immutable_trigger' AND NOT tgisinternal
+          ) AND EXISTS (
+            SELECT 1 FROM pg_proc
+             WHERE proname='signature_enforce_template_immutability'
+               AND pg_get_functiondef(oid) LIKE '%signature_template_deletion_events%'
+          ) AS v0059
 
       )
       SELECT * FROM facts

@@ -87,7 +87,7 @@ export function createSignatureAdminRepository(database: SignatureQueryExecutor)
       const search = input.search?.trim() || "";
       const status = input.status?.trim() || "all";
       const documentType = input.documentType?.trim() || "all";
-      const view = input.view?.trim() || "active";
+      const view = input.view?.trim() || "all";
       return database.unsafe<{
         id: string;
         title: string;
@@ -100,6 +100,8 @@ export function createSignatureAdminRepository(database: SignatureQueryExecutor)
         last_delivery_status: string | null;
         current_signer_label: string | null;
         page_count: number;
+        source_available: boolean;
+        deleted_at: string | Date | null;
         expires_at: string | Date | null;
         operationally_hidden_at: string | Date | null;
         operationally_restored_at: string | Date | null;
@@ -107,7 +109,8 @@ export function createSignatureAdminRepository(database: SignatureQueryExecutor)
         requires_broker_signature: boolean;
       }>(
         `SELECT d.id::text, d.title, d.document_type, d.status, d.routing_mode, d.requires_broker_signature,
-                d.created_at, d.updated_at, d.expires_at, d.operationally_hidden_at, d.operationally_restored_at, v.page_count,
+                d.created_at, d.updated_at, d.expires_at, d.operationally_hidden_at, d.operationally_restored_at, d.deleted_at, v.page_count,
+                (v.source_deleted_at IS NULL) AS source_available,
                 count(p.id)::integer AS participant_count,
                 count(p.id) FILTER (WHERE p.status='completed')::integer AS completed_participant_count,
                 (SELECT CASE
@@ -130,20 +133,18 @@ export function createSignatureAdminRepository(database: SignatureQueryExecutor)
            JOIN public.signature_document_versions v ON v.id=d.active_version_id
            LEFT JOIN public.signature_participants p ON p.document_version_id=v.id
           WHERE ($1 = '' OR d.title ILIKE '%' || $1 || '%'
+                 OR d.document_type ILIKE '%' || $1 || '%'
+                 OR to_char(d.created_at AT TIME ZONE 'America/Puerto_Rico','MM/DD/YYYY') ILIKE '%' || $1 || '%'
+                 OR (d.completed_at IS NOT NULL AND to_char(d.completed_at AT TIME ZONE 'America/Puerto_Rico','MM/DD/YYYY') ILIKE '%' || $1 || '%')
+                 OR (d.expires_at IS NOT NULL AND to_char(d.expires_at AT TIME ZONE 'America/Puerto_Rico','MM/DD/YYYY') ILIKE '%' || $1 || '%')
                  OR EXISTS (SELECT 1 FROM public.signature_participants sp
                              WHERE sp.document_version_id=v.id
                                AND (sp.name_snapshot ILIKE '%' || $1 || '%'
                                     OR sp.normalized_email ILIKE '%' || $1 || '%')))
-            AND ($4 = 'all'
-              OR ($4 = 'active' AND d.status NOT IN ('completed','archived') AND (d.operationally_hidden_at IS NULL OR d.operationally_restored_at IS NOT NULL))
+            AND (($4 = 'all' AND d.status<>'archived' AND (d.operationally_hidden_at IS NULL OR d.operationally_restored_at IS NOT NULL))
               OR ($4 = 'drafts' AND d.status='draft' AND (d.operationally_hidden_at IS NULL OR d.operationally_restored_at IS NOT NULL))
               OR ($4 = 'waiting' AND d.status IN ('sent','viewed','partially_signed') AND (d.operationally_hidden_at IS NULL OR d.operationally_restored_at IS NOT NULL))
               OR ($4 = 'completed' AND d.status='completed' AND (d.operationally_hidden_at IS NULL OR d.operationally_restored_at IS NOT NULL))
-              OR ($4 = 'cancelled' AND d.status IN ('voided','expired') AND (d.operationally_hidden_at IS NULL OR d.operationally_restored_at IS NOT NULL))
-              OR ($4 = 'attention' AND (d.operationally_hidden_at IS NULL OR d.operationally_restored_at IS NOT NULL) AND (
-                d.status='expired' OR (d.status IN ('sent','viewed','partially_signed') AND d.expires_at<=now())
-                OR (SELECT di.status FROM public.signature_delivery_intents di
-                     WHERE di.document_version_id=v.id ORDER BY di.created_at DESC LIMIT 1)='failed'))
               OR ($4 = 'archived' AND (d.status='archived' OR (d.operationally_hidden_at IS NOT NULL AND d.operationally_restored_at IS NULL))))
             AND ($2 = 'all' OR d.status=$2)
             AND ($3 = 'all' OR d.document_type=$3)

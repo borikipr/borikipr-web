@@ -10,14 +10,17 @@ import { sql } from "@/lib/db";
 import { createPostgresSignatureDatabase } from "@/lib/signatures/domain/database";
 import { createSignatureProductRepository } from "@/lib/signatures/productization";
 import { signatureRoutingModeLabel } from "@/lib/signatures/routing-ux";
+import SignatureTemplateActions from "@/components/admin/signatures/SignatureTemplateActions";
 
-export default async function SignatureTemplatesPage() {
+export default async function SignatureTemplatesPage({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}) {
+  const params=await searchParams;const search=typeof params.search==="string"?params.search.trim().slice(0,120):"";
+  const status=params.status==="archived"?"archived":"active";
   const access = await getAdminAccessContext();
   if (!access) redirect("/admin/login");
   const canManage = access.isAdminBaseline || access.moduleAccess.get("signatures") === "manage";
   const templates = await createSignatureProductRepository(
     createPostgresSignatureDatabase(sql),
-  ).templates();
+  ).templates(status,search);
   return (
     <AdminPageShell>
       <AdminPageHeader
@@ -35,10 +38,15 @@ export default async function SignatureTemplatesPage() {
           </Link>
         }
       />
+      <form method="get" className="surface-card mb-5 grid gap-3 p-4 md:grid-cols-[1fr_auto_auto] md:items-end">
+        <label className="grid gap-1 text-sm font-semibold">Buscar plantillas<input className="input-premium" name="search" defaultValue={search} placeholder="Nombre, descripción o tipo"/></label>
+        <label className="grid gap-1 text-sm font-semibold">Vista<select className="input-premium" name="status" defaultValue={status}><option value="active">Activas</option><option value="archived">Archivadas</option></select></label>
+        <button className="btn-secondary" type="submit">Buscar</button>
+      </form>
       {!templates.length ? (
         <EmptyState
           title="Aún no hay plantillas"
-          description="Abre un borrador preparado y elige Guardar como plantilla. Los destinatarios reales se solicitan cada vez."
+          description={search?"No hay plantillas que coincidan con esa búsqueda.":status==="archived"?"No hay plantillas archivadas.":"Abre cualquier solicitud preparada y elige Guardar como plantilla. Los destinatarios reales se solicitan cada vez."}
           action={canManage ?
             <Link className="btn-primary" href="/admin/signatures/nuevo">
               Subir PDF
@@ -53,7 +61,7 @@ export default async function SignatureTemplatesPage() {
                   {template.name}
                 </h2>
                 <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold">
-                  {template.locale}
+                  {status === "archived" ? "Archivada" : template.locale}
                 </span>
               </div>
               <p className="mt-2 text-sm text-slate-600">
@@ -80,12 +88,13 @@ export default async function SignatureTemplatesPage() {
                   </div>
                 ) : null}
               </dl>
-              {canManage ? <Link
+              {canManage && status === "active" ? <Link
                 className="btn-primary mt-5 w-full sm:w-auto"
                 href={`/admin/signatures/plantillas/${template.id}/usar`}
               >
                 Usar plantilla
               </Link> : null}
+              <SignatureTemplateActions templateId={template.id} name={template.name} description={template.description} status={status} canManage={canManage}/>
             </article>
           ))}
         </section>

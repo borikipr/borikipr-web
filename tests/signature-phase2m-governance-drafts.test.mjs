@@ -13,7 +13,7 @@ import { createSignatureGovernanceWorkflow } from "../lib/signatures/governance-
 import { GOVERNANCE_APPROVAL_PHRASE } from "../lib/signatures/governance-constants.ts";
 
 const root=path.dirname(fileURLToPath(new URL("../package.json",import.meta.url)));
-const names=["0022_create_signature_foundation.sql","0023_extend_signature_signer_evidence.sql","0024_add_signature_delivery_governance.sql","0025_bind_signature_privacy_disclosure.sql","0026_preserve_signature_privacy_disclosure_text.sql","0027_add_signature_launch_governance.sql","0028_harden_signature_launch_governance.sql","0029_add_signature_governance_workflows.sql","0030_harden_signature_governance_workflow_immutability.sql","0031_add_signature_legal_holds.sql","0032_correct_signature_business_governance.sql","0033_harden_signature_preflight_authorization.sql","0034_add_signature_operational_hiding.sql","0035_productize_boriki_sign.sql","0040_add_signature_operational_restore.sql","0041_add_signature_test_cleanup.sql","0042_expand_test_signature_cleanup.sql","0055_allow_custom_signature_draft_types.sql","0056_manage_custom_signature_classifications.sql"];
+const names=["0022_create_signature_foundation.sql","0023_extend_signature_signer_evidence.sql","0024_add_signature_delivery_governance.sql","0025_bind_signature_privacy_disclosure.sql","0026_preserve_signature_privacy_disclosure_text.sql","0027_add_signature_launch_governance.sql","0028_harden_signature_launch_governance.sql","0029_add_signature_governance_workflows.sql","0030_harden_signature_governance_workflow_immutability.sql","0031_add_signature_legal_holds.sql","0032_correct_signature_business_governance.sql","0033_harden_signature_preflight_authorization.sql","0034_add_signature_operational_hiding.sql","0035_productize_boriki_sign.sql","0040_add_signature_operational_restore.sql","0041_add_signature_test_cleanup.sql","0042_expand_test_signature_cleanup.sql","0055_allow_custom_signature_draft_types.sql","0056_manage_custom_signature_classifications.sql","0057_restore_archived_signature_drafts.sql","0058_signature_document_deletion.sql","0059_signature_template_management.sql"];
 const migrations=await Promise.all(names.map((name)=>readFile(path.join(root,"db/migrations",name),"utf8")));
 const db=new PGlite();
 const executor=(source)=>({async unsafe(query,parameters=[]){return (await source.query(query,parameters)).rows;}});
@@ -21,7 +21,7 @@ const database={...executor(db),begin:(callback)=>db.transaction((tx)=>callback(
 let adminId,domain;
 
 before(async()=>{await db.exec(`CREATE TABLE admin_users(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),username text UNIQUE NOT NULL);CREATE TABLE leads(id uuid PRIMARY KEY DEFAULT gen_random_uuid());CREATE TABLE lead_groups(id uuid PRIMARY KEY DEFAULT gen_random_uuid());INSERT INTO admin_users(username) VALUES ('phase2m-admin')`);for(const migration of migrations)await db.exec(migration);adminId=(await db.query(`SELECT id::text FROM admin_users LIMIT 1`)).rows[0].id;});
-beforeEach(async()=>{await db.exec(`TRUNCATE signature_test_cleanup_events,signature_legal_holds,signature_governance_events,signature_launch_authorizations,signature_retention_policy_versions,signature_privacy_disclosure_versions,signature_events,signature_field_values,signature_sessions,signature_delivery_intents,signature_signing_tokens,signature_fields,signature_participants,signature_document_versions,signature_documents,signature_consent_versions,signature_document_type_approvals CASCADE`);domain=createSignatureDomainServices({database,eventHmacKey:"phase2m-event-key-at-least-thirty-two-bytes",eventHmacKeyVersion:1,networkEvidenceHmacKey:"phase2m-network-key-at-least-thirty-two-bytes"});});
+beforeEach(async()=>{await db.exec(`TRUNCATE signature_template_deletion_events,signature_document_deletion_events,signature_test_cleanup_events,signature_legal_holds,signature_governance_events,signature_launch_authorizations,signature_retention_policy_versions,signature_privacy_disclosure_versions,signature_events,signature_field_values,signature_sessions,signature_delivery_intents,signature_signing_tokens,signature_fields,signature_participants,signature_document_versions,signature_documents,signature_consent_versions,signature_document_type_approvals CASCADE`);domain=createSignatureDomainServices({database,eventHmacKey:"phase2m-event-key-at-least-thirty-two-bytes",eventHmacKeyVersion:1,networkEvidenceHmacKey:"phase2m-network-key-at-least-thirty-two-bytes"});});
 after(()=>db.close());
 
 function storageFor(key,bytes) { const objects=new Map([[key,new Uint8Array(bytes)]]);return {objects,async putSource(input){objects.set(input.key,new Uint8Array(input.bytes));return "created";},async getSource(input){const bytes=objects.get(input.key);if(!bytes)throw new Error("missing");return new Uint8Array(bytes);},async deleteSourceIfExact(input){return objects.delete(input.key);},async putFinal(input){objects.set(input.key,new Uint8Array(input.bytes));return "created";},async putCertificate(input){objects.set(input.key,new Uint8Array(input.bytes));return "created";},async getFinal(input){const value=objects.get(input.key);if(!value)throw new Error("missing");return new Uint8Array(value);},async getCertificate(input){const value=objects.get(input.key);if(!value)throw new Error("missing");return new Uint8Array(value);},async deleteFinalIfExact(input){return objects.delete(input.key);},async deleteCertificateIfExact(input){return objects.delete(input.key);}}; }
@@ -69,10 +69,10 @@ test("inert draft deletion removes the exact private source and preserves an imm
   await assert.rejects(db.query(`DELETE FROM signature_governance_events WHERE entity_type='signing_draft'`),/immutable/);
 });
 
-test("participant activity blocks destructive deletion but explicit archive preserves source",async()=>{
+test("drafts with recipient setup remain eligible for explicit deletion while archive preserves source",async()=>{
   const created=await draft();const storage=storageFor(created.sourceR2Key,created.bytes);const service=createSignatureDraftLifecycleService(database,storage);
   await domain.addParticipant({documentVersionId:created.documentVersionId,nameSnapshot:"Synthetic Person",emailSnapshot:"synthetic@example.test",role:"Comprador",actorAdminId:adminId,idempotencyKey:randomUUID()});
-  assert.deepEqual((await service.inspectDeletion(created.documentId)).reasons,["participants_exist"]);
+  assert.equal((await service.inspectDeletion(created.documentId)).eligible,true);
   await assert.rejects(service.deleteInertDraft({documentId:created.documentId,actorAdminId:adminId,reason:"No",explicitConfirmation:true}),/blocked/);
   await service.archiveDraft({documentId:created.documentId,actorAdminId:adminId,reason:"Preserve activity"});
   assert.equal(storage.objects.size,1);assert.equal((await db.query(`SELECT status FROM signature_documents WHERE id=$1`,[created.documentId])).rows[0].status,"archived");
@@ -119,10 +119,11 @@ test("completed internal-canary records require strong lineage and are permanent
   await assert.rejects(db.query(`DELETE FROM signature_test_cleanup_events WHERE document_id=$1`,[created.documentId]),/immutable/);
 });
 
-test("ordinary completed records and canaries with active protection remain fail-closed",async()=>{
+test("ordinary completed records can be deleted while active canary protection remains fail-closed",async()=>{
   const ordinary=await completedFixture({canary:false});const ordinaryService=createSignatureDraftLifecycleService(database,ordinary.storage);
-  assert.equal((await ordinaryService.inspectDeletion(ordinary.documentId)).eligible,false);
-  await assert.rejects(ordinaryService.deleteEligibleRecord({documentId:ordinary.documentId,actorAdminId:adminId,reason:"No",explicitConfirmation:true}),/lineage/);
+  assert.equal((await ordinaryService.inspectDeletion(ordinary.documentId)).eligible,true);
+  await ordinaryService.deleteEligibleRecord({documentId:ordinary.documentId,actorAdminId:adminId,reason:"Selected completed record",explicitConfirmation:true});
+  assert.equal((await db.query(`SELECT count(*)::int count FROM signature_document_deletion_events WHERE document_id=$1`,[ordinary.documentId])).rows[0].count,1);
   await db.exec(`TRUNCATE signature_test_cleanup_events,signature_events,signature_field_values,signature_sessions,signature_delivery_intents,signature_signing_tokens,signature_fields,signature_participants,signature_document_versions,signature_documents,signature_readiness_snapshots,signature_launch_authorizations,signature_consent_versions,signature_document_type_approvals CASCADE`);
   const protectedCanary=await completedFixture({active:true});
   const protectedService=createSignatureDraftLifecycleService(database,protectedCanary.storage);assert.equal((await protectedService.inspectDeletion(protectedCanary.documentId)).eligible,false);
@@ -154,7 +155,7 @@ test("legacy cleanup honors an already-removed source artifact without fetching 
   assert.equal((await db.query(`SELECT removed_artifact_count FROM signature_test_cleanup_events WHERE document_id=$1`,[created.documentId])).rows[0].removed_artifact_count,1);
 });
 
-test("an eligible legacy template source removes its private template snapshot with the test record",async()=>{
+test("a request cannot be permanently deleted while a template references its source PDF",async()=>{
   const created=await completedFixture({canary:false});
   const template=(await db.query(`INSERT INTO signature_templates(name,document_type,source_document_version_id,snapshot_sha256,created_by_admin_id) VALUES('Synthetic legacy template','transaction_acknowledgment',$1,$2,$3) RETURNING id::text`,[created.documentVersionId,"a".repeat(64),adminId])).rows[0];
   await db.exec(`ALTER TABLE signature_documents DISABLE TRIGGER signature_documents_transition_trigger`);
@@ -162,9 +163,10 @@ test("an eligible legacy template source removes its private template snapshot w
     await db.query(`UPDATE signature_documents SET status='archived',completed_at=NULL,document_type_approval_reference=NULL,archived_at=now(),archived_by_admin_id=$2::uuid,archive_reason='Legacy template cleanup test' WHERE id=$1`,[created.documentId,adminId]);
   } finally { await db.exec(`ALTER TABLE signature_documents ENABLE TRIGGER signature_documents_transition_trigger`); }
   const service=createSignatureDraftLifecycleService(database,created.storage);
-  assert.equal((await service.inspectDeletion(created.documentId)).eligible,true);
-  await service.deleteEligibleRecord({documentId:created.documentId,actorAdminId:adminId,reason:"Legacy template cleanup",explicitConfirmation:true});
-  assert.equal((await db.query(`SELECT count(*)::int count FROM signature_templates WHERE id=$1`,[template.id])).rows[0].count,0);
+  assert.equal((await service.inspectDeletion(created.documentId)).eligible,false);
+  await assert.rejects(service.deleteEligibleRecord({documentId:created.documentId,actorAdminId:adminId,reason:"Legacy template cleanup",explicitConfirmation:true}),/blocked/);
+  assert.equal((await db.query(`SELECT count(*)::int count FROM signature_templates WHERE id=$1`,[template.id])).rows[0].count,1);
+  assert.equal((await db.query(`SELECT count(*)::int count FROM signature_documents WHERE id=$1`,[created.documentId])).rows[0].count,1);
 });
 
 test("synthetic cleanup eligibility is evaluated by safety state, not the lifecycle tab",async()=>{

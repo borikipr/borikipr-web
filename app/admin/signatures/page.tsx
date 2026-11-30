@@ -17,19 +17,15 @@ import {
 } from "@/lib/signatures/admin-ux";
 import { formatPuertoRicoDate } from "@/lib/puerto-rico-time";
 import { createPostgresSignatureDatabase } from "@/lib/signatures/domain/database";
-import { SIGNATURE_DOCUMENT_TYPES } from "@/lib/signatures/document-classification";
 import SignatureDocumentActions from "@/components/admin/signatures/SignatureDocumentActions";
 import { inspectSignatureDeletionEligibility } from "@/lib/signatures/draft-lifecycle";
 
 const VIEWS = [
-  { id: "active", label: "Recientes" },
-  { id: "drafts", label: "Borradores" },
-  { id: "waiting", label: "Esperando firmas" },
-  { id: "attention", label: "Requiere atención" },
-  { id: "completed", label: "Completados" },
-  { id: "cancelled", label: "Cancelados" },
-  { id: "archived", label: "Archivados" },
   { id: "all", label: "Todos" },
+  { id: "drafts", label: "Borradores" },
+  { id: "waiting", label: "Pendientes de firma" },
+  { id: "completed", label: "Completados" },
+  { id: "archived", label: "Archivados" },
 ] as const;
 
 export default async function SignatureDocumentsPage({
@@ -48,7 +44,7 @@ export default async function SignatureDocumentsPage({
   const params = await searchParams;
   const view = VIEWS.some((item) => item.id === params.view)
     ? params.view!
-    : "active";
+    : "all";
   const database = createPostgresSignatureDatabase(sql);
   const repository = createSignatureAdminRepository(database);
   const rows = await repository.list({ ...params, view });
@@ -117,7 +113,7 @@ export default async function SignatureDocumentsPage({
               className="mt-2 w-full rounded-xl border border-[#d9d9d9] px-4 py-3"
               name="search"
               defaultValue={params.search}
-              placeholder="Documento o destinatario"
+              placeholder="Título, tipo, destinatario o correo"
             />
           </label>
           <label>
@@ -131,21 +127,6 @@ export default async function SignatureDocumentsPage({
               {Object.entries(SIGNATURE_STATUS_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className="text-sm font-semibold">Tipo</span>
-            <select
-              className="mt-2 w-full rounded-xl border border-[#d9d9d9] px-4 py-3"
-              name="documentType"
-              defaultValue={params.documentType ?? "all"}
-            >
-              <option value="all">Todos</option>
-              {SIGNATURE_DOCUMENT_TYPES.map((type) => (
-                <option key={type.id} value={type.id}>
-                  {type.label}
                 </option>
               ))}
             </select>
@@ -165,17 +146,13 @@ export default async function SignatureDocumentsPage({
             title={
               view === "archived"
                 ? "No hay solicitudes archivadas"
-                : view === "attention"
-                  ? "Nada requiere atención"
-                  : "Todavía no hay solicitudes en esta vista"
+                : "Todavía no hay solicitudes en esta vista"
             }
             description={
-              view === "attention"
-                ? "Las solicitudes que esperan normalmente no aparecen aquí."
-                : "Comienza con un PDF y añade quién debe firmar."
+              view === "all" ? "Comienza con un PDF y añade quién debe firmar." : "Prueba otro filtro o revisa las demás vistas."
             }
             action={
-              canManage && view === "active" ? (
+              canManage && view === "all" ? (
                 <Link className="btn-primary" href="/admin/signatures/nuevo">
                   Nuevo documento
                 </Link>
@@ -189,7 +166,7 @@ export default async function SignatureDocumentsPage({
               deliveryStatus: row.last_delivery_status,
               expiresAt: row.expires_at,
             });
-            const operationallyHidden = Boolean(row.operationally_hidden_at && !row.operationally_restored_at);
+            const operationallyHidden = (row.status === "archived" && !row.deleted_at) || Boolean(row.operationally_hidden_at && !row.operationally_restored_at);
             const deletionEligibility = deletionEligibilityByDocument.get(row.id);
             return (
               <article className="signature-document-row" key={row.id}>
@@ -203,6 +180,9 @@ export default async function SignatureDocumentsPage({
                     >
                       {signatureStatusLabel(row.status)}
                     </span>
+                    {operationallyHidden && row.status !== "archived" ? (
+                      <span className="rounded-full bg-slate-200 px-3 py-1 text-xs font-bold text-slate-700">Archivado</span>
+                    ) : null}
                     {attention ? (
                       <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-800">
                         Requiere atención
@@ -258,9 +238,8 @@ export default async function SignatureDocumentsPage({
                     title={row.title}
                     status={row.status}
                     operationallyHidden={operationallyHidden}
-                    sourceAvailable={true}
+                    sourceAvailable={row.source_available}
                     deletionEligible={Boolean(deletionEligibility?.eligible)}
-                    deletionMode={deletionEligibility?.mode ?? null}
                     detailHref={`/admin/signatures/${row.id}`}
                   /> : null}
                 </div>
