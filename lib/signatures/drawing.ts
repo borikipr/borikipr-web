@@ -4,7 +4,9 @@ export const MAX_DRAWING_STROKES = 32;
 export const MAX_DRAWING_POINTS = 2_000;
 
 function clamp(value: number) {
-  return Math.min(1, Math.max(0, value));
+  // Six decimals are finer than a display pixel and keep dense pen captures
+  // below the request size limit even at the maximum point count.
+  return Math.round(Math.min(1, Math.max(0, value)) * 1_000_000) / 1_000_000;
 }
 
 export function normalizedDrawingPoint(

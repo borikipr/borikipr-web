@@ -1,32 +1,54 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+
+type ViewerField = { id: string; page_index: number; x: number; y: number; width: number; height: number };
 
 export default function SignerDocumentViewer({
   pageCount,
+  fields,
 }: {
   pageCount: number;
+  fields: readonly ViewerField[];
 }) {
   const [pageIndex, setPageIndex] = useState(0);
   const [zoom, setZoom] = useState(1);
+  const [highlightId, setHighlightId] = useState<string>();
+  const scroll = useRef<HTMLDivElement>(null);
+  const highlight = useRef<HTMLSpanElement>(null);
+  const selected = fields.find((field) => field.id === highlightId && field.page_index === pageIndex);
+
+  function showHighlight() {
+    const viewport = scroll.current;
+    const target = highlight.current;
+    if (!viewport || !target) return;
+    const box = target.getBoundingClientRect();
+    const visible = viewport.getBoundingClientRect();
+    viewport.scrollBy({
+      top: box.top + box.height / 2 - visible.top - visible.height / 2,
+      left: box.left + box.width / 2 - visible.left - visible.width / 2,
+    });
+  }
 
   useEffect(() => {
     function goToFieldPage(event: Event) {
-      const requested = Number(
-        (event as CustomEvent<{ pageIndex?: number }>).detail?.pageIndex,
-      );
+      const detail = (event as CustomEvent<{ pageIndex?: number; fieldId?: string }>).detail;
+      const requested = Number(detail?.pageIndex);
       if (
         Number.isInteger(requested) &&
         requested >= 0 &&
         requested < pageCount
-      )
+      ) {
         setPageIndex(requested);
+        setHighlightId(detail?.fieldId);
+      }
     }
     window.addEventListener("boriki:signer-page", goToFieldPage);
     return () =>
       window.removeEventListener("boriki:signer-page", goToFieldPage);
   }, [pageCount]);
+  useEffect(() => { showHighlight(); }, [selected]);
 
   return (
     <section
@@ -80,9 +102,9 @@ export default function SignerDocumentViewer({
           </select>
         </label>
       </div>
-      <div className="signer-document-scroll">
+      <div className="signer-document-scroll" ref={scroll}>
         <div
-          className="mx-auto origin-top"
+          className="relative mx-auto origin-top"
           style={{ width: `${zoom * 100}%`, maxWidth: `${zoom * 900}px` }}
         >
           <Image
@@ -93,7 +115,15 @@ export default function SignerDocumentViewer({
             src={`/firmar/sesion/pages/${pageIndex}`}
             alt={`Página ${pageIndex + 1} del documento`}
             className="h-auto w-full bg-white shadow-xl"
+            onLoad={showHighlight}
           />
+          {selected && <span
+            aria-hidden="true"
+            ref={highlight}
+            className="pointer-events-none absolute rounded-sm bg-amber-300/25 ring-2 ring-amber-600"
+            style={{ left: `${selected.x * 100}%`, top: `${selected.y * 100}%`,
+              width: `${selected.width * 100}%`, height: `${selected.height * 100}%` }}
+          />}
         </div>
       </div>
     </section>

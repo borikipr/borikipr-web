@@ -51,6 +51,7 @@ export default function SignerFieldForm({
       : participantName,
   );
   const [strokes, setStrokes] = useState<{ x: number; y: number }[][]>([]);
+  const [drawingRevision, setDrawingRevision] = useState(0);
   const [adoptionOpen, setAdoptionOpen] = useState(false);
   const dialog = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -97,6 +98,7 @@ export default function SignerFieldForm({
 
   function clearDrawing() {
     setStrokes([]);
+    setDrawingRevision((value) => value + 1);
   }
 
   if (field.completed) {
@@ -267,6 +269,7 @@ export default function SignerFieldForm({
                 Dibuja {field.field_type === "initials" ? "tus iniciales" : "tu firma"} dentro del recuadro. Puedes limpiar y volver a intentar antes de adoptar.
               </p>
               <DrawnMarkCanvas
+                key={drawingRevision}
                 describedBy={`drawing-help-${field.id}`}
                 kind={field.field_type === "initials" ? "initials" : "signature"}
                 onChange={(next) => setStrokes(next.map((stroke) => [...stroke]))}

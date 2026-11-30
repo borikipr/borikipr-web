@@ -496,7 +496,9 @@ import { fitDrawnMark } from "../lib/signatures/prototype/finalize.ts";
 import { evaluateSignatureVisualPreflight } from "../lib/signatures/visual-preflight.ts";
 
 test("compact fields preserve PDF placement and handwritten proportions", async () => {
-  const source = await fixture(rejectionDirectory, "valid-ordinary.pdf");
+  const document = await PDFDocument.create();
+  document.addPage([612, 792]).drawRectangle({ x: 0, y: 0, width: 612, height: 792, color: rgb(.8, .86, .92) });
+  const source = await document.save();
   const inspection = await inspectPdfCompatibility({ bytes: source, mimeType: "application/pdf", limits });
   const strokes = [[{ x: .2, y: .2 }, { x: .8, y: .8 }]];
   const { point } = fitDrawnMark(strokes, 4, { width: 90, height: 9 });
@@ -523,4 +525,8 @@ test("compact fields preserve PDF placement and handwritten proportions", async 
   const visual = compareRenderedPdfPages({ source: original, finalized: signed, expectedRegions: fields.map(({ rect }) => rect) });
   assert.ok(visual.changedPixelsInsideExpectedRegions > 0);
   assert.equal(visual.changedPixelsOutsideExpectedRegions, 0);
+  // A spot inside the signature rectangle but away from its centered ink
+  // must retain the original colored PDF background.
+  const sample = (Math.floor(original.height * .206) * original.width + Math.floor(original.width * .11)) * 4;
+  assert.deepEqual(signed.rgba.slice(sample, sample + 4), original.rgba.slice(sample, sample + 4));
 });

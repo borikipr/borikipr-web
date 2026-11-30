@@ -358,8 +358,14 @@ test("consent, CSRF, ownership, limits, and immutable submissions are enforced",
   assert.throws(() => normalizeSignerCapture("signature", { method: "drawn", strokes: [Array.from({ length: 2001 }, () => ({ x: 0.5, y: 0.5 }))] }));
   assert.throws(() => normalizeSignerCapture("text", { method: "text", value: "<script>alert(1)</script>" }), /markup_rejected/);
   assert.equal(normalizeSignerCapture("date", {method:"date",value:"2032-05-01"}).captureMethod,"text_entry");
+  const complete = () => services.completeSignerParticipant({
+    sessionId: session.sessionId, sessionSecret: session.sessionSecret, csrfNonce: session.csrfNonce,
+    idempotencyKey: randomUUID(),
+  });
+  await assert.rejects(complete(), /signature_required_fields_incomplete/);
   await services.submitSignerField({ sessionId: session.sessionId, sessionSecret: session.sessionSecret, csrfNonce: session.csrfNonce,
     fieldId: fixture.fields[0].fieldId, value: { method: "drawn", strokes: [[{ x: 0.1, y: 0.2 }, { x: 0.8, y: 0.7 }]] }, idempotencyKey: randomUUID() });
+  await assert.rejects(complete(), /signature_required_fields_incomplete/);
   await assert.rejects(services.submitSignerField({ sessionId: session.sessionId, sessionSecret: session.sessionSecret,
     csrfNonce: session.csrfNonce, fieldId: fixture.fields[0].fieldId, value: { method: "typed", value: "Replay" },
     idempotencyKey: randomUUID() }), /signature_field_already_completed/);

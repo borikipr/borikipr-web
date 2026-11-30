@@ -11,6 +11,9 @@ const source=(file)=>readFile(path.join(process.cwd(),file),"utf8");
 test("pointer coordinates remain normalized across CSS and high-DPI canvas sizes",()=>{
   assert.deepEqual(normalizedDrawingPoint(150,100,{left:50,top:50,width:200,height:100}),{x:.5,y:.5});
   assert.deepEqual(normalizedDrawingPoint(-10,999,{left:0,top:0,width:300,height:150}),{x:0,y:1});
+  const dense = Array.from({ length: MAX_DRAWING_POINTS }, (_, index) =>
+    normalizedDrawingPoint(index / 7, index / 13, { left: 0, top: 0, width: 733, height: 266 }));
+  assert.ok(JSON.stringify([dense]).length < 100_000);
 });
 
 test("field drag normalizes horizontal and vertical movement against separate page dimensions",()=>{
@@ -58,7 +61,8 @@ test("signer and Admin UI expose drawn initials and consistent accessible action
   assert.match(canvas,/getCoalescedEvents/);
   assert.match(canvas,/devicePixelRatio/);
   assert.match(canvas,/ResizeObserver/);
-  assert.match(canvas,/quadraticCurveTo/);
+  assert.match(canvas,/context\.beginPath\(\)/);
+  assert.match(canvas,/context\.moveTo\(first\.x/);
   assert.match(canvas,/onPointerCancel/);
   const styles=await source("app/globals.css");
   assert.match(styles,/\.drawn-mark-canvas[\s\S]*?bg-white/);

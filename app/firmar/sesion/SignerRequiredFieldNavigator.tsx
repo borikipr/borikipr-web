@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { signerRequiredProgress } from "@/lib/signatures/signer/required-fields";
 
 type NavigableField = Readonly<{
   id: string;
@@ -16,19 +17,9 @@ export default function SignerRequiredFieldNavigator({
 }: {
   fields: readonly NavigableField[];
 }) {
-  const actionable = useMemo(
-    () =>
-      fields.filter(
-        (field) => field.required && !["date_signed", "signer_name"].includes(field.field_type),
-      ),
-    [fields],
-  );
-  const pending = useMemo(
-    () => actionable.filter((field) => !field.completed),
-    [actionable],
-  );
+  const { pending, completed, total } = signerRequiredProgress(fields);
   const [cursor, setCursor] = useState(0);
-  const completed = actionable.length - pending.length;
+  const progress = total ? Math.round((completed / total) * 100) : 100;
 
   function nextRequiredField() {
     if (!pending.length) return;
@@ -36,16 +27,20 @@ export default function SignerRequiredFieldNavigator({
     setCursor((value) => value + 1);
     window.dispatchEvent(
       new CustomEvent("boriki:signer-page", {
-        detail: { pageIndex: field.page_index },
+        detail: { pageIndex: field.page_index, fieldId: field.id },
       }),
     );
-    window.setTimeout(() => {
-      const container = document.getElementById(`signer-field-${field.id}`);
-      container?.scrollIntoView({ behavior: "smooth", block: "center" });
-      (
-        container?.querySelector("input,button,canvas") as HTMLElement | null
-      )?.focus({ preventScroll: true });
-    }, 80);
+    document.querySelector("[data-required-focus]")?.removeAttribute("data-required-focus");
+    const container = document.getElementById(`signer-field-${field.id}`);
+    container?.setAttribute("data-required-focus", "");
+    container?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      block: "center",
+    });
+    const control = container?.querySelector<HTMLElement>(
+      "input:not([type=hidden]):not([disabled]), button:not([disabled]), select:not([disabled]), textarea:not([disabled])",
+    );
+    (control ?? container)?.focus({ preventScroll: true });
   }
 
   return (
@@ -56,20 +51,17 @@ export default function SignerRequiredFieldNavigator({
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm font-semibold">
-            {completed} de {actionable.length} campos completados
+            {completed} de {total} campos requeridos completados
           </p>
           <span className="text-xs text-slate-500">
-            {actionable.length
-              ? Math.round((completed / actionable.length) * 100)
-              : 100}
-            %
+            {progress}%
           </span>
         </div>
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
           <div
             className="h-full rounded-full bg-[#11518b] transition-all"
             style={{
-              width: `${actionable.length ? (completed / actionable.length) * 100 : 100}%`,
+              width: `${progress}%`,
             }}
           />
         </div>
