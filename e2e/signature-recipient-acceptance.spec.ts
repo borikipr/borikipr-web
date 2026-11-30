@@ -65,7 +65,7 @@ async function show(page: Page, scenario: string | number) {
   await page.evaluate((value) => (window as unknown as { fixture: (v: typeof value) => void }).fixture(value), scenario);
 }
 
-test("drawn signature starts at contact, clears, survives resize and keeps independent strokes", async ({ page }, testInfo) => {
+test("drawn signature starts at contact, clears, survives resize and keeps independent strokes", async ({ page, browserName }, testInfo) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await fixture(page, "draw");
   await page.getByRole("button", { name: "Adoptar firma", exact: true }).click();
@@ -84,11 +84,11 @@ test("drawn signature starts at contact, clears, survives resize and keeps indep
   const white = [255, 255, 255, 255];
   const capture = () => page.locator("input[name=strokes]").inputValue().then(JSON.parse);
   const touch = testInfo.project.name === "mobile-chromium";
-  const client = await page.context().newCDPSession(page);
+  const client = browserName === "chromium" ? await page.context().newCDPSession(page) : null;
   const point = (x: number, y: number) => ({ x: bounds.x + x * bounds.width, y: bounds.y + y * bounds.height });
   async function stroke(x: number, y: number, cancelled = false) {
     const start = point(x, y), end = point(x + .14, y);
-    if (touch) {
+    if (touch && client) {
       await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [start] });
       await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [end] });
       await client.send("Input.dispatchTouchEvent", { type: cancelled ? "touchCancel" : "touchEnd", touchPoints: [] });
@@ -106,7 +106,8 @@ test("drawn signature starts at contact, clears, survives resize and keeps indep
   expect(first[0][0].x).toBeCloseTo(.25, 1);
   expect(first[0][0].y).toBeCloseTo(.28, 1);
   const hover = point(.68, .70);
-  await client.send("Input.dispatchMouseEvent", { type: "mouseMoved", pointerType: "pen", ...hover, buttons: 0 });
+  if (client) await client.send("Input.dispatchMouseEvent", { type: "mouseMoved", pointerType: "pen", ...hover, buttons: 0 });
+  else await page.mouse.move(hover.x, hover.y);
   expect(await capture()).toEqual(first);
   if (touch) {
     await stroke(.5, .47, true);
@@ -131,13 +132,20 @@ test("drawn signature starts at contact, clears, survives resize and keeps indep
   await canvas.scrollIntoViewIfNeeded();
   const redrawn = (await canvas.boundingBox())!;
   const pen = { x: redrawn.x + redrawn.width * .2, y: redrawn.y + redrawn.height * .5 };
-  await client.send("Input.dispatchMouseEvent", { type: "mousePressed", pointerType: "pen", ...pen, button: "left", buttons: 1, clickCount: 1 });
-  await client.send("Input.dispatchMouseEvent", { type: "mouseMoved", pointerType: "pen", ...pen, x: pen.x + 35, buttons: 1 });
-  await client.send("Input.dispatchMouseEvent", { type: "mouseReleased", pointerType: "pen", ...pen, x: pen.x + 35, button: "left", buttons: 0, clickCount: 1 });
+  if (client) {
+    await client.send("Input.dispatchMouseEvent", { type: "mousePressed", pointerType: "pen", ...pen, button: "left", buttons: 1, clickCount: 1 });
+    await client.send("Input.dispatchMouseEvent", { type: "mouseMoved", pointerType: "pen", ...pen, x: pen.x + 35, buttons: 1 });
+    await client.send("Input.dispatchMouseEvent", { type: "mouseReleased", pointerType: "pen", ...pen, x: pen.x + 35, button: "left", buttons: 0, clickCount: 1 });
+  } else {
+    await page.mouse.move(pen.x, pen.y);
+    await page.mouse.down();
+    await page.mouse.move(pen.x + 35, pen.y, { steps: 4 });
+    await page.mouse.up();
+  }
   await expect(adopt).toBeEnabled();
   expect(await capture()).toHaveLength(1);
   await expect(page.locator("input[name=drawingAspectRatio]")).toHaveValue("3");
-  await client.detach();
+  await client?.detach();
 });
 
 test("completion stays blocked until each required field is saved", async ({ page }) => {
