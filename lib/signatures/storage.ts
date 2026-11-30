@@ -7,6 +7,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { Readable } from "node:stream";
 import { sha256SignatureValue } from "./domain/crypto";
 
 export const MAX_SIGNATURE_SOURCE_BYTES = 3_000_000;
@@ -141,16 +142,31 @@ export function createPrivateSignatureR2Storage(): SignatureCompletedStorage {
     key: string;
     byteCount: number;
     sourceSha256: string;
-  }) {
+  }, verifyLegacyBytes = false) {
     try {
       const head = await client.send(
         new HeadObjectCommand({ Bucket: config.bucketName, Key: input.key })
       );
-      return (
-        Number(head.ContentLength) === input.byteCount &&
-        head.ContentType === "application/pdf" &&
-        head.Metadata?.sha256 === input.sourceSha256
-      );
+      if (head.ContentLength !== input.byteCount || head.ContentType !== "application/pdf") {
+        return false;
+      }
+      const storedHash = head.Metadata?.sha256;
+      if (storedHash !== undefined || !verifyLegacyBytes) {
+        return storedHash === input.sourceSha256;
+      }
+
+      // Historical copies uploaded through the R2 dashboard lack custom metadata.
+      const object = await client.send(new GetObjectCommand({
+        Bucket: config.bucketName,
+        Key: input.key,
+        IfMatch: head.ETag,
+      }));
+      if (!object.Body || object.ContentType !== "application/pdf" || object.ContentLength !== input.byteCount) {
+        if (object.Body instanceof Readable) object.Body.destroy();
+        return false;
+      }
+      const bytes = await object.Body.transformToByteArray();
+      return bytes.byteLength === input.byteCount && sha256SignatureValue(bytes) === input.sourceSha256;
     } catch (error) {
       if (missing(error)) return false;
       throw error;
@@ -222,7 +238,7 @@ export function createPrivateSignatureR2Storage(): SignatureCompletedStorage {
     if (!keyPattern.test(input.key) || input.byteCount < 1 || input.byteCount > maximumBytes) {
       throw new Error("signature_completed_descriptor_invalid");
     }
-    if (!(await matches({ ...input, sourceSha256: input.sha256 }))) return false;
+    if (!(await matches({ ...input, sourceSha256: input.sha256 }, true))) return false;
     await client.send(new DeleteObjectCommand({ Bucket: config.bucketName, Key: input.key }));
     return true;
   }
@@ -267,7 +283,10 @@ export function createPrivateSignatureR2Storage(): SignatureCompletedStorage {
       return bytes;
     },
     async deleteSourceIfExact(input) {
-      if (!(await matches(input))) return false;
+      if (!SOURCE_KEY_PATTERN.test(input.key) || input.byteCount < 1 || input.byteCount > MAX_SIGNATURE_SOURCE_BYTES) {
+        throw new Error("signature_source_descriptor_invalid");
+      }
+      if (!(await matches(input, true))) return false;
       await client.send(
         new DeleteObjectCommand({ Bucket: config.bucketName, Key: input.key })
       );
