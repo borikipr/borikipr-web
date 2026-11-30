@@ -61,57 +61,53 @@ test.describe("Borikí Sign administrative lifecycle", () => {
     await writeFile(fixture, await pdf.save({ useObjectStreams: false }));
   });
 
-  test("duplicates with a valid default expiration, archives/restores, and permanently deletes only the copy", async ({ page }) => {
+  test("permanently deletes a synthetic draft and archived draft without extra confirmation controls", async ({ page }, testInfo) => {
     await login(page);
-    const title = `TEST admin lifecycle ${Date.now()}`;
-    const sourceId = await createDraft(page, title);
-    await page.goto(`/admin/signatures/${sourceId}`);
+    const suffix = `${Date.now()} ${testInfo.project.name}`;
+    const directTitle = `TEST delete draft ${suffix}`;
+    const directId = await createDraft(page, directTitle);
+    await page.goto(`/admin/signatures/${directId}`);
     await expect(page.getByText("Guardar como plantilla", { exact: true })).toHaveCount(0);
     await expect(page.getByText("Quitar solicitud", { exact: true })).toHaveCount(0);
-
     await page.goto("/admin/signatures?view=drafts");
-    await openCardActions(page, title);
-    await page.getByRole("menuitem", { name: "Duplicar" }).click();
-    const duplicateDialog = page.getByRole("dialog", { name: "Duplicar solicitud" });
-    const expiresOn = duplicateDialog.locator('input[name="expiresOn"]');
-    const defaultExpiry = await expiresOn.inputValue();
-    expect(defaultExpiry).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(defaultExpiry >= (await expiresOn.getAttribute("min") ?? "")).toBeTruthy();
-    await duplicateDialog.getByRole("button", { name: "Duplicar solicitud" }).click();
-    await page.waitForURL(/\/admin\/signatures\/[0-9a-f-]+$/);
-    const copiedId = new URL(page.url()).pathname.split("/").at(-1);
-    expect(copiedId).not.toBe(sourceId);
-    await expect(page.getByRole("heading", { name: `Copia de ${title}` })).toBeVisible();
+    await openCardActions(page, directTitle);
+    await expect(page.getByRole("menuitem", { name: "Duplicar" })).toHaveCount(0);
+    await page.getByRole("menuitem", { name: "Eliminar definitivamente" }).click();
+    const directDeleteDialog = page.getByRole("dialog", { name: "Eliminar definitivamente" });
+    await expect(directDeleteDialog.getByRole("checkbox")).toHaveCount(0);
+    await expect(directDeleteDialog.getByLabel("Nota opcional")).toHaveCount(0);
+    await directDeleteDialog.getByRole("button", { name: "Eliminar definitivamente" }).click();
+    await expect(page.getByText(directTitle, { exact: true })).toHaveCount(0);
 
-    const copiedTitle = `Copia de ${title}`;
+    const archivedTitle = `TEST archived delete ${suffix}`;
+    await createDraft(page, archivedTitle);
     await page.goto("/admin/signatures?view=drafts");
-    await openCardActions(page, copiedTitle);
+    await openCardActions(page, archivedTitle);
     await page.getByRole("menuitem", { name: "Archivar" }).click();
-    const archiveDialog = page.getByRole("dialog", { name: "Archivar" });
-    await expect(archiveDialog.locator('input[type="checkbox"]')).toHaveCount(0);
-    await archiveDialog.getByRole("button", { name: "Archivar" }).click();
+    await page.getByRole("dialog", { name: "Archivar" }).getByRole("button", { name: "Archivar" }).click();
 
     await page.goto("/admin/signatures?view=archived");
-    const archivedCard = page.locator("article.signature-document-row").filter({ hasText: copiedTitle });
+    const archivedCard = page.locator("article.signature-document-row").filter({ hasText: archivedTitle });
     await expect(archivedCard.getByText("Archivado", { exact: true })).toBeVisible();
-    await openCardActions(page, copiedTitle);
+    await openCardActions(page, archivedTitle);
     await page.getByRole("menuitem", { name: "Desarchivar" }).click();
     await page.getByRole("dialog", { name: "Desarchivar" }).getByRole("button", { name: "Desarchivar" }).click();
 
     await page.goto("/admin/signatures?view=drafts");
-    await expect(page.getByText(copiedTitle, { exact: true })).toBeVisible();
-    await openCardActions(page, copiedTitle);
+    await expect(page.getByText(archivedTitle, { exact: true })).toBeVisible();
+    await openCardActions(page, archivedTitle);
+    await page.getByRole("menuitem", { name: "Archivar" }).click();
+    await page.getByRole("dialog", { name: "Archivar" }).getByRole("button", { name: "Archivar" }).click();
+
+    await page.goto("/admin/signatures?view=archived");
+    await openCardActions(page, archivedTitle);
     await page.getByRole("menuitem", { name: "Eliminar definitivamente" }).click();
     const deleteDialog = page.getByRole("dialog", { name: "Eliminar definitivamente" });
-    await deleteDialog.getByRole("checkbox").check();
     await deleteDialog.getByRole("button", { name: "Eliminar definitivamente" }).click();
     // A successful deletion revalidates the list and unmounts the card/dialog.
     // Wait for that authoritative list update instead of navigating away while
     // the server action may still be in flight.
-    await expect(page.getByText(copiedTitle, { exact: true })).toHaveCount(0);
-    await page.goto("/admin/signatures?view=drafts");
-    await expect(page.getByText(title, { exact: true })).toBeVisible();
-    await expect(page.getByText(copiedTitle, { exact: true })).toHaveCount(0);
+    await expect(page.getByText(archivedTitle, { exact: true })).toHaveCount(0);
   });
 
   test("view navigation returns to the page heading and mobile actions do not overflow", async ({ page }, testInfo) => {
@@ -123,8 +119,12 @@ test.describe("Borikí Sign administrative lifecycle", () => {
     await page.goto("/admin/signatures?view=drafts");
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.getByRole("link", { name: "Completados", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Solicitudes de firma" })).toBeVisible();
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(100);
+    const heading = page.getByRole("heading", { name: "Solicitudes de firma" });
+    await expect(heading).toBeVisible();
+    const headingTop = await heading.evaluate((element) => element.getBoundingClientRect().top);
+    const stickyNavigationBottom = await page.locator("header").first().evaluate((element) => element.getBoundingClientRect().bottom);
+    expect(headingTop).toBeGreaterThanOrEqual(stickyNavigationBottom);
+    expect(headingTop).toBeLessThan(400);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   });
 });

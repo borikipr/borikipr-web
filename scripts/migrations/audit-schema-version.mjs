@@ -418,6 +418,16 @@ if (!process.env.DATABASE_URL) {
              WHERE proname='signature_enforce_template_immutability'
                AND pg_get_functiondef(oid) LIKE '%signature_template_deletion_events%'
           ) AS v0059
+          ,EXISTS (
+            SELECT 1 FROM pg_proc
+             WHERE proname='signature_enforce_operational_hide_immutability'
+               AND pg_get_functiondef(oid) LIKE '%OLD.operationally_restored_at IS NULL%'
+               AND pg_get_functiondef(oid) LIKE '%archive cycle must be restored before it can be archived again%'
+          ) AND EXISTS (
+            SELECT 1 FROM pg_proc
+             WHERE proname='signature_enforce_operational_restore_immutability'
+               AND pg_get_functiondef(oid) LIKE '%reset for a new archive cycle%'
+          ) AS v0060
 
       )
       SELECT * FROM facts
