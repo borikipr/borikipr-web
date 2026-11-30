@@ -66,11 +66,18 @@ export default function DrawnMarkCanvas({
   describedBy: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const aspectInput = useRef<HTMLInputElement>(null);
   const activePointerId = useRef<number | null>(null);
   const strokesRef = useRef(strokes);
 
   const redraw = useCallback(() => {
-    if (canvasRef.current) renderStrokes(canvasRef.current, strokesRef.current, kind);
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const bounds = canvas.getBoundingClientRect();
+    if (aspectInput.current && bounds.width > 0 && bounds.height > 0) {
+      aspectInput.current.value = String(bounds.width / bounds.height);
+    }
+    renderStrokes(canvas, strokesRef.current, kind);
   }, [kind]);
 
   useEffect(() => {

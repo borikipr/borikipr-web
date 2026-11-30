@@ -49,12 +49,16 @@ export function estimateHelveticaDateWidth(value: string, size: number) {
   return [...value].reduce((sum, character) => sum + (relativeWidth[character] ?? 0.556), 0) * size;
 }
 
+export function signatureTextPadding(width: number, height: number) {
+  return Math.min(4, height * 0.12, width * 0.12);
+}
+
 export function signatureDateTextFits(input: {
   value?: string;
   widthPoints: number;
   heightPoints: number;
 }) {
-  const padding = Math.min(4, input.heightPoints * 0.12);
+  const padding = signatureTextPadding(input.widthPoints, input.heightPoints);
   return fitSignatureText({
     value: input.value ?? "2026-08-25",
     availableWidth: Math.max(0, input.widthPoints - padding * 2),

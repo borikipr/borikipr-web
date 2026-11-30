@@ -20,8 +20,10 @@ export async function POST(request: Request) {
   try {
     const signer = await requireSignerRequestContext({ csrfNonce });
     const method = String(form.get("method") ?? "");
+    const aspect = form.get("drawingAspectRatio");
     const value = method === "drawn"
-      ? { method: "drawn" as const, strokes: parseStrokes(form.get("strokes")) }
+      ? { method: "drawn" as const, strokes: parseStrokes(form.get("strokes")),
+        ...(aspect ? { aspectRatio: Number(aspect) } : {}) }
       : method === "date"
         ? { method: "date" as const, value: String(form.get("value") ?? "") }
         : method === "text"
@@ -43,5 +45,10 @@ export async function POST(request: Request) {
     return request.headers.get("accept")?.includes("application/json")
       ? new Response(null, { status: 204 })
       : NextResponse.redirect(new URL("/firmar/sesion", request.url), 303);
-  } catch { return new Response(null, { status: 400 }); }
+  } catch (error) {
+    if (error instanceof Error && error.message === "signature_field_text_does_not_fit") {
+      return new Response(null, { status: 422 });
+    }
+    return new Response(null, { status: 400 });
+  }
 }

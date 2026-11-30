@@ -1,3 +1,4 @@
+import { LEGACY_ORDINARY_SIGNATURE_TYPES } from "./document-classification";
 import type { SignatureQueryExecutor } from "./domain/types";
 import { isInternalCanarySigningEnabled, isProductionInternalCanaryCapabilityEnabled,
   isPublicSigningEnabled, SIGNING_INTERNAL_CANARY_READINESS_SHA256_ENV } from "./public-config";
@@ -18,9 +19,9 @@ export async function isSignerAccessAuthorized(database: SignatureQueryExecutor,
       JOIN signature_consent_versions cv ON cv.id=d.consent_version_id
       WHERE p.id=$1::uuid AND p.document_version_id=$2::uuid AND p.removed_at IS NULL
         AND d.active_version_id=v.id AND d.status IN ('sent','viewed','partially_signed','completed')
-        AND a.document_scope='ordinary_brokerage' AND a.status='approved' AND a.revoked_at IS NULL AND a.retired_at IS NULL
+        AND (a.document_scope='ordinary_brokerage' OR (a.document_scope IS NULL AND a.document_type=ANY($4::text[]))) AND a.status='approved' AND a.revoked_at IS NULL AND a.retired_at IS NULL
         AND a.effective_from<=$3::timestamptz AND d.consent_version_id IS NOT NULL`,
-      [input.participantId,input.documentVersionId,now.toISOString()]);
+      [input.participantId,input.documentVersionId,now.toISOString(), LEGACY_ORDINARY_SIGNATURE_TYPES]);
     return Boolean(bindings[0]
       &&gate.authorization.locales.includes(bindings[0].locale));
   }

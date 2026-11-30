@@ -15,7 +15,7 @@ import {
 } from "../signature-styles";
 
 export type SignerCaptureInput =
-  | Readonly<{ method: "drawn"; strokes: readonly DrawnStroke[] }>
+  | Readonly<{ method: "drawn"; strokes: readonly DrawnStroke[]; aspectRatio?: number }>
   | Readonly<{ method: "typed"; value: string; style?: SignatureStyleId }>
   | Readonly<{ method: "date"; value: string }>
   | Readonly<{ method: "text"; value: string }>;
@@ -37,7 +37,11 @@ export function normalizeSignerCapture(
       throw new Error("signature_capture_type_mismatch");
     }
     validateDrawnSignature(input.strokes);
-    const payload = Object.freeze({ strokes: input.strokes });
+    const aspectRatio = input.aspectRatio;
+    if (aspectRatio !== undefined && (!Number.isFinite(aspectRatio) || aspectRatio < 0.1 || aspectRatio > 50)) {
+      throw new Error("signature_drawing_aspect_invalid");
+    }
+    const payload = Object.freeze({ strokes: input.strokes, ...(aspectRatio === undefined ? {} : { aspectRatio }) });
     return {
       captureMethod: "drawn_vector",
       typedValue: null,

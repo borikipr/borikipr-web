@@ -185,7 +185,7 @@ export async function finalizeCompletedSignatureDocument(
     id: field.id, participantId: field.participant_id, type: field.field_type, pageIndex: field.page_index,
     rect: { x: Number(field.normalized_x), y: Number(field.normalized_y), width: Number(field.normalized_width), height: Number(field.normalized_height) },
     value: field.capture_method === "drawn_vector"
-      ? { method: "drawn", strokes: parsed<{ strokes: PrototypeField["value"] extends { method: "drawn"; strokes: infer S } ? S : never }>(field.sanitized_value_payload).strokes }
+      ? { method: "drawn", ...parsed<Omit<Extract<PrototypeField["value"], { method: "drawn" }>, "method">>(field.sanitized_value_payload) }
       : field.capture_method === "system_date"
         ? { method: "date", value: field.sanitized_typed_value! }
         : field.field_type === "checkbox"

@@ -127,8 +127,8 @@ function Feedback({ state }: { state: SignatureAdminActionState }) {
   ) : null;
 }
 function bounded(rect: Rect): Rect {
-  const width = Math.min(Math.max(rect.width, 0.04), 1),
-    height = Math.min(Math.max(rect.height, 0.025), 1);
+  const width = Math.min(Math.max(rect.width, 0.002), 1),
+    height = Math.min(Math.max(rect.height, 0.002), 1);
   return {
     x: Math.min(Math.max(rect.x, 0), 1 - width),
     y: Math.min(Math.max(rect.y, 0), 1 - height),
@@ -250,25 +250,36 @@ function FieldOverlay({
           ? { ...origin.rect, x: origin.rect.x + dx, y: origin.rect.y + dy }
           : {
               ...origin.rect,
-              width: origin.rect.width + dx,
-              height: origin.rect.height + dy,
+              width: Math.min(1 - origin.rect.x, origin.rect.width + dx),
+              height: Math.min(1 - origin.rect.y, origin.rect.height + dy),
             },
       );
     };
     function move(pointer: PointerEvent) {
+      if (pointer.pointerId !== event.pointerId) return;
       setRect(next(pointer));
     }
-    function end(pointer: PointerEvent) {
+    function cleanup() {
       target.removeEventListener("pointermove", move);
       target.removeEventListener("pointerup", end);
+      target.removeEventListener("lostpointercapture", cancel);
+    }
+    function cancel() {
+      cleanup();
+      setRect(origin.rect);
+    }
+    function end(pointer: PointerEvent) {
+      if (pointer.pointerId !== event.pointerId) return;
+      cleanup();
       const value = next(pointer);
       setRect(value);
       persist(value);
     }
     target.addEventListener("pointermove", move);
     target.addEventListener("pointerup", end);
+    target.addEventListener("lostpointercapture", cancel);
   }
-  function keyboard(event: React.KeyboardEvent<HTMLButtonElement>) {
+  function keyboard(event: React.KeyboardEvent<HTMLButtonElement>, resize = false) {
     const step = event.shiftKey ? 0.01 : 0.002,
       delta =
         event.key === "ArrowLeft"
@@ -284,8 +295,12 @@ function FieldOverlay({
     event.preventDefault();
     const next = bounded({
       ...rect,
-      x: rect.x + delta[0],
-      y: rect.y + delta[1],
+      ...(resize
+        ? {
+            width: Math.min(1 - rect.x, rect.width + delta[0]),
+            height: Math.min(1 - rect.y, rect.height + delta[1]),
+          }
+        : { x: rect.x + delta[0], y: rect.y + delta[1] }),
     });
     setRect(next);
     persist(next);
@@ -309,7 +324,7 @@ function FieldOverlay({
         className={`signature-field-overlay ${selected ? "is-selected" : ""} ${issueSeverity === "critical" ? "is-critical" : issueSeverity === "warning" ? "is-warning" : ""}`}
         disabled={pending}
         onFocus={onSelect}
-        onKeyDown={keyboard}
+        onKeyDown={(event) => keyboard(event)}
         onPointerDown={(event) => begin(event, "move")}
         style={issueSeverity ? undefined : { borderColor: color, color }}
         type="button"
@@ -320,6 +335,8 @@ function FieldOverlay({
       <button
         aria-label={`Redimensionar ${field.label} de ${ownerLabel}`}
         className="signature-field-resize"
+        disabled={pending}
+        onKeyDown={(event) => keyboard(event, true)}
         onPointerDown={(event) => begin(event, "resize")}
         style={{
           backgroundColor:
@@ -1004,7 +1021,7 @@ export default function SignatureDraftEditor({
                 <span>
                   Confirmo que revisé el documento, destinatarios, campos,
                   idioma, ruta y expiración, que tengo autoridad para enviarlo
-                  y que su uso es apto para firma electrónica. Autorizo el envío.
+                  y que el documento admite firma electrónica sin formalidades externas. Autorizo el envío.
                 </span>
               </label>
               <button

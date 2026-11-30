@@ -723,6 +723,13 @@ textarea {
 .signature-field-resize {
   @apply absolute -bottom-2 -right-2 h-5 w-5 touch-none rounded border-2 border-white shadow focus:ring-2 focus:ring-[#d4af37];
 }
+@media (pointer: coarse) {
+  .signature-field-resize::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+}
 .signature-field-list-item {
   @apply rounded-md border border-slate-200 bg-white p-3;
 }

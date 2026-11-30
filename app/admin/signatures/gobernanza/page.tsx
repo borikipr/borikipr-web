@@ -23,11 +23,9 @@ const BLOCKER_LABELS: Record<string, string> = {
   event_keys_unavailable: "La integridad y validación del servicio requieren revisión.",
   neon_restore_unproven: "La recuperación de Neon requiere atención.",
   r2_independent_recovery_unproven: "La recuperación de R2 requiere atención.",
-  public_readiness_hash_missing: "La integridad y validación del servicio requieren revisión.",
   public_signing_disabled: "La activación de la firma pública requiere revisión.",
-  public_readiness_stale: "La autorización activa corresponde a una preparación anterior; debe renovarse.",
-  public_readiness_hash_mismatch: "El hash de preparación en Vercel no coincide con la configuración actual.",
-  public_launch_authorization_missing: "No existe una autorización pública activa que coincida con la preparación vigente.",
+  public_launch_evidence_invalid: "La evidencia de autorización de producción no coincide con el registro aprobado.",
+  public_launch_authorization_missing: "Falta una autorización general registrada. Un administrador con acceso a Gobernanza puede revisar la activación.",
   document_classification_evidence_invalid: "La evidencia de aprobación de una clasificación no tiene un formato válido.",
   approved_consent_hash_invalid: "El texto aprobado de consentimiento no coincide con su evidencia de integridad.",
   approved_privacy_hash_invalid: "El texto aprobado de privacidad no coincide con su evidencia de integridad.",
@@ -106,7 +104,7 @@ export default async function SignatureGovernancePage() {
         <h2 id="renovar-lanzamiento" className="text-lg font-semibold text-slate-950">Autorización de lanzamiento</h2>
         <p className="mt-1 text-sm text-slate-600">Preparación actual: <strong>{publicLaunchGate.readiness.overallStatus === "pass" ? "lista" : "bloqueada"}</strong>. Clasificaciones: {publicLaunchGate.readiness.documentTypes.length ? publicLaunchGate.readiness.documentTypes.join(", ") : "ninguna elegible"}.</p>
         {!canRenewAuthorization && publicLaunchGate.readiness.overallStatus !== "pass" && <div className="mt-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="alert">Resuelve los requisitos de preparación indicados arriba antes de renovar la autorización. No se puede aprobar un estado bloqueado.</div>}
-        {!canRenewAuthorization && publicLaunchGate.readiness.overallStatus === "pass" && publicSigningEnabled && <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">Para renovar con seguridad, apaga temporalmente <code>SIGNING_PUBLIC_ENABLED</code> en Production y despliega ese cambio. Luego regresa aquí y registra la autorización. La firma permanecerá pausada durante el cambio.</div>}
+        {!publicLaunchGate.allowed && !canRenewAuthorization && publicLaunchGate.readiness.overallStatus === "pass" && publicSigningEnabled && <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">Para renovar con seguridad, apaga temporalmente <code>SIGNING_PUBLIC_ENABLED</code> en Production y despliega ese cambio. Luego regresa aquí y registra la autorización. La firma permanecerá pausada durante el cambio.</div>}
       </div>
       {canRenewAuthorization && <PublicLaunchAuthorizationForm />}
     </section>}

@@ -492,3 +492,35 @@ test("prototype code has no production storage, database, email, network, or log
   }
   assert.equal(messages.some((message) => message.includes(marker)), false);
 });
+import { fitDrawnMark } from "../lib/signatures/prototype/finalize.ts";
+import { evaluateSignatureVisualPreflight } from "../lib/signatures/visual-preflight.ts";
+
+test("compact fields preserve PDF placement and handwritten proportions", async () => {
+  const source = await fixture(rejectionDirectory, "valid-ordinary.pdf");
+  const inspection = await inspectPdfCompatibility({ bytes: source, mimeType: "application/pdf", limits });
+  const strokes = [[{ x: .2, y: .2 }, { x: .8, y: .8 }]];
+  const { point } = fitDrawnMark(strokes, 4, { width: 90, height: 9 });
+  const a = point(strokes[0][0]), b = point(strokes[0][1]);
+  assert.ok(Math.abs(((b.x - a.x) * 90) / ((b.y - a.y) * 9) - 4) < 1e-9);
+  const fields = [
+    { type: "signature", rect: { x: .1, y: .2, width: .16, height: .012 }, value: { method: "drawn", strokes, aspectRatio: 4 } },
+    { type: "initials", rect: { x: .1, y: .3, width: .03, height: .012 }, value: { method: "drawn", strokes, aspectRatio: 4 } },
+    { type: "date_signed", rect: { x: .1, y: .4, width: .09, height: .014 }, value: { method: "date", value: "2026-11-30" } },
+    { type: "text", rect: { x: .1, y: .5, width: .03, height: .014 }, value: { method: "text", value: "OK" } },
+    { type: "checkbox", rect: { x: .1, y: .6, width: .009, height: .009 }, value: { method: "checkbox" } },
+    { type: "signature", rect: { x: .1, y: .7, width: .08, height: .01 }, value: { method: "typed", value: "Firma de prueba" } },
+  ].map((field, index) => ({ ...field, id: "compact-" + index, participantId: participant.id, pageIndex: 0 }));
+  const layout = fields.map(({ id, type, rect }) => ({
+    id, fieldType: type, pageIndex: 0, normalizedX: rect.x, normalizedY: rect.y,
+    normalizedWidth: rect.width, normalizedHeight: rect.height,
+  }));
+  assert.equal(evaluateSignatureVisualPreflight(layout, inspection.pages).sendBlocked, false);
+  assert.equal(evaluateSignatureVisualPreflight([{ ...layout[0], normalizedX: .95 }]).sendBlocked, true);
+  assert.equal(evaluateSignatureVisualPreflight([{ ...layout[0], normalizedHeight: 0 }]).sendBlocked, true);
+  const finalized = await finalizePrototypePdf(finalizationInput(source, inspection, fields));
+  const [original] = await renderPdfWithPdfJs(source, 2);
+  const [signed] = await renderPdfWithPdfJs(finalized.finalBytes, 2);
+  const visual = compareRenderedPdfPages({ source: original, finalized: signed, expectedRegions: fields.map(({ rect }) => rect) });
+  assert.ok(visual.changedPixelsInsideExpectedRegions > 0);
+  assert.equal(visual.changedPixelsOutsideExpectedRegions, 0);
+});
