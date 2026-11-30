@@ -93,9 +93,14 @@ if (!existing.rows[0]?.relation) {
     "0038_add_signature_practical_fields.sql",
     "0039_add_public_launch_readiness_scope.sql",
     "0040_add_signature_operational_restore.sql",
+    "0041_add_signature_test_cleanup.sql",
+    "0042_expand_test_signature_cleanup.sql",
     "0054_allow_custom_signature_document_types.sql",
     "0055_allow_custom_signature_draft_types.sql",
     "0056_manage_custom_signature_classifications.sql",
+    "0057_restore_archived_signature_drafts.sql",
+    "0058_signature_document_deletion.sql",
+    "0059_signature_template_management.sql",
   ];
   for (const name of names) {
     await db.exec(await readFile(path.join(root, "db", "migrations", name), "utf8"));

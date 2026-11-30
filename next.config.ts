@@ -16,6 +16,8 @@ const contentSecurityPolicy = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  // Allows isolated validation builds without clobbering a running local dev server.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   // PDF.js page rendering uses a native Node binding in authenticated Admin
   // routes only. Keep it out of Turbopack's ESM/client chunks.
   serverExternalPackages: ["@napi-rs/canvas", "@electric-sql/pglite"],

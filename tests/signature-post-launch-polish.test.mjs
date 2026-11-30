@@ -55,7 +55,7 @@ test("lifecycle action policy is state-aware and deletion fails closed",()=>{
   assert.deepEqual(signatureActionPolicy({status:"draft",operationallyHidden:false,sourceAvailable:true,deletionEligible:true}),["edit","duplicate","archive","delete"]);
   const waiting=signatureActionPolicy({status:"partially_signed",operationallyHidden:false,sourceAvailable:true,deletionEligible:false});
   for(const action of ["view","resend","remind","correct","cancel","duplicate","history"])assert.ok(waiting.includes(action));
-  assert.ok(!waiting.includes("archive"));
+  assert.ok(waiting.includes("archive"));
   const completed=signatureActionPolicy({status:"completed",operationallyHidden:false,sourceAvailable:true,deletionEligible:false});
   assert.ok(completed.includes("duplicate")&&completed.includes("archive")&&completed.includes("history")&&completed.includes("advanced"));
   assert.ok(!completed.includes("delete")&&!completed.includes("cancel"));
@@ -82,7 +82,7 @@ test("signer and Admin UI expose drawn initials and consistent accessible action
   assert.match(detail,/Descargar documento firmado/);
   assert.match(detail,/Descargar certificado/);
   assert.match(actions,/Acciones/);
-  assert.match(actions,/Restaurar/);
+  assert.match(actions,/Desarchivar/);
   assert.match(actions,/Eliminar definitivamente/);
 });
 

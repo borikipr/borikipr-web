@@ -36,8 +36,6 @@ import {
   updateSignatureFieldAction,
   updateSignatureParticipantAction,
   removeSignatureParticipantAction,
-  removeSignatureRequestAction,
-  saveSignatureTemplateAction,
   type SignatureAdminActionState,
 } from "@/app/admin/signatures/actions";
 import SignatureStepProgress from "./SignatureStepProgress";
@@ -390,14 +388,6 @@ export default function SignatureDraftEditor({
     resendSignatureInvitationAction,
     INITIAL,
   );
-  const [removeState, removeAction, removePending] = useActionState(
-    removeSignatureRequestAction,
-    INITIAL,
-  );
-  const [templateState, templateAction, templatePending] = useActionState(
-    saveSignatureTemplateAction,
-    INITIAL,
-  );
   const canvasRef = useRef<HTMLDivElement>(null);
   const canvasViewportRef = useRef<HTMLDivElement>(null);
   const participantId = detail.participants.some(
@@ -464,11 +454,7 @@ export default function SignatureDraftEditor({
       )
     : 1;
   const renderedZoom = zoom === 0 ? fitZoom : zoom;
-  const required = detail.fields.filter((field) => field.required).length,
-    likelyInert =
-      detail.status === "draft" &&
-      detail.participants.length === 0 &&
-      detail.fields.length === 0;
+  const required = detail.fields.filter((field) => field.required).length;
   const visualPreflight = evaluateSignatureVisualPreflight(
     detail.fields,
     detail.version.pageGeometry,
@@ -1057,103 +1043,6 @@ export default function SignatureDraftEditor({
           </div>
         </section>
       )}
-
-      {detail.participants.length > 0 && detail.fields.length > 0 && (
-        <section className="surface-card p-5" aria-labelledby="guardar-plantilla">
-          <h2 id="guardar-plantilla" className="font-semibold">Guardar como plantilla</h2>
-          <p className="mt-2 text-sm text-slate-600">
-            Conserva el PDF, roles, campos y ruta. Nunca copia personas, firmas,
-            valores, tokens ni sesiones.
-          </p>
-          <form action={templateAction} className="mt-4 grid max-w-xl gap-3">
-            <input name="documentId" type="hidden" value={detail.id} />
-            <label className="text-sm font-semibold">
-              Nombre de plantilla
-              <input
-                className="mt-1 w-full rounded-lg border px-3 py-3 font-normal"
-                name="name"
-                defaultValue={detail.title}
-                required
-              />
-            </label>
-            <label className="text-sm font-semibold">
-              Descripción opcional
-              <textarea
-                className="mt-1 w-full rounded-lg border px-3 py-3 font-normal"
-                name="description"
-                maxLength={500}
-              />
-            </label>
-            <fieldset className="grid gap-2 rounded-lg border border-slate-200 p-3">
-              <legend className="px-1 text-sm font-semibold">
-                Roles opcionales
-              </legend>
-              <p className="text-xs text-slate-600">
-                Al usar la plantilla, un rol opcional puede dejarse
-                completamente vacío.
-              </p>
-              {detail.participants
-                .filter((participant) => !participant.isBrokerFinalSigner)
-                .map((participant) => (
-                  <label
-                    className="flex items-center gap-2 text-sm"
-                    key={participant.id}
-                  >
-                    <input
-                      name="optionalParticipantId"
-                      type="checkbox"
-                      value={participant.id}
-                    />
-                    <span>{participant.role}</span>
-                  </label>
-                ))}
-            </fieldset>
-            <button
-              className="btn-secondary justify-self-start"
-              disabled={templatePending}
-              type="submit"
-            >
-              Guardar plantilla
-            </button>
-            <Feedback state={templateState} />
-          </form>
-        </section>
-      )}
-
-      <section className="surface-card p-5" aria-labelledby="eliminar-solicitud">
-          <h2 id="eliminar-solicitud" className="font-semibold text-slate-900">Quitar solicitud</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
-            Borikí decidirá el tratamiento seguro. Si existe actividad, la
-            solicitud saldrá de tu lista activa pero la evidencia necesaria
-            permanecerá protegida.
-          </p>
-          <form action={removeAction} className="mt-4 grid gap-3">
-            <input name="documentId" type="hidden" value={detail.id} />
-            <label className="text-sm font-semibold">
-              Razón
-              <input
-                className="mt-1 w-full rounded-lg border px-3 py-3 font-normal"
-                name="reason"
-                maxLength={500}
-                required
-              />
-            </label>
-            <label className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm font-medium text-slate-800">
-              <input className="mt-1" name="removeAcknowledged" type="checkbox" value="true" required />
-              <span>Confirmo que deseo quitar esta solicitud. Si no es seguro borrarla, se conservará su evidencia en Archivados.</span>
-            </label>
-            <button
-              className="btn-secondary justify-self-start"
-              disabled={removePending}
-              type="submit"
-            >
-              {likelyInert
-                ? "Eliminar este borrador"
-                : "Quitar de solicitudes activas"}
-            </button>
-            <Feedback state={removeState} />
-          </form>
-      </section>
 
       <div
         className="sticky bottom-0 z-30 flex items-center justify-between gap-3 border-t bg-white/95 px-3 py-3 shadow-[0_-8px_30px_rgba(0,0,0,.08)] backdrop-blur"

@@ -4,6 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { signatureActionPolicy } from "../lib/signatures/action-policy.ts";
+import { defaultSignatureExpirationDateInput } from "../lib/signatures/admin-ux.ts";
 
 const root=path.dirname(fileURLToPath(new URL("../package.json",import.meta.url)));
 const source=(name)=>readFile(path.join(root,name),"utf8");
@@ -14,15 +15,24 @@ test("Signing actions use one canonical eligibility result in list and detail",a
   assert.match(menu,/below \+ menuHeight > window\.innerHeight/);assert.match(styles,/max-height: calc\(100vh - 24px\)/);
   assert.doesNotMatch(actions,/<details className="signature-actions"/);
   assert.match(list,/inspectSignatureDeletionEligibility/);assert.match(list,/SignatureDocumentActions/);
-  assert.match(detailPage,/inspectSignatureDeletionEligibility/);assert.doesNotMatch(list,/deletionEligible: false/);
+  assert.doesNotMatch(detailPage,/inspectSignatureDeletionEligibility/);assert.match(list,/inspectSignatureDeletionEligibility/);
   assert.match(actions,/detailHref/);assert.match(list,/detailHref=\{`\/admin\/signatures\/\$\{row\.id\}`\}/);
-  assert.match(actions,/disabled=\{!actions\.has\("delete"\)\}/);
-  assert.match(actions,/No se puede eliminar porque contiene evidencia o una dependencia protegida\./);
+  assert.match(actions,/actions\.has\("delete"\) &&/);
+  assert.match(actions,/deletionEligible/);
   assert.match(styles,/\.signature-actions-item:disabled/);
   assert.deepEqual(signatureActionPolicy({status:"completed",operationallyHidden:false,sourceAvailable:true,deletionEligible:true}).filter((item)=>["duplicate","archive","history","advanced","delete"].includes(item)),["duplicate","archive","delete","history","advanced"]);
   assert.ok(!signatureActionPolicy({status:"completed",operationallyHidden:false,sourceAvailable:true,deletionEligible:false}).includes("delete"));
   for(const status of ["draft","sent","viewed","partially_signed","completed","voided","expired","archived"]){assert.ok(signatureActionPolicy({status,operationallyHidden:status==="archived",sourceAvailable:true,deletionEligible:true}).includes("delete"),status);}
   assert.match(actions,/Descargar|deletionMode/);
+});
+
+test("duplicate and correction dialogs default to an editable future Puerto Rico expiration date",async()=>{
+  assert.equal(defaultSignatureExpirationDateInput(new Date("2026-11-30T05:00:00.000Z")),"2026-12-30");
+  assert.equal(defaultSignatureExpirationDateInput(new Date("2026-12-31T12:00:00.000Z")),"2027-01-30");
+  const actions=await source("components/admin/signatures/SignatureDocumentActions.tsx");
+  assert.match(actions,/La nueva fecha se propone a 30 días y puedes cambiarla/);
+  assert.equal((actions.match(/defaultValue=\{defaultSignatureExpirationDateInput\(\)\}/g)||[]).length,2);
+  assert.equal((actions.match(/min=\{defaultSignatureExpirationDateInput\(\)\}/g)||[]).length,2);
 });
 
 test("manual media URL controls are absent while upload-backed hidden compatibility remains",async()=>{

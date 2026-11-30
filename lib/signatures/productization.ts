@@ -90,12 +90,12 @@ export function createSignatureProductRepository(database:SignatureDatabase) {
         return created;
       });
     },
-    async templates(status="active") {
+    async templates(status="active",search="") {
       const rows=await database.unsafe<{id:string;name:string;description:string|null;document_type:string;source_document_version_id:string;
         locale:"es-PR"|"en-US";routing_mode:"parallel"|"sequential"|"grouped";requires_broker_signature:boolean;
         role_blueprint:unknown;field_blueprint:unknown}>(`SELECT t.id::text,t.name,t.description,t.document_type,t.source_document_version_id::text,
           t.locale,t.routing_mode,t.requires_broker_signature,t.role_blueprint,t.field_blueprint FROM signature_templates t
-          WHERE t.status=$1 ORDER BY t.created_at DESC`,[status]);
+          WHERE t.status=$1 AND ($2='' OR t.name ILIKE '%'||$2||'%' OR coalesce(t.description,'') ILIKE '%'||$2||'%' OR t.document_type ILIKE '%'||$2||'%') ORDER BY t.created_at DESC`,[status,search.trim()]);
       return rows.map((row)=>({id:row.id,name:row.name,description:row.description,documentType:row.document_type,
         sourceDocumentVersionId:row.source_document_version_id,locale:row.locale,routingMode:row.routing_mode,
         requiresBrokerSignature:row.requires_broker_signature,
@@ -112,6 +112,44 @@ export function createSignatureProductRepository(database:SignatureDatabase) {
         sourceDocumentVersionId:row.source_document_version_id,locale:row.locale,routingMode:row.routing_mode,
         requiresBrokerSignature:row.requires_broker_signature,
         roles:parse<SignatureTemplateBlueprint["roles"]>(row.role_blueprint),fields:parse<SignatureTemplateBlueprint["fields"]>(row.field_blueprint)};
+    },
+    async archiveTemplate(input:{templateId:string;actorAdminId:string;reason?:string}) {
+      const reason=input.reason?.normalize("NFC").trim()||"Archivado por el administrador";
+      if(reason.length>500)throw new Error("signature_template_archive_invalid");
+      return database.begin(async(tx)=>{
+        const [current]=await tx.unsafe<{id:string;snapshot_sha256:string}>(`SELECT id::text,snapshot_sha256 FROM signature_templates WHERE id=$1::uuid AND status='active' FOR UPDATE`,[input.templateId]);
+        if(!current)throw new Error("signature_template_not_active");
+        const [updated]=await tx.unsafe<{id:string}>(`UPDATE signature_templates SET status='archived',archived_at=now(),archived_by_admin_id=$2::uuid,archive_reason=$3 WHERE id=$1::uuid AND status='active' RETURNING id::text`,[input.templateId,input.actorAdminId,reason]);
+        if(!updated)throw new Error("signature_template_archive_race");
+        await tx.unsafe(`INSERT INTO signature_governance_events(entity_type,entity_id,action,actor_admin_id,snapshot_sha256,previous_state,new_state,idempotency_key) VALUES('signature_template',$1::uuid,'archived',$2::uuid,$3,'active','archived',$4::uuid)`,[input.templateId,input.actorAdminId,current.snapshot_sha256,randomUUID()]);
+        return updated;
+      });
+    },
+    async replaceTemplate(input:{templateId:string;name:string;description?:string|null;actorAdminId:string}) {
+      const name=input.name.normalize("NFC").trim();const description=input.description?.normalize("NFC").trim()||null;
+      if(!name||name.length>200||description&&description.length>500)throw new Error("signature_template_invalid");
+      return database.begin(async(tx)=>{
+        const [old]=await tx.unsafe<{id:string;name:string;description:string|null;document_type:string;source_document_version_id:string;locale:"es-PR"|"en-US";routing_mode:"parallel"|"sequential"|"grouped";requires_broker_signature:boolean;role_blueprint:unknown;field_blueprint:unknown;snapshot_sha256:string}>(`SELECT id::text,name,description,document_type,source_document_version_id::text,locale,routing_mode,requires_broker_signature,role_blueprint,field_blueprint,snapshot_sha256 FROM signature_templates WHERE id=$1::uuid AND status='active' FOR UPDATE`,[input.templateId]);
+        if(!old)throw new Error("signature_template_not_active");
+        const roles=parse<SignatureTemplateBlueprint["roles"]>(old.role_blueprint);const fields=parse<SignatureTemplateBlueprint["fields"]>(old.field_blueprint);
+        const snapshot={name,description,documentType:old.document_type,sourceDocumentVersionId:old.source_document_version_id,locale:old.locale,routingMode:old.routing_mode,requiresBrokerSignature:old.requires_broker_signature,roles,fields};
+        const hash=templateSnapshotSha256(snapshot);
+        const [created]=await tx.unsafe<{id:string}>(`INSERT INTO signature_templates(name,description,document_type,source_document_version_id,locale,routing_mode,requires_broker_signature,role_blueprint,field_blueprint,snapshot_sha256,created_by_admin_id) SELECT $1,$2,document_type,source_document_version_id,locale,routing_mode,requires_broker_signature,role_blueprint,field_blueprint,$3,created_by_admin_id FROM signature_templates WHERE id=$4::uuid RETURNING id::text`,[name,description,hash,input.templateId]);
+        await tx.unsafe(`UPDATE signature_templates SET status='archived',archived_at=now(),archived_by_admin_id=$2::uuid,archive_reason='Reemplazada por una versión editada' WHERE id=$1::uuid`,[input.templateId,input.actorAdminId]);
+        await tx.unsafe(`INSERT INTO signature_governance_events(entity_type,entity_id,action,actor_admin_id,snapshot_sha256,previous_state,new_state,idempotency_key) VALUES('signature_template',$1::uuid,'created',$2::uuid,$3,NULL,'active',$4::uuid),('signature_template',$5::uuid,'archived',$2::uuid,$6,'active','archived',$7::uuid)`,[created.id,input.actorAdminId,hash,randomUUID(),input.templateId,old.snapshot_sha256,randomUUID()]);
+        return created;
+      });
+    },
+    async deleteTemplate(input:{templateId:string;actorAdminId:string}) {
+      return database.begin(async(tx)=>{
+        const [current]=await tx.unsafe<{id:string;name:string;snapshot_sha256:string}>(`SELECT id::text,name,snapshot_sha256 FROM signature_templates WHERE id=$1::uuid FOR UPDATE`,[input.templateId]);
+        if(!current)throw new Error("signature_template_not_found");
+        await tx.unsafe(`INSERT INTO signature_template_deletion_events(template_id,actor_admin_id,name_sha256,snapshot_sha256) VALUES($1::uuid,$2::uuid,$3,$4)`,[current.id,input.actorAdminId,templateSnapshotSha256(current.name),current.snapshot_sha256]);
+        const [removed]=await tx.unsafe<{id:string}>(`DELETE FROM signature_templates WHERE id=$1::uuid RETURNING id::text`,[current.id]);
+        if(!removed)throw new Error("signature_template_delete_failed");
+        await tx.unsafe(`INSERT INTO signature_governance_events(entity_type,entity_id,action,actor_admin_id,snapshot_sha256,previous_state,new_state,idempotency_key) VALUES('signature_template',$1::uuid,'deleted',$2::uuid,$3,$4,'deleted',$5::uuid)`,[current.id,input.actorAdminId,current.snapshot_sha256,"active_or_archived",randomUUID()]);
+        return removed;
+      });
     },
   };
 }

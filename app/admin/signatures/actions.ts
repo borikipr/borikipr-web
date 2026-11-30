@@ -527,7 +527,7 @@ export async function voidSignatureDocumentAction(
     await createSignatureDomainRuntime().domain.voidSignatureDocument({
       documentId,
       actorAdminId: session.id,
-      reason: value(formData, "reason"),
+      reason: value(formData, "reason") || "Cancelado por el administrador",
       idempotencyKey: value(formData, "idempotencyKey") || randomUUID(),
     });
     refresh(documentId);
@@ -548,12 +548,12 @@ export async function deleteSignatureDraftAction(
       return { ok:false, message:"Confirma la eliminación antes de continuar." };
     }
     const result = await createSignatureDraftLifecycleService(runtime.database,runtime.storage).deleteEligibleRecord({
-      documentId,actorAdminId:session.id,reason:value(formData,"reason"),
+      documentId,actorAdminId:session.id,reason:value(formData,"reason") || "Eliminación solicitada por el administrador",
       explicitConfirmation:true,idempotencyKey:randomUUID(),
     });
     refresh(documentId);
     return { ok:true, message:result.status === "deleted"
-      ? "Prueba eliminada permanentemente junto con sus artefactos exclusivos. Se conservó solo el registro administrativo mínimo."
+      ? "Solicitud eliminada permanentemente. Se conservó un comprobante administrativo mínimo y cualquier archivo compartido permanece disponible."
       : "Borrador eliminado de la vista operativa y PDF fuente privado removido; la evidencia de auditoría se conservó." };
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
@@ -572,10 +572,10 @@ export async function archiveSignatureDraftAction(
   try {
     const runtime = createSignatureRuntime();
     await createSignatureDraftLifecycleService(runtime.database,runtime.storage).hideFromOperationalWorkflow({
-      documentId,actorAdminId:session.id,reason:value(formData,"reason"),idempotencyKey:randomUUID(),
+      documentId,actorAdminId:session.id,reason:value(formData,"reason") || "Archivado por el administrador",idempotencyKey:randomUUID(),
     });
     refresh(documentId);
-    return { ok:true, message:"Borrador archivado de la vista operativa. Puede restaurarse y su evidencia permanece preservada." };
+    return { ok:true, message:"Solicitud archivada. Conserva su estado, accesos y evidencia; puedes restaurarla desde Archivados." };
   } catch {
     return { ok:false, message:"No se pudo archivar el borrador en su estado actual." };
   }
@@ -599,10 +599,10 @@ export async function removeSignatureRequestAction(
     if(detail.status==="archived" || detail.operationallyHiddenAt) return {ok:true,message:"La solicitud ya está fuera de la lista activa."};
     const eligibility=await lifecycle.inspectDeletion(documentId);
     if(eligibility.eligible) {
-      await lifecycle.deleteInertDraft({documentId,actorAdminId:session.id,reason,
+      await lifecycle.deleteEligibleRecord({documentId,actorAdminId:session.id,reason,
         explicitConfirmation:true,idempotencyKey:randomUUID()});
       refresh(documentId);
-      return {ok:true,message:"Borrador eliminado de la lista y PDF fuente privado removido. La auditoría se conservó."};
+      return {ok:true,message:"Solicitud eliminada permanentemente. Se conservó el comprobante administrativo mínimo."};
     }
     if(detail.status==="draft") {
       await lifecycle.archiveDraft({documentId,actorAdminId:session.id,reason,idempotencyKey:randomUUID()});
@@ -660,6 +660,31 @@ export async function saveSignatureTemplateAction(
       requiresBrokerSignature:detail.requiresBrokerSignature,roles:blueprint.roles,fields:blueprint.fields,actorAdminId:session.id});
     revalidatePath("/admin/signatures/plantillas");return{ok:true,message:"Plantilla guardada sin firmas, valores ni accesos anteriores."};
   }catch{return{ok:false,message:"No se pudo guardar la plantilla. Revisa que el borrador tenga roles y campos."};}
+}
+
+export async function editSignatureTemplateAction(_state:SignatureAdminActionState,formData:FormData):Promise<SignatureAdminActionState>{
+  const session=await requireSignatureManager();if(!session)return{ok:false,message:"Sesión expirada."};
+  try{const runtime=createSignatureRuntime();await createSignatureProductRepository(runtime.database).replaceTemplate({templateId:value(formData,"templateId"),name:value(formData,"name"),description:value(formData,"description")||null,actorAdminId:session.id});revalidatePath("/admin/signatures/plantillas");return{ok:true,message:"Cambios guardados como una nueva versión. La plantilla anterior quedó archivada."};}
+  catch(error){if(error instanceof Error&&error.message.includes("signature_template"))return{ok:false,message:"No se pudo actualizar la plantilla activa."};return{ok:false,message:"No se pudo actualizar la plantilla."};}
+}
+
+export async function duplicateSignatureTemplateAction(_state:SignatureAdminActionState,formData:FormData):Promise<SignatureAdminActionState>{
+  const session=await requireSignatureManager();if(!session)return{ok:false,message:"Sesión expirada."};
+  try{const runtime=createSignatureRuntime();const product=createSignatureProductRepository(runtime.database);const source=await product.template(value(formData,"templateId"));if(!source)throw new Error("template_missing");const name=value(formData,"name");await product.createTemplate({name,description:source.description,documentType:source.documentType,sourceDocumentVersionId:source.sourceDocumentVersionId,locale:source.locale,routingMode:source.routingMode,requiresBrokerSignature:source.requiresBrokerSignature,roles:source.roles,fields:source.fields,actorAdminId:session.id});revalidatePath("/admin/signatures/plantillas");return{ok:true,message:"Plantilla duplicada."};}
+  catch{return{ok:false,message:"No se pudo duplicar la plantilla activa."};}
+}
+
+export async function archiveSignatureTemplateAction(_state:SignatureAdminActionState,formData:FormData):Promise<SignatureAdminActionState>{
+  const session=await requireSignatureManager();if(!session)return{ok:false,message:"Sesión expirada."};
+  try{const runtime=createSignatureRuntime();await createSignatureProductRepository(runtime.database).archiveTemplate({templateId:value(formData,"templateId"),actorAdminId:session.id});revalidatePath("/admin/signatures/plantillas");return{ok:true,message:"Plantilla archivada; las solicitudes existentes no se modificaron."};}
+  catch{return{ok:false,message:"No se pudo archivar la plantilla."};}
+}
+
+export async function deleteSignatureTemplateAction(_state:SignatureAdminActionState,formData:FormData):Promise<SignatureAdminActionState>{
+  const session=await requireSignatureManager();if(!session)return{ok:false,message:"Sesión expirada."};
+  if(!checked(formData,"deleteAcknowledged"))return{ok:false,message:"Confirma que deseas eliminar esta plantilla."};
+  try{const runtime=createSignatureRuntime();await createSignatureProductRepository(runtime.database).deleteTemplate({templateId:value(formData,"templateId"),actorAdminId:session.id});revalidatePath("/admin/signatures/plantillas");return{ok:true,message:"Plantilla eliminada. El PDF de origen y las solicitudes existentes permanecen intactos."};}
+  catch{return{ok:false,message:"No se pudo eliminar. La plantilla puede estar vinculada a solicitudes existentes."};}
 }
 
 function puertoRicoExpiry(value:string){if(!/^\d{4}-\d{2}-\d{2}$/.test(value))throw new Error("expiration_invalid");const date=new Date(`${value}T23:59:59-04:00`);if(date.getTime()<=Date.now())throw new Error("expiration_invalid");return date;}

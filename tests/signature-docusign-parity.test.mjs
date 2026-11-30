@@ -97,12 +97,13 @@ test("authenticated signing dates hydrate deterministically across server and br
 });
 
 test("sender and signer surfaces expose parity UX without changing security semantics",async()=>{
-  const [editor,routing,detail,session,completed,landing,exchange,actions,templates,styles,invitationActions]=await Promise.all([
+  const [editor,routing,detail,session,completed,completionUi,landing,exchange,actions,templates,styles,invitationActions]=await Promise.all([
     source("components/admin/signatures/SignatureDraftEditor.tsx"),
     source("components/admin/signatures/SignatureRoutingSummary.tsx"),
     source("app/admin/signatures/[id]/page.tsx"),
     source("app/firmar/sesion/page.tsx"),
     source("app/firmar/completado/page.tsx"),
+    source("app/firmar/completado/CompletionConfirmation.tsx"),
     source("components/signatures/SignerInvitationLanding.tsx"),
     source("app/api/signatures/session/exchange/route.ts"),
     source("components/admin/signatures/SignatureDocumentActions.tsx"),
@@ -131,11 +132,11 @@ test("sender and signer surfaces expose parity UX without changing security sema
   assert.match(invitationActions,/Procesando invitación/);
   assert.match(detail,/signature-completed-header/);
   assert.match(session,/SignerRequiredFieldNavigator/);
-  assert.match(completed,/Tu participación fue completada/);
-  assert.match(completed,/El documento ha sido completado/);
+  assert.match(completed,/completionPresentation/);
+  assert.match(completionUi,/presentation\.message/);
   assert.match(landing,/Esta invitación fue reemplazada/);
   assert.match(exchange,/inspectSigningTokenUnavailableReason/);
-  assert.match(actions,/conserva su evidencia/);
+  assert.match(actions,/archiva|Archivado|Desarchivar/);
   assert.match(templates,/signature-template-grid/);
   assert.match(styles,/signature-field-editor-layout/);
   assert.doesNotMatch(styles,/\.signature-field-palette\s*\{[^}]*overflow-y-auto/s);
