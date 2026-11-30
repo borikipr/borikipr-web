@@ -154,10 +154,22 @@ export async function authorizeProductionPublicLaunch(input: {
     if (readiness.overallStatus !== "pass") {
       throw new Error(`signature_public_launch_readiness_blocked:${readiness.blockers.join(",")}`);
     }
-    const active = await tx.unsafe<{ id: string }>(`SELECT id::text FROM signature_launch_authorizations
+    const active = await tx.unsafe<{ id: string; readiness_snapshot_sha256: string }>(`SELECT id::text,readiness_snapshot_sha256 FROM signature_launch_authorizations
       WHERE environment='production' AND authorization_type='production_public_launch' AND status='active'
       FOR UPDATE`);
-    if (active.length) throw new Error("signature_public_launch_already_authorized");
+    // A current, passing snapshot may replace a stale authorization. Preserve the old
+    // immutable record and append an audit event before issuing its replacement.
+    for (const prior of active) {
+      const [revoked] = await tx.unsafe<{ id: string }>(`UPDATE signature_launch_authorizations
+        SET status='revoked',revoked_at=$2::timestamptz
+        WHERE id=$1::uuid AND status='active'
+        RETURNING id::text`, [prior.id, now.toISOString()]);
+      if (!revoked) throw new Error("signature_public_launch_reauthorization_conflict");
+      await tx.unsafe(`INSERT INTO signature_governance_events
+        (entity_type,entity_id,action,actor_admin_id,snapshot_sha256,previous_state,new_state,idempotency_key)
+        VALUES ('launch_authorization',$1::uuid,'revoked',$2::uuid,$3,'active','revoked',$4::uuid)`,
+        [prior.id,input.actorAdminId,digest({ readiness: prior.readiness_snapshot_sha256, type: "production_public_launch" }),randomUUID()]);
+    }
     const [snapshot] = await tx.unsafe<{ id: string }>(`INSERT INTO signature_readiness_snapshots
       (environment,authorization_type,overall_status,participant_emails,document_types,locales,snapshot,snapshot_sha256,created_by_admin_id)
       VALUES ('production','production_public_launch','pass',ARRAY[]::text[],$1::text[],$2::text[],($3::text)::jsonb,$4,$5::uuid)
