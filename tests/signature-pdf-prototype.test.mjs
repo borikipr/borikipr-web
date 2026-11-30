@@ -508,6 +508,7 @@ test("compact fields preserve PDF placement and handwritten proportions", async 
     { type: "date_signed", rect: { x: .1, y: .4, width: .09, height: .014 }, value: { method: "date", value: "2026-11-30" } },
     { type: "text", rect: { x: .1, y: .5, width: .03, height: .014 }, value: { method: "text", value: "OK" } },
     { type: "checkbox", rect: { x: .1, y: .6, width: .009, height: .009 }, value: { method: "checkbox" } },
+    { type: "signature", rect: { x: .1, y: .7, width: .08, height: .01 }, value: { method: "typed", value: "Firma de prueba" } },
   ].map((field, index) => ({ ...field, id: "compact-" + index, participantId: participant.id, pageIndex: 0 }));
   const layout = fields.map(({ id, type, rect }) => ({
     id, fieldType: type, pageIndex: 0, normalizedX: rect.x, normalizedY: rect.y,

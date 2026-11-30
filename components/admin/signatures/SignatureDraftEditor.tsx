@@ -256,17 +256,28 @@ function FieldOverlay({
       );
     };
     function move(pointer: PointerEvent) {
+      if (pointer.pointerId !== event.pointerId) return;
       setRect(next(pointer));
     }
-    function end(pointer: PointerEvent) {
+    function cleanup() {
       target.removeEventListener("pointermove", move);
       target.removeEventListener("pointerup", end);
+      target.removeEventListener("lostpointercapture", cancel);
+    }
+    function cancel() {
+      cleanup();
+      setRect(origin.rect);
+    }
+    function end(pointer: PointerEvent) {
+      if (pointer.pointerId !== event.pointerId) return;
+      cleanup();
       const value = next(pointer);
       setRect(value);
       persist(value);
     }
     target.addEventListener("pointermove", move);
     target.addEventListener("pointerup", end);
+    target.addEventListener("lostpointercapture", cancel);
   }
   function keyboard(event: React.KeyboardEvent<HTMLButtonElement>, resize = false) {
     const step = event.shiftKey ? 0.01 : 0.002,
@@ -284,8 +295,12 @@ function FieldOverlay({
     event.preventDefault();
     const next = bounded({
       ...rect,
-      x: rect.x + delta[0],
-      y: rect.y + delta[1],
+      ...(resize
+        ? {
+            width: Math.min(1 - rect.x, rect.width + delta[0]),
+            height: Math.min(1 - rect.y, rect.height + delta[1]),
+          }
+        : { x: rect.x + delta[0], y: rect.y + delta[1] }),
     });
     setRect(next);
     persist(next);

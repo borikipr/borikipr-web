@@ -1,7 +1,6 @@
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { fitSignatureText, signatureTextPadding, SIGNATURE_DATE_PREFERRED_FONT_SIZE } from "../text-fit";
 import type { PdfPageGeometry } from "../prototype/types";
-import { LEGACY_ORDINARY_SIGNATURE_TYPES } from "../document-classification";
 import { hashSignatureFieldDefinition } from "../field-definition";
 import {
   LEGACY_ORDINARY_SIGNATURE_TYPES, normalizeSignatureDocumentType,
