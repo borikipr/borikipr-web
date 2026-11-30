@@ -110,7 +110,12 @@ export function createSignatureAdminRepository(database: SignatureQueryExecutor)
                 d.created_at, d.updated_at, d.expires_at, d.operationally_hidden_at, d.operationally_restored_at, v.page_count,
                 count(p.id)::integer AS participant_count,
                 count(p.id) FILTER (WHERE p.status='completed')::integer AS completed_participant_count,
-                (SELECT di.status FROM public.signature_delivery_intents di
+                (SELECT CASE
+                    WHEN di.status='sent' AND di.provider_message_reference IS NOT NULL THEN 'accepted'
+                    WHEN di.status='sent' THEN 'unconfirmed'
+                    ELSE di.status
+                  END
+                   FROM public.signature_delivery_intents di
                   WHERE di.document_version_id=v.id ORDER BY di.created_at DESC LIMIT 1) AS last_delivery_status,
                 (SELECT string_agg(CASE WHEN current_p.is_broker_final_signer THEN 'Corredora' ELSE current_p.role END, ' y ' ORDER BY current_p.created_at)
                    FROM public.signature_participants current_p
@@ -212,11 +217,15 @@ export function createSignatureAdminRepository(database: SignatureQueryExecutor)
         `SELECT p.id::text, p.canonical_lead_id::text, p.name_snapshot,
                 p.email_snapshot, p.role, p.routing_order, p.is_broker_final_signer, p.status,
                 p.invited_at, p.viewed_at, p.consented_at, p.completed_at,
-                last_delivery.status AS last_delivery_status,
+                CASE
+                  WHEN last_delivery.status='sent' AND last_delivery.provider_message_reference IS NOT NULL THEN 'accepted'
+                  WHEN last_delivery.status='sent' THEN 'unconfirmed'
+                  ELSE last_delivery.status
+                END AS last_delivery_status,
                 last_delivery.delivered_at AS last_delivery_at
            FROM public.signature_participants p
            LEFT JOIN LATERAL (
-             SELECT di.status, di.delivered_at
+             SELECT di.status, di.delivered_at, di.provider_message_reference
                FROM public.signature_delivery_intents di
               WHERE di.participant_id=p.id ORDER BY di.created_at DESC LIMIT 1
            ) last_delivery ON true

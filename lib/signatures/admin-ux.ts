@@ -30,8 +30,21 @@ export type SignatureOperationalParticipant = Readonly<{
 
 export function signatureDeliveryLabel(status: string | null | undefined) {
   if (!status) return "Sin invitaciones";
-  const labels: Readonly<Record<string,string>> = { pending: "En preparación", processing: "Enviando", delivered: "Entregada", failed: "Falló la entrega" };
-  return labels[status] ?? "Entrega registrada";
+  const labels: Readonly<Record<string,string>> = {
+    pending: "Invitación pendiente de envío",
+    processing: "Enviando invitación...",
+    sent: "Entrega pendiente de confirmar",
+    accepted: "Resend aceptó la invitación; entrega pendiente de confirmar",
+    unconfirmed: "No se pudo confirmar el resultado del envío",
+    delivered: "Invitación entregada",
+    delayed: "Entrega retrasada",
+    failed: "No se pudo enviar la invitación",
+    bounced: "El correo no se pudo entregar (rebote)",
+    rejected: "El proveedor rechazó el correo",
+    suppressed: "El proveedor suprimió el correo",
+    cancelled: "Invitación cancelada",
+  };
+  return labels[status] ?? "Estado de entrega no confirmado";
 }
 
 export function signatureRequiresAttention(input: {
@@ -82,7 +95,10 @@ export const SIGNATURE_EVENT_LABELS: Readonly<Record<string, string>> = Object.f
   field_removed: "Campo eliminado",
   document_sent: "Solicitud enviada",
   invitation_issued: "Invitación preparada",
-  invitation_delivered: "Invitación enviada",
+  invitation_delivery_attempted: "Envío de invitación iniciado",
+  invitation_delivery_succeeded: "Proveedor aceptó la invitación; entrega pendiente de confirmar",
+  invitation_delivery_failed: "No se pudo enviar la invitación",
+  invitation_delivered: "Invitación entregada",
   invitation_viewed: "Invitación vista",
   consent_accepted: "Consentimiento aceptado",
   participant_completed: "Firma completada por un destinatario",

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { processPendingSignatureDeliveryAction } from "@/app/admin/signatures/actions";
 import SignatureDraftEditor from "@/components/admin/signatures/SignatureDraftEditor";
+import SignatureInvitationActions from "@/components/admin/signatures/SignatureInvitationActions";
 import IsolatedDeliveryControl from "@/components/admin/signatures/IsolatedDeliveryControl";
 import SignatureRoutingSummary from "@/components/admin/signatures/SignatureRoutingSummary";
 import {
@@ -86,17 +86,19 @@ export default async function SignatureDraftPage({
       : internalCanaryEnabled && scoped
         ? "internal_canary"
         : "disabled";
-  const readiness = await evaluateSignatureSendReadiness({
-    database,
-    documentId: id,
-    locale: "es-PR",
-    publicSigningEnabled: activationMode !== "disabled",
-    eventKeysConfigured: keysConfigured,
-    retentionPolicyConfigured:
-      Boolean(durableRetention) || inspectSignatureRetentionPolicy().configured,
-    privacyDisclosureConfigured:
-      Boolean(durablePrivacy) || inspectSignaturePrivacyDisclosure().configured,
-  });
+  const readiness = detail.status === "draft"
+    ? await evaluateSignatureSendReadiness({
+        database,
+        documentId: id,
+        locale: "es-PR",
+        publicSigningEnabled: activationMode !== "disabled",
+        eventKeysConfigured: keysConfigured,
+        retentionPolicyConfigured:
+          Boolean(durableRetention) || inspectSignatureRetentionPolicy().configured,
+        privacyDisclosureConfigured:
+          Boolean(durablePrivacy) || inspectSignaturePrivacyDisclosure().configured,
+      })
+    : null;
   const latestDelivery =
     detail.participants
       .map((participant) => participant.lastDeliveryStatus)
@@ -141,7 +143,9 @@ export default async function SignatureDraftPage({
           description={
             detail.status === "completed"
               ? "Consulta participantes, ruta, documento firmado y certificado."
-              : "Prepara destinatarios y campos, revisa todo y envía únicamente cuando los controles estén completos."
+              : detail.status === "draft"
+                ? "Prepara destinatarios y campos, revisa todo y envía únicamente cuando los controles estén completos."
+                : "Consulta el avance de la solicitud y el estado independiente de cada invitación."
           }
           actions={
             !detail.version.sourceDeleted && detail.status !== "archived" ? (
@@ -277,19 +281,22 @@ export default async function SignatureDraftPage({
                           : participant.status === "consented"
                             ? "Consentimiento aceptado"
                             : participant.status === "invited"
-                              ? "Invitación enviada"
-                              : "En espera"}
+                              ? "Invitación emitida"
+                              : participant.status === "pending"
+                                ? "Invitación pendiente"
+                                : "En espera"}
                     </p>
                     <p className="text-xs text-slate-500">
                       {signatureDeliveryLabel(participant.lastDeliveryStatus)}
                     </p>
-                    {participant.lastDeliveryStatus === "pending" ? (
-                      <form action={processPendingSignatureDeliveryAction} className="mt-2">
-                        <input name="documentId" type="hidden" value={detail.id} />
-                        <button className="btn-secondary" type="submit">
-                          Enviar invitación ahora
-                        </button>
-                      </form>
+                    {detail.status !== "completed" &&
+                    !["voided", "expired", "archived"].includes(detail.status) &&
+                    ["pending", "invited", "viewed", "consented"].includes(participant.status) ? (
+                      <SignatureInvitationActions
+                        documentId={detail.id}
+                        participantId={participant.id}
+                        deliveryStatus={participant.lastDeliveryStatus}
+                      />
                     ) : null}
                   </div>
                 </li>
@@ -313,12 +320,24 @@ export default async function SignatureDraftPage({
             Este registro continúa disponible como historial.
           </p>
         </section>
-      ) : detail.status !== "completed" ? (
+      ) : detail.status === "draft" && readiness ? (
         <div id="preparacion"><SignatureDraftEditor
           detail={detail}
           readiness={readiness}
           activationMode={activationMode}
         /></div>
+      ) : detail.status !== "completed" && detail.status !== "archived" ? (
+        <section className="surface-card grid gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+          <div>
+            <h2 className="text-lg font-semibold">Solicitud en seguimiento</h2>
+            <p className="mt-1 text-sm text-slate-600">
+              La versión enviada está cerrada para conservar la integridad del documento. El estado del correo se muestra por separado del avance de firma.
+            </p>
+          </div>
+          <Link className="btn-secondary justify-self-start" href="/admin/signatures">
+            Volver a Firmas
+          </Link>
+        </section>
       ) : null}
       {detail.status === "completed" ? (
         <p className="text-sm text-slate-600">
