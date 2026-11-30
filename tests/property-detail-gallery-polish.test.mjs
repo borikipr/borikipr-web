@@ -52,10 +52,27 @@ test("gallery keeps responsive image loading and original ordering", () => {
   assert.match(gallery, /className="object-contain"/);
 });
 
-test("desktop detail description follows the gallery without changing mobile content order", () => {
-  assert.match(detail, /className="flex flex-col gap-12 xl:grid xl:grid-cols-\[1\.35fr_1fr\] xl:items-start"/);
-  assert.match(detail, /className="contents xl:block xl:min-w-0"/);
-  assert.match(detail, /className="order-3 max-w-4xl xl:mt-12"/);
-  assert.match(detail, /className="order-2 min-w-0 xl:order-none"/);
+test("property identity and actions precede the description in reading order", () => {
+  const main = detail.slice(detail.indexOf("<main"));
+  const sections = [
+    "<h1",
+    "<GaleriaPropiedad",
+    "priority_registration_cta_click",
+    "showing_profile_cta_click",
+    "<ListingProfessionalCard",
+    "<PropertyInterestForm",
+    "<WhatsAppTrackerButton",
+    "{copy.buyerProfile}",
+    "{copy.facts.type}",
+    "<PropertyShareKit",
+    "{copy.descriptionTitle}",
+  ];
+  let previousPosition = -1;
+  for (const section of sections) {
+    const position = main.indexOf(section);
+    assert.ok(position > previousPosition, `Unexpected position for ${section}`);
+    previousPosition = position;
+  }
+  assert.doesNotMatch(main, /\border-(?:\d+|none)\b/);
   assert.equal(detail.match(/\{copy\.descriptionTitle\}/g)?.length, 1);
 });
