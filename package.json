@@ -52,7 +52,7 @@
     "test:signatures:phase2m": "tsx --test --test-concurrency=1 tests/signature-phase2m-governance-drafts.test.mjs",
     "test:signatures:phase2n": "tsx --test --test-concurrency=1 tests/signature-phase2n-admin-readiness.test.mjs",
     "test:signatures:phase2o": "tsx --test --test-concurrency=1 tests/signature-phase2o-preflight.test.mjs",
-    "test:signatures:phase2p": "tsx --test --test-concurrency=1 tests/signature-phase2p-operational-ux.test.mjs",
+    "test:signatures:phase2p": "tsx --test --test-concurrency=1 tests/signature-phase2p-operational-ux.test.mjs tests/signature-storage-private-bucket.test.mjs",
     "test:signatures:phase3a": "tsx --test --test-concurrency=1 tests/signature-phase3a-productization.test.mjs",
     "test:e2e:signatures-admin": "playwright test e2e/signing-governance-responsive.spec.ts",
     "test:signatures:maximum-pdf": "tsx --test --test-force-exit --test-concurrency=1 tests/signature-maximum-pdf-drill.test.mjs",
