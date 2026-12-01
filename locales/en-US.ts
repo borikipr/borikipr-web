@@ -441,7 +441,7 @@ const enUS = {
     whatsapp: "Message on WhatsApp",
     buyerProfile: "Complete buyer profile",
     openHouse: "Register for the Open House",
-    personalAttentionTitle: "Personalized attention",
+    personalAttentionTitle: "Personalized assistance",
     personalAttentionDescription:
       "Receive clear guidance about this property and similar options in Puerto Rico.",
     descriptionEyebrow: "Description",
