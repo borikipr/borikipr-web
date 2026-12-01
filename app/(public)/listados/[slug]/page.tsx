@@ -235,6 +235,10 @@ export async function renderPropertyDetailPage({
     listingProfessional: sourceRow.listing_professional ?? null,
   };
 
+  const hasPriorityRegistration = propiedad.estado === "coming_soon";
+  const hasEventRegistration = propiedad.formularioShowingActivo && propiedad.fechaShowing;
+  const contactFirstOnDesktop = hasPriorityRegistration || hasEventRegistration;
+
   const propiedadPath =
     getEquivalentRoute(`/listados/${propiedad.slug}`, locale) ??
     `/listados/${propiedad.slug}`;
@@ -403,8 +407,8 @@ ${propiedadUrl}`
               </div>
             </div>
 
-            <div className="contents lg:col-start-2 lg:row-start-2 lg:row-end-4 lg:flex lg:flex-col-reverse lg:[reading-flow:flex-visual]">
-              <div className="min-w-0 lg:mt-8">
+            <div className={`contents lg:col-start-2 lg:row-start-2 lg:row-end-4 lg:flex ${contactFirstOnDesktop ? "lg:flex-col-reverse lg:[reading-flow:flex-visual]" : "lg:flex-col"}`}>
+              <div className={`min-w-0 ${contactFirstOnDesktop ? "lg:mt-8" : ""}`}>
                 <div data-property-section="facts" className="grid gap-4 rounded-3xl border border-[#e8e8e8] bg-white p-6 text-sm text-[#4d4d4d] shadow-sm sm:grid-cols-2">
                   <div>
                     <p className="font-semibold text-[#000000]">{copy.facts.type}</p>
@@ -502,7 +506,7 @@ ${propiedadUrl}`
                 <div className="mt-8 lg:sticky lg:top-[108px]">
                   <div className="rounded-3xl border border-[#e8e8e8] bg-[#f8f8f8] p-6 shadow-sm">
                     <div className="mb-6 space-y-3 empty:hidden">
-                      {propiedad.estado === "coming_soon" && (
+                      {hasPriorityRegistration && (
                         <AnalyticsLink
                           href={getEquivalentRoute(`/properties/${propiedad.slug}/registro-prioritario`, locale) ?? `/properties/${propiedad.slug}/registro-prioritario`}
                           eventName="priority_registration_cta_click"
@@ -515,7 +519,7 @@ ${propiedadUrl}`
                           {copy.priorityRegistration}
                         </AnalyticsLink>
                       )}
-                      {propiedad.formularioShowingActivo && propiedad.fechaShowing && (
+                      {hasEventRegistration && (
                         <AnalyticsLink
                           href={getEquivalentRoute(`/listados/${propiedad.slug}/registro-openhouse`, locale) ?? `/listados/${propiedad.slug}/registro-openhouse`}
                           eventName="showing_profile_cta_click"
