@@ -103,8 +103,13 @@ for (const [slug, title, hasBuyerProfile] of [
 
       let mockStatus = 400;
       let mockError = "Verifica tu nombre, correo electrónico y teléfono.";
+      let releaseFirstResponse!: () => void;
+      const firstResponseGate = new Promise<void>((resolve) => {
+        releaseFirstResponse = resolve;
+      });
+      let requestCount = 0;
       await page.route("**/api/property-interest", async (route) => {
-        await new Promise((resolve) => setTimeout(resolve, 200));
+        if (requestCount++ === 0) await firstResponseGate;
         await route.fulfill({
           status: mockStatus,
           contentType: "application/json",
@@ -118,7 +123,11 @@ for (const [slug, title, hasBuyerProfile] of [
       await interest.getByLabel(formCopy.email).fill("test@example.com");
       await interest.getByLabel(formCopy.phone).fill("7875550100");
       await interest.getByRole("button", { name: formCopy.send }).click();
-      await expect(interest.getByRole("button", { name: formCopy.sending })).toBeDisabled();
+      try {
+        await expect(interest.getByRole("button", { name: formCopy.sending })).toBeDisabled();
+      } finally {
+        releaseFirstResponse();
+      }
       await expect(interest.getByRole("alert")).toHaveText(formCopy.invalid);
       mockStatus = 400;
       mockError = "No pudimos identificar esta propiedad. Actualiza la página e inténtalo nuevamente.";
