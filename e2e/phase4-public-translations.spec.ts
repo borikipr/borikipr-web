@@ -47,6 +47,80 @@ for (const [slug, title, hasBuyerProfile] of [
       await expect(main.locator("#property-interest-title")).toHaveCount(1);
       await expect(contact.locator('a[href$="/perfil-comprador"], a[href$="/buyer-profile"]')).toHaveCount(Number(hasBuyerProfile));
 
+      const interest = contact.locator('section[aria-labelledby="property-interest-title"]');
+      const formCopy = english
+        ? {
+            title: "I'm interested in this property!",
+            name: "Full name",
+            email: "Email address",
+            phone: "Phone number",
+            message: "Message (optional)",
+            send: "Send message",
+            sending: "Sending…",
+            success: /Thank you! Your message was sent\./,
+            invalid: "Please check your name, email address, and phone number.",
+            rateLimited: "We've received several requests. Please try again in a few minutes.",
+            sendError: "Your message could not be sent. Please try again later.",
+          }
+        : {
+            title: "¡Me interesa esta propiedad!",
+            name: "Nombre completo",
+            email: "Correo electrónico",
+            phone: "Teléfono",
+            message: "Mensaje (opcional)",
+            send: "Enviar mensaje",
+            sending: "Enviando…",
+            success: /¡Gracias! Tu mensaje fue enviado\./,
+            invalid: "Verifica tu nombre, correo electrónico y teléfono.",
+            rateLimited: "Hemos recibido varias solicitudes. Intenta nuevamente en unos minutos.",
+            sendError: "No se pudo enviar el mensaje. Inténtalo nuevamente más tarde.",
+          };
+      await expect(interest.getByRole("heading", { name: formCopy.title })).toBeVisible();
+      await expect(interest.getByLabel(formCopy.name)).toBeVisible();
+      await expect(interest.getByLabel(formCopy.email)).toBeVisible();
+      await expect(interest.getByLabel(formCopy.phone)).toBeVisible();
+      await expect(interest.getByLabel(formCopy.message)).toBeVisible();
+      await expect(interest.getByRole("button", { name: formCopy.send })).toBeVisible();
+      await expect(interest.locator("p").first()).toContainText((await heading.innerText()).trim());
+      if (english) {
+        await expect(interest).not.toContainText(/Nombre completo|Correo electrónico|Teléfono|Enviar mensaje|Atención personalizada/);
+        await expect(contact).toContainText("Personalized assistance");
+      } else {
+        await expect(contact).toContainText("Atención personalizada");
+      }
+
+      let mockStatus = 400;
+      await page.route("**/api/property-interest", async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        await route.fulfill({
+          status: mockStatus,
+          contentType: "application/json",
+          body: JSON.stringify({
+            ok: mockStatus === 200,
+            ...(mockStatus === 400 ? { error: "Verifica tu nombre, correo electrónico y teléfono." } : {}),
+            ...(mockStatus === 429 ? { error: "Hemos recibido varias solicitudes. Intenta nuevamente en unos minutos." } : {}),
+          }),
+        });
+      });
+      await interest.getByLabel(formCopy.name).fill("Test Visitor");
+      await interest.getByLabel(formCopy.email).fill("test@example.com");
+      await interest.getByLabel(formCopy.phone).fill("7875550100");
+      await interest.getByRole("button", { name: formCopy.send }).click();
+      await expect(interest.getByRole("button", { name: formCopy.sending })).toBeDisabled();
+      await expect(interest.getByRole("alert")).toHaveText(formCopy.invalid);
+      mockStatus = 429;
+      await interest.getByRole("button", { name: formCopy.send }).click();
+      await expect(interest.getByRole("alert")).toHaveText(formCopy.rateLimited);
+      mockStatus = 502;
+      await interest.getByRole("button", { name: formCopy.send }).click();
+      await expect(interest.getByRole("alert")).toHaveText(formCopy.sendError);
+      mockStatus = 200;
+      await interest.getByLabel(formCopy.name).fill("Test Visitor");
+      await interest.getByLabel(formCopy.email).fill("test@example.com");
+      await interest.getByLabel(formCopy.phone).fill("7875550100");
+      await interest.getByRole("button", { name: formCopy.send }).click();
+      await expect(interest.getByRole("status")).toContainText(formCopy.success);
+
       const sections = [gallery, facts, share, description, contact, footer];
       for (const section of sections) await expect(section).toBeVisible();
       await page.evaluate(() => document.fonts.ready);

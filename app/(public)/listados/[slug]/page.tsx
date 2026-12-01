@@ -546,7 +546,8 @@ ${propiedadUrl}`
                       propertySlug={propiedad.slug}
                       propertyTitle={propiedad.titulo}
                       municipality={propiedad.municipio}
-                      professionalName={propiedad.listingProfessional?.displayName ?? "Ivonne Erickson"}
+                      professionalName={propiedad.listingProfessional?.displayName ?? copy.defaultProfessionalName}
+                      copy={copy.interestForm}
                     />
 
                     <div className="mt-6 space-y-3">
