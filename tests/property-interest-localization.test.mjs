@@ -21,6 +21,8 @@ test("property interest form copy is provided by both locale dictionaries", () =
   }
   assert.match(spanish, /title: "¡Me interesa esta propiedad!"/);
   assert.match(english, /title: "I'm interested in this property!"/);
+  assert.match(spanish, /personalAttentionTitle: "Atención personalizada"/);
+  assert.match(english, /personalAttentionTitle: "Personalized assistance"/);
 });
 
 test("localized copy is passed to the single property interest form without changing its API", () => {
