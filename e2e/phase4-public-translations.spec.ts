@@ -75,11 +75,14 @@ for (const [slug, title, hasBuyerProfile] of [
         expect(descriptionBox.x).toBe(galleryBox.x);
         expect(descriptionBox.y).toBeGreaterThan(galleryBox.y + galleryBox.height);
         expect(contactBox.x).toBeGreaterThan(galleryBox.x + galleryBox.width);
-        expect(Math.abs(contactBox.y - galleryBox.y)).toBeLessThanOrEqual(1);
+        expect(Math.abs(factsBox.y - galleryBox.y)).toBeLessThanOrEqual(1);
         expect(factsBox.x).toBe(contactBox.x);
         expect(shareBox.x).toBe(contactBox.x);
-        expect(factsBox.y).toBeGreaterThanOrEqual(contactBox.y + contactBox.height);
         expect(shareBox.y).toBeGreaterThanOrEqual(factsBox.y + factsBox.height);
+        expect(contactBox.y).toBeGreaterThanOrEqual(shareBox.y + shareBox.height - 1);
+        const contactElement = await contact.elementHandle();
+        expect(await share.evaluate((first, second) =>
+          Boolean(first.compareDocumentPosition(second!) & Node.DOCUMENT_POSITION_FOLLOWING), contactElement)).toBe(true);
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
     });
