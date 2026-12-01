@@ -318,6 +318,20 @@ ${propiedadUrl}`
     },
   };
 
+  const propertyDescription = (
+    <>
+      <p className="eyebrow">{copy.descriptionEyebrow}</p>
+
+      <h2 className="mt-4 text-3xl font-bold text-[#11518B]">
+        {copy.descriptionTitle}
+      </h2>
+
+      <p className="mt-6 whitespace-pre-line text-lg leading-relaxed text-[#4d4d4d]">
+        {propiedad.descripcion}
+      </p>
+    </>
+  );
+
   return (
     <>
       <script
@@ -366,7 +380,7 @@ ${propiedadUrl}`
               </p>
             </div>
 
-            <div className="relative min-w-0 lg:col-start-1 lg:row-start-2">
+            <div data-property-section="gallery" className="relative min-w-0 lg:col-start-1 lg:row-start-2">
               <GaleriaPropiedad
                 imagenes={propiedad.imagenes}
                 titulo={propiedad.titulo}
@@ -389,8 +403,59 @@ ${propiedadUrl}`
               </div>
             </div>
 
-            <div className="min-w-0 lg:col-start-2 lg:row-start-2 lg:row-end-4">
-              <div>
+            <div className="contents lg:col-start-2 lg:row-start-2 lg:row-end-4 lg:flex lg:flex-col-reverse lg:[reading-flow:flex-visual]">
+              <div className="min-w-0 lg:mt-8">
+                <div data-property-section="facts" className="grid gap-4 rounded-3xl border border-[#e8e8e8] bg-white p-6 text-sm text-[#4d4d4d] shadow-sm sm:grid-cols-2">
+                  <div>
+                    <p className="font-semibold text-[#000000]">{copy.facts.type}</p>
+                    <p className="mt-1">{dictionary.listingsPage.propertyTypes[propiedad.tipoPropiedad]}</p>
+                  </div>
+
+                  <div>
+                    <p className="font-semibold text-[#000000]">{copy.facts.status}</p>
+                    <p className="mt-1">{estadoLabel(propiedad.estado, copy)}</p>
+                  </div>
+
+                  <div>
+                    <p className="font-semibold text-[#000000]">{copy.facts.bedrooms}</p>
+                    <p className="mt-1">{propiedad.habitaciones}</p>
+                  </div>
+
+                  <div>
+                    <p className="font-semibold text-[#000000]">{copy.facts.bathrooms}</p>
+                    <p className="mt-1">{propiedad.banos}</p>
+                  </div>
+
+                  <div>
+                    <p className="font-semibold text-[#000000]">
+                      {copy.facts.parking}
+                    </p>
+                    <p className="mt-1">{propiedad.estacionamientos}</p>
+                  </div>
+
+                  <div>
+                    <p className="font-semibold text-[#000000]">
+                      {copy.facts.squareMeters}
+                    </p>
+                    <p className="mt-1">{propiedad.metrosCuadrados}</p>
+                  </div>
+                </div>
+
+                <PropertyShareKit
+                  canonicalUrl={propiedadUrl}
+                  propertySlug={propiedad.slug}
+                  propertyTitle={propiedad.titulo}
+                  locale={locale}
+                  copy={copy.shareKit}
+                />
+              </div>
+
+              {/* Only the static description has a slot in each layout. */}
+              <div data-property-section="description" className="max-w-4xl lg:hidden">
+                {propertyDescription}
+              </div>
+
+              <div data-property-section="contact" className="min-w-0">
                 {propiedad.estado === "bajo_contrato" && (
                   <div className="mt-6 rounded-2xl border border-[#d4af37] bg-[#fff9e6] p-6">
                     <p className="text-sm font-semibold uppercase tracking-[0.15em] text-[#d4af37]">
@@ -517,62 +582,10 @@ ${propiedadUrl}`
                   </div>
                 </div>
               </div>
-
-              <div className="mt-8 grid gap-4 rounded-3xl border border-[#e8e8e8] bg-white p-6 text-sm text-[#4d4d4d] shadow-sm sm:grid-cols-2">
-                <div>
-                  <p className="font-semibold text-[#000000]">{copy.facts.type}</p>
-                  <p className="mt-1">{dictionary.listingsPage.propertyTypes[propiedad.tipoPropiedad]}</p>
-                </div>
-
-                <div>
-                  <p className="font-semibold text-[#000000]">{copy.facts.status}</p>
-                  <p className="mt-1">{estadoLabel(propiedad.estado, copy)}</p>
-                </div>
-
-                <div>
-                  <p className="font-semibold text-[#000000]">{copy.facts.bedrooms}</p>
-                  <p className="mt-1">{propiedad.habitaciones}</p>
-                </div>
-
-                <div>
-                  <p className="font-semibold text-[#000000]">{copy.facts.bathrooms}</p>
-                  <p className="mt-1">{propiedad.banos}</p>
-                </div>
-
-                <div>
-                  <p className="font-semibold text-[#000000]">
-                    {copy.facts.parking}
-                  </p>
-                  <p className="mt-1">{propiedad.estacionamientos}</p>
-                </div>
-
-                <div>
-                  <p className="font-semibold text-[#000000]">
-                    {copy.facts.squareMeters}
-                  </p>
-                  <p className="mt-1">{propiedad.metrosCuadrados}</p>
-                </div>
-              </div>
-
-              <PropertyShareKit
-                canonicalUrl={propiedadUrl}
-                propertySlug={propiedad.slug}
-                propertyTitle={propiedad.titulo}
-                locale={locale}
-                copy={copy.shareKit}
-              />
             </div>
 
-            <div className="max-w-4xl lg:col-start-1 lg:row-start-3">
-              <p className="eyebrow">{copy.descriptionEyebrow}</p>
-
-              <h2 className="mt-4 text-3xl font-bold text-[#11518B]">
-                {copy.descriptionTitle}
-              </h2>
-
-              <p className="mt-6 whitespace-pre-line text-lg leading-relaxed text-[#4d4d4d]">
-                {propiedad.descripcion}
-              </p>
+            <div data-property-section="description" className="hidden max-w-4xl lg:col-start-1 lg:row-start-3 lg:block">
+              {propertyDescription}
             </div>
           </div>
         </section>
