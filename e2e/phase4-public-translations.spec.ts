@@ -55,6 +55,8 @@ for (const [slug, title, hasBuyerProfile] of [
             email: "Email address",
             phone: "Phone number",
             message: "Message (optional)",
+            requiredField: "Complete this field.",
+            invalidEmail: "Enter a valid email address.",
             send: "Send message",
             sending: "Sending…",
             success: /Thank you! Your message was sent\./,
@@ -68,6 +70,8 @@ for (const [slug, title, hasBuyerProfile] of [
             email: "Correo electrónico",
             phone: "Teléfono",
             message: "Mensaje (opcional)",
+            requiredField: "Completa este campo.",
+            invalidEmail: "Ingresa un correo electrónico válido.",
             send: "Enviar mensaje",
             sending: "Enviando…",
             success: /¡Gracias! Tu mensaje fue enviado\./,
@@ -81,6 +85,14 @@ for (const [slug, title, hasBuyerProfile] of [
       await expect(interest.getByLabel(formCopy.phone)).toBeVisible();
       await expect(interest.getByLabel(formCopy.message)).toBeVisible();
       await expect(interest.getByRole("button", { name: formCopy.send })).toBeVisible();
+      const fullNameInput = interest.getByLabel(formCopy.name);
+      const emailInput = interest.getByLabel(formCopy.email);
+      await interest.getByRole("button", { name: formCopy.send }).click();
+      await expect(fullNameInput).toHaveJSProperty("validationMessage", formCopy.requiredField);
+      await fullNameInput.fill("Test Visitor");
+      await emailInput.fill("not-an-email");
+      await interest.getByRole("button", { name: formCopy.send }).click();
+      await expect(emailInput).toHaveJSProperty("validationMessage", formCopy.invalidEmail);
       await expect(interest.locator("p").first()).toContainText((await heading.innerText()).trim());
       if (english) {
         await expect(interest).not.toContainText(/Nombre completo|Correo electrónico|Teléfono|Enviar mensaje|Atención personalizada/);
@@ -90,6 +102,7 @@ for (const [slug, title, hasBuyerProfile] of [
       }
 
       let mockStatus = 400;
+      let mockError = "Verifica tu nombre, correo electrónico y teléfono.";
       await page.route("**/api/property-interest", async (route) => {
         await new Promise((resolve) => setTimeout(resolve, 200));
         await route.fulfill({
@@ -97,8 +110,7 @@ for (const [slug, title, hasBuyerProfile] of [
           contentType: "application/json",
           body: JSON.stringify({
             ok: mockStatus === 200,
-            ...(mockStatus === 400 ? { error: "Verifica tu nombre, correo electrónico y teléfono." } : {}),
-            ...(mockStatus === 429 ? { error: "Hemos recibido varias solicitudes. Intenta nuevamente en unos minutos." } : {}),
+            ...(mockError ? { error: mockError } : {}),
           }),
         });
       });
@@ -108,10 +120,16 @@ for (const [slug, title, hasBuyerProfile] of [
       await interest.getByRole("button", { name: formCopy.send }).click();
       await expect(interest.getByRole("button", { name: formCopy.sending })).toBeDisabled();
       await expect(interest.getByRole("alert")).toHaveText(formCopy.invalid);
+      mockStatus = 400;
+      mockError = "No pudimos identificar esta propiedad. Actualiza la página e inténtalo nuevamente.";
+      await interest.getByRole("button", { name: formCopy.send }).click();
+      await expect(interest.getByRole("alert")).toContainText(english ? "We couldn't identify this property." : "No pudimos identificar esta propiedad.");
       mockStatus = 429;
+      mockError = "Hemos recibido varias solicitudes. Intenta nuevamente en unos minutos.";
       await interest.getByRole("button", { name: formCopy.send }).click();
       await expect(interest.getByRole("alert")).toHaveText(formCopy.rateLimited);
       mockStatus = 502;
+      mockError = "";
       await interest.getByRole("button", { name: formCopy.send }).click();
       await expect(interest.getByRole("alert")).toHaveText(formCopy.sendError);
       mockStatus = 200;

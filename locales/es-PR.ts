@@ -416,6 +416,8 @@ const esPR = {
       phone: "Teléfono",
       message: "Mensaje",
       optional: "(opcional)",
+      requiredField: "Completa este campo.",
+      invalidEmail: "Ingresa un correo electrónico válido.",
       send: "Enviar mensaje",
       sending: "Enviando…",
       success: "¡Gracias! Tu mensaje fue enviado. {professional} se comunicará contigo pronto.",

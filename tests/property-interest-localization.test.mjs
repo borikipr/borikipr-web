@@ -12,7 +12,7 @@ const [spanish, english, form, page] = await Promise.all([
 test("property interest form copy is provided by both locale dictionaries", () => {
   const requiredKeys = [
     "title", "introduction", "websiteLabel", "fullName", "email", "phone", "message",
-    "optional", "send", "sending", "success", "invalidFields", "propertyNotFound",
+    "optional", "requiredField", "invalidEmail", "send", "sending", "success", "invalidFields", "propertyNotFound",
     "rateLimited", "sendError",
   ];
   for (const key of requiredKeys) {

@@ -65,6 +65,14 @@ export default function PropertyInterestForm({
   }
 
   const inputClass = "mt-1.5 block min-h-11 w-full rounded-xl border border-[#d8dee7] bg-white px-3.5 py-2.5 text-base text-[#172b42] shadow-sm outline-none transition placeholder:text-[#8995a3] focus:border-[#11518b] focus:ring-2 focus:ring-[#11518b]/15";
+  const setFieldValidity = (event: React.InvalidEvent<HTMLInputElement>) => {
+    event.currentTarget.setCustomValidity(
+      event.currentTarget.validity.typeMismatch ? copy.invalidEmail : copy.requiredField
+    );
+  };
+  const clearFieldValidity = (event: React.FormEvent<HTMLInputElement>) => {
+    event.currentTarget.setCustomValidity("");
+  };
   return (
     <section aria-labelledby="property-interest-title" className="mt-5">
       <h2 id="property-interest-title" className="text-xl font-bold text-[#11518b]">{copy.title}</h2>
@@ -81,15 +89,15 @@ export default function PropertyInterestForm({
         </div>
         <div>
           <label htmlFor="property-interest-name" className="text-sm font-semibold text-[#172b42]">{copy.fullName} <span aria-hidden="true" className="text-red-600">*</span></label>
-          <input className={inputClass} id="property-interest-name" name="name" autoComplete="name" maxLength={120} required />
+          <input className={inputClass} id="property-interest-name" name="name" autoComplete="name" maxLength={120} required onInvalid={setFieldValidity} onInput={clearFieldValidity} />
         </div>
         <div>
           <label htmlFor="property-interest-email" className="text-sm font-semibold text-[#172b42]">{copy.email} <span aria-hidden="true" className="text-red-600">*</span></label>
-          <input className={inputClass} id="property-interest-email" name="email" type="email" autoComplete="email" maxLength={254} required />
+          <input className={inputClass} id="property-interest-email" name="email" type="email" autoComplete="email" maxLength={254} required onInvalid={setFieldValidity} onInput={clearFieldValidity} />
         </div>
         <div>
           <label htmlFor="property-interest-phone" className="text-sm font-semibold text-[#172b42]">{copy.phone} <span aria-hidden="true" className="text-red-600">*</span></label>
-          <input className={inputClass} id="property-interest-phone" name="phone" type="tel" autoComplete="tel" maxLength={40} required />
+          <input className={inputClass} id="property-interest-phone" name="phone" type="tel" autoComplete="tel" maxLength={40} required onInvalid={setFieldValidity} onInput={clearFieldValidity} />
         </div>
         <div>
           <label htmlFor="property-interest-message" className="text-sm font-semibold text-[#172b42]">{copy.message} <span className="font-normal text-[#687789]">{copy.optional}</span></label>

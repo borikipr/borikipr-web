@@ -417,6 +417,8 @@ const enUS = {
       phone: "Phone number",
       message: "Message",
       optional: "(optional)",
+      requiredField: "Complete this field.",
+      invalidEmail: "Enter a valid email address.",
       send: "Send message",
       sending: "Sending…",
       success: "Thank you! Your message was sent. {professional} will contact you soon.",
