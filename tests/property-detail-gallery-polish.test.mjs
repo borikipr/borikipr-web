@@ -52,20 +52,20 @@ test("gallery keeps responsive image loading and original ordering", () => {
   assert.match(gallery, /className="object-contain"/);
 });
 
-test("property identity and actions precede the description in reading order", () => {
+test("property details precede the intact contact card in reading order", () => {
   const main = detail.slice(detail.indexOf("<main"));
   const sections = [
     "<h1",
     "<GaleriaPropiedad",
+    "{copy.facts.type}",
+    "<PropertyShareKit",
+    'data-property-section="description"',
     "priority_registration_cta_click",
     "showing_profile_cta_click",
     "<ListingProfessionalCard",
     "<PropertyInterestForm",
     "<WhatsAppTrackerButton",
     "{copy.buyerProfile}",
-    "{copy.facts.type}",
-    "<PropertyShareKit",
-    "{copy.descriptionTitle}",
   ];
   let previousPosition = -1;
   for (const section of sections) {
@@ -75,4 +75,5 @@ test("property identity and actions precede the description in reading order", (
   }
   assert.doesNotMatch(main, /\border-(?:\d+|none)\b/);
   assert.equal(detail.match(/\{copy\.descriptionTitle\}/g)?.length, 1);
+  assert.equal(detail.match(/<PropertyInterestForm\b/g)?.length, 1);
 });

@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 const multilingualEnabled =
   process.env.MULTILINGUAL_ENABLED?.trim().toLowerCase() === "true";
 const fixtureSlug = process.env.E2E_PHASE4_PROPERTY_SLUG;
+const propertyOrderBaseUrl = process.env.E2E_PROPERTY_ORDER_BASE_URL;
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -13,6 +14,77 @@ test("dynamic English property details are inaccessible while multilingual is di
   const response = await page.goto("/en/listings/phase4-fixture");
   expect(response?.status()).toBe(404);
 });
+
+for (const [slug, title, hasBuyerProfile] of [
+  ["hacienda-monte-carmelo-cascadas-cafe-guayanilla", /Monte Carmelo/i, true],
+  ["casa-cotolaurel-ponce", /Coto\s*Laurel/i, false],
+] as const) {
+  for (const locale of ["es", "en"] as const) {
+    test(`property card order for ${slug} in ${locale}`, async ({ page }, testInfo) => {
+      test.skip(!propertyOrderBaseUrl, "Requires a deployment containing both public listings (E2E_PROPERTY_ORDER_BASE_URL).");
+
+      const english = locale === "en";
+      const listings = english ? "/en/listings" : "/listados";
+      const response = await page.goto(new URL(`${listings}/${slug}`, propertyOrderBaseUrl).href);
+      expect(response?.status()).toBe(200);
+      await expect(page.locator("html")).toHaveAttribute("lang", english ? "en-US" : "es-PR");
+
+      const main = page.locator("main");
+      const heading = main.getByRole("heading", { level: 1 });
+      const back = main.getByRole("link", { name: /Volver a listados|Back to listings/i });
+      await expect(heading).toHaveText(title);
+      await expect(back).toHaveAttribute("href", listings);
+      const gallery = main.locator('[data-property-section="gallery"]');
+      const facts = main.locator('[data-property-section="facts"]');
+      const share = main.locator('[aria-label="Compartir propiedad"], [aria-label="Share property"]');
+      const description = main.locator('[data-property-section="description"]:visible');
+      const contact = main.locator('[data-property-section="contact"]');
+      const footer = page.locator("footer");
+      await expect(gallery.getByRole("button", { name: /^Abrir galería:|^Open gallery:/i })).toBeVisible();
+      await expect(main.locator('[data-property-section="description"]:visible')).toHaveCount(1);
+      await expect(description.locator("p.whitespace-pre-line")).toHaveText(/\S/);
+      await expect(contact.locator('section[aria-labelledby="property-interest-title"]')).toHaveCount(1);
+      await expect(main.locator("#property-interest-title")).toHaveCount(1);
+      await expect(contact.locator('a[href$="/perfil-comprador"], a[href$="/buyer-profile"]')).toHaveCount(Number(hasBuyerProfile));
+
+      const sections = [gallery, facts, share, description, contact, footer];
+      for (const section of sections) await expect(section).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+
+      const boxes = await Promise.all(sections.map(async (section) => (await section.boundingBox())!));
+      if (testInfo.project.name === "mobile-chromium") {
+        const mobileOrder = [
+          back,
+          heading.locator("xpath=preceding-sibling::p"),
+          heading,
+          heading.locator("xpath=following-sibling::p[1]"),
+          heading.locator("xpath=following-sibling::p[2]"),
+          ...sections,
+        ];
+        for (let i = 1; i < mobileOrder.length; i += 1) {
+          const next = await mobileOrder[i].elementHandle();
+          expect(await mobileOrder[i - 1].evaluate((first, second) =>
+            Boolean(first.compareDocumentPosition(second!) & Node.DOCUMENT_POSITION_FOLLOWING), next)).toBe(true);
+          const previousBox = (await mobileOrder[i - 1].boundingBox())!;
+          const nextBox = (await mobileOrder[i].boundingBox())!;
+          expect(nextBox.y).toBeGreaterThanOrEqual(previousBox.y + previousBox.height - 1);
+        }
+        await page.screenshot({ path: testInfo.outputPath(`${slug}-${locale}.png`), fullPage: true });
+      } else {
+        const [galleryBox, factsBox, shareBox, descriptionBox, contactBox] = boxes;
+        expect(descriptionBox.x).toBe(galleryBox.x);
+        expect(descriptionBox.y).toBeGreaterThan(galleryBox.y + galleryBox.height);
+        expect(contactBox.x).toBeGreaterThan(galleryBox.x + galleryBox.width);
+        expect(Math.abs(contactBox.y - galleryBox.y)).toBeLessThanOrEqual(1);
+        expect(factsBox.x).toBe(contactBox.x);
+        expect(shareBox.x).toBe(contactBox.x);
+        expect(factsBox.y).toBeGreaterThanOrEqual(contactBox.y + contactBox.height);
+        expect(shareBox.y).toBeGreaterThanOrEqual(factsBox.y + factsBox.height);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+    });
+  }
+}
 
 test("isolated bilingual property detail renders responsively and switches to the same Spanish slug", async ({
   page,
