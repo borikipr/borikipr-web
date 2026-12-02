@@ -2601,3 +2601,5 @@ try {
   );
   console.log("Validated unused 0053 rollback restores the exact Google-only provider allowlist.");
 } finally { await unusedAzureTranslationProviderDb.close(); }
+
+await import("../../tests/commercial-property-migration.test.mjs");
