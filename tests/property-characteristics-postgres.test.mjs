@@ -104,7 +104,7 @@ test("PostgreSQL serializes property updates and rejects stale revisions", {
     }), /estacionamientos/i);
     assert.deepEqual(await snapshot(adminA), current);
 
-    await t.test("cutover fences owner credentials and preserves operations with the new role", async () => {
+    await t.test("cutover fences owner credentials and preserves operations with the new role", async (cutover) => {
       // These names and credentials are used only inside the disposable container.
       await adminA.unsafe(`
         CREATE ROLE legacy_owner LOGIN PASSWORD 'legacy_fixture';
@@ -159,7 +159,7 @@ test("PostgreSQL serializes property updates and rejects stale revisions", {
         }
         await assert.rejects(runtime`DELETE FROM propiedades WHERE id=${id}`, { code: "42501" });
         await assert.rejects(runtime`DELETE FROM propiedad_imagenes WHERE propiedad_id=${id}`, { code: "42501" });
-        await exerciseSharedRuntimeWorkflows(t, adminA, sessionUrl("property_runtime", "runtime_fixture"), id);
+        await exerciseSharedRuntimeWorkflows(cutover, adminA, sessionUrl("property_runtime", "runtime_fixture"), id);
 
         const [{ pid }] = await legacy`SELECT pg_backend_pid() AS pid`;
         const [{ pid: operatorPid }] = await operator`SELECT pg_backend_pid() AS pid`;
@@ -190,8 +190,8 @@ test("PostgreSQL serializes property updates and rejects stale revisions", {
         `);
         await runtime.begin(async (tx) => {
           for (const type of propertyTypes) {
-            await tx`INSERT INTO propiedades (id,tipo_propiedad,caracteristicas_revisadas)
-                      VALUES (gen_random_uuid(),${type},true)`;
+            await tx`INSERT INTO propiedades (id,tipo_propiedad,caracteristicas_revisadas,private_showing_token)
+                      VALUES (gen_random_uuid(),${type},true,replace(gen_random_uuid()::text || gen_random_uuid()::text,'-',''))`;
           }
           const version = (await snapshot(tx)).version;
           const locked = await lockPropertyForEdit(tx, id, editForm(version));

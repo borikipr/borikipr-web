@@ -13,7 +13,11 @@ export async function exerciseSharedRuntimeWorkflows(t, owner, runtimeUrl, prope
   await owner.unsafe(`
     ALTER TABLE public.propiedades ADD COLUMN slug text NOT NULL DEFAULT 'property-runtime-fixture',
       ADD COLUMN municipio text NOT NULL DEFAULT 'Ponce', ADD COLUMN tipo_negocio text NOT NULL DEFAULT 'venta',
-      ADD COLUMN destacado boolean NOT NULL DEFAULT false;
+      ADD COLUMN destacado boolean NOT NULL DEFAULT false, ADD COLUMN permiso_publicar_web boolean DEFAULT false,
+      ADD COLUMN permiso_usar_fotos boolean DEFAULT false, ADD COLUMN placas_en_lease boolean DEFAULT false,
+      ADD COLUMN open_house_solar_question_enabled boolean DEFAULT false, ADD COLUMN requiere_precalificacion boolean DEFAULT false,
+      ADD COLUMN formulario_showing_activo boolean DEFAULT true, ADD COLUMN fecha_showing timestamp,
+      ADD COLUMN pregunta_personalizada text, ADD COLUMN configuracion_formulario jsonb DEFAULT '{}';
     ALTER TABLE public.propiedad_imagenes ADD COLUMN orden integer NOT NULL DEFAULT 0;
     CREATE TABLE public.admin_users (
       id uuid PRIMARY KEY, username text NOT NULL, password_hash text NOT NULL, display_name text,
@@ -29,6 +33,14 @@ export async function exerciseSharedRuntimeWorkflows(t, owner, runtimeUrl, prope
     CREATE TABLE public.public_rate_limit_buckets (expires_at timestamptz);
     CREATE TABLE public.testimonios (id uuid PRIMARY KEY);
     CREATE TABLE public.lead_groups (id uuid PRIMARY KEY);
+    CREATE TABLE public.consultas_propiedad (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      propiedad_id uuid REFERENCES public.propiedades(id) ON DELETE CASCADE,
+      nombre text NOT NULL, telefono text NOT NULL, email text, metodo_compra text,
+      carta_precalificacion_url text, evidencia_fondos text, fondos_gastos_cierre text, trabajando_con_corredor text,
+      nombre_corredor text, telefono_corredor text, disponibilidad_visita text, respuestas_personalizadas jsonb,
+      created_at timestamp DEFAULT CURRENT_TIMESTAMP, carta_precalificacion_key text
+    );
     CREATE TABLE public.property_priority_registrations (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), property_id uuid REFERENCES public.propiedades(id),
       property_slug text, property_title text, name text, phone text, email text, purchase_type text,
@@ -46,7 +58,9 @@ export async function exerciseSharedRuntimeWorkflows(t, owner, runtimeUrl, prope
   `);
   for (const migration of [
     "0001_create_leads", "0002_create_typed_lead_tables", "0003_extend_email_queue_for_canonical_leads",
-    "0006_link_priority_registrations_to_leads", "0019_create_translation_persistence",
+    "0004_extend_consultas_propiedad_for_open_house_v2", "0005_harden_consultas_propiedad",
+    "0006_link_priority_registrations_to_leads", "0014_link_open_house_reused_financial_documents",
+    "0016_add_private_showing_registration", "0019_create_translation_persistence",
     "0020_add_translation_regeneration_authorization", "0022_create_signature_foundation",
   ]) {
     await owner.unsafe(await readFile(new URL(`../../db/migrations/${migration}.sql`, import.meta.url), "utf8"));
@@ -77,6 +91,7 @@ export async function exerciseSharedRuntimeWorkflows(t, owner, runtimeUrl, prope
   try {
     const [identity] = await sql`SELECT current_user AS name, current_database() AS db`;
     assert.deepEqual(identity, { name: "property_runtime", db: "property_concurrency_test" });
+    assert.equal((await sql`SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()`)[0].ssl, true);
     const adminId = randomUUID();
     const password = "synthetic-only-test-password";
     await owner`INSERT INTO admin_users (id,username,password_hash) VALUES (${adminId},'runtime-admin',${await hash(password, 4)})`;
@@ -137,6 +152,34 @@ export async function exerciseSharedRuntimeWorkflows(t, owner, runtimeUrl, prope
       const brochure = await getPropertyBrochureData(propertyId);
       assert.equal(brochure?.characteristics.parking, 0);
       assert.equal(brochure?.characteristics.land.unit, "cuerda");
+    });
+
+    await t.test("actual buyer profile, Open House and private visit writes under the barrier", async () => {
+      const propertySlug = "property-runtime-fixture";
+      const { persistPropertyBuyerProfile } = await import("../../lib/leads/postgres-property-buyer-profile.ts");
+      const shared = { ...contact, propertyId, propertySlug, purchaseMethod: "Otro",
+        purchaseMethodOther: "Synthetic", solarContractAcceptance: null };
+      const profile = await persistPropertyBuyerProfile({ ...shared, idempotencyKey: randomUUID(),
+        submittedPropertyTitle: "Fixture", financialInstitution: null, closingFunds: "Sí",
+        comments: null, file: null, documentType: null, documentExtension: null });
+      assert.ok(profile.created);
+      await owner`UPDATE propiedades SET fecha_showing=(now() AT TIME ZONE 'America/Puerto_Rico') + interval '7 days' WHERE id=${propertyId}`;
+      const { getCanonicalOpenHouseShowingAt, persistOpenHouseRegistration, persistPrivateShowingRegistration } =
+        await import("../../lib/leads/postgres-open-house-registration.ts");
+      const { getAdminPrivateShowingLink, validatePrivateShowingRoute } =
+        await import("../../lib/leads/private-showing-access.ts");
+      const token = (await getAdminPrivateShowingLink(propertyId)).split("/").pop();
+      assert.equal(await validatePrivateShowingRoute(propertySlug, token), true);
+      const registration = { ...shared, workingWithBroker: "No", closingFunds: "Sí", brokerName: null, brokerPhone: null,
+        prequalificationFile: null, proofOfFundsFile: null, documentFile: null, documentKind: null, documentExtension: null };
+      const openHouse = await persistOpenHouseRegistration({ ...registration, workflow: "open_house", privateToken: null,
+        idempotencyKey: randomUUID(), submittedShowingAt: new Date(await getCanonicalOpenHouseShowingAt(propertyId)),
+        attendanceAvailability: "Sí" });
+      const privateVisit = await persistPrivateShowingRegistration({ ...registration, workflow: "private_showing", privateToken: token,
+        idempotencyKey: randomUUID(), submittedShowingAt: null, attendanceAvailability: null });
+      assert.ok(openHouse.created && privateVisit.created);
+      assert.equal(openHouse.leadId, profile.leadId);
+      assert.equal(privateVisit.leadId, profile.leadId);
     });
 
     await t.test("actual queued email worker uses mocked delivery under the barrier", async () => {
