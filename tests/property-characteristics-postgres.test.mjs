@@ -4,7 +4,7 @@ import { setTimeout as pause } from "node:timers/promises";
 import test from "node:test";
 import postgres from "postgres";
 import { lockPropertyForEdit, writePropertyCharacteristics } from "../lib/admin/property-characteristics-write.ts";
-import { validatePropertyCharacteristics } from "../lib/property-characteristics.ts";
+import { propertyTypes, validatePropertyCharacteristics } from "../lib/property-characteristics.ts";
 
 const connection = process.env.PROPERTY_CONCURRENCY_TEST_URL;
 const id = "20000000-0000-4000-8000-000000000001";
@@ -19,7 +19,7 @@ function editForm(version, fields = {}) {
 test("PostgreSQL serializes property updates and rejects stale revisions", {
   skip: connection ? false : "Requires a dedicated disposable PostgreSQL instance.",
   timeout: 30_000,
-}, async () => {
+}, async (t) => {
   const url = new URL(connection);
   assert.equal(url.hostname, "127.0.0.1");
   assert.equal(url.pathname, "/property_concurrency_test");
@@ -102,6 +102,114 @@ test("PostgreSQL serializes property updates and rejects stale revisions", {
       validatePropertyCharacteristics(form, "Terreno", locked);
     }), /estacionamientos/i);
     assert.deepEqual(await snapshot(adminA), current);
+
+    await t.test("cutover fences owner credentials and preserves operations with the new role", async () => {
+      // These names and credentials are used only inside the disposable container.
+      await adminA.unsafe(`
+        CREATE ROLE legacy_owner LOGIN PASSWORD 'legacy_fixture';
+        CREATE ROLE property_runtime LOGIN PASSWORD 'runtime_fixture' NOINHERIT;
+        ALTER TABLE public.propiedades OWNER TO legacy_owner;
+        CREATE TABLE public.propiedad_imagenes (
+          id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+          propiedad_id uuid REFERENCES public.propiedades(id), url text NOT NULL
+        );
+        ALTER TABLE public.propiedad_imagenes OWNER TO legacy_owner;
+        CREATE TABLE public.fixture_operations (
+          id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+          propiedad_id uuid REFERENCES public.propiedades(id), state text NOT NULL
+        );
+        GRANT CONNECT ON DATABASE property_concurrency_test TO property_runtime;
+        GRANT USAGE ON SCHEMA public TO property_runtime;
+        GRANT SELECT ON public.propiedades, public.propiedad_imagenes TO property_runtime;
+        GRANT UPDATE (estado) ON public.propiedades TO property_runtime;
+        GRANT SELECT, INSERT, UPDATE, DELETE ON public.fixture_operations TO property_runtime;
+        GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO property_runtime;
+      `);
+      const sessionUrl = (username, password) => {
+        const target = new URL(connection);
+        target.username = username;
+        target.password = password;
+        return target.href;
+      };
+      const legacyUrl = sessionUrl("legacy_owner", "legacy_fixture");
+      const legacy = postgres(legacyUrl, options);
+      const runtime = postgres(sessionUrl("property_runtime", "runtime_fixture"), options);
+      const rejectedLegacy = postgres(legacyUrl, options);
+      const otherId = "20000000-0000-4000-8000-000000000012";
+      const legacyWrites = [
+        `INSERT INTO public.propiedades (id,tipo_propiedad) VALUES ('${otherId}','Casa')`,
+        `UPDATE public.propiedades SET habitaciones=8 WHERE id='${id}'`,
+        `UPDATE public.propiedades SET tipo_propiedad='Comercial' WHERE id='${id}'`,
+        `UPDATE public.propiedades SET precio=999 WHERE id='${id}'`,
+        `INSERT INTO public.propiedad_imagenes (propiedad_id,url) VALUES ('${id}','fixture')`,
+      ];
+      try {
+        // The replacement deployment can use a row lock for registration and
+        // update operational status while the model-changing writes are fenced.
+        await runtime.begin(async (tx) => {
+          assert.equal((await tx`SELECT id FROM propiedades WHERE id=${id} FOR SHARE`).length, 1);
+          await tx`INSERT INTO fixture_operations (propiedad_id,state) VALUES (${id}, 'queued')`;
+          await tx`UPDATE propiedades SET estado='bajo_contrato' WHERE id=${id}`;
+          await tx`UPDATE fixture_operations SET state='processed' WHERE propiedad_id=${id}`;
+        });
+        for (const statement of legacyWrites) {
+          await assert.rejects(runtime.unsafe(statement), { code: "42501" });
+        }
+
+        const [{ pid }] = await legacy`SELECT pg_backend_pid() AS pid`;
+        await assert.rejects(legacy.begin(async (tx) => {
+          for (const statement of legacyWrites) await tx.unsafe(statement);
+          throw new Error("rollback legacy rehearsal");
+        }), /rollback legacy rehearsal/);
+        // Changing the password blocks new logins, while an already-authenticated
+        // session can still execute until the server connection is terminated.
+        await adminA`ALTER ROLE legacy_owner PASSWORD 'retired_fixture'`;
+        await assert.rejects(rejectedLegacy`SELECT 1`, { code: "28P01" });
+        await legacy`SELECT id FROM propiedades WHERE id=${id} FOR UPDATE`;
+        const inFlight = assert.rejects(legacy.begin(async (tx) => {
+          await tx`UPDATE propiedades SET precio=321 WHERE id=${id}`;
+          const [{ stopped }] = await adminA`SELECT pg_terminate_backend(${pid}::int, 5000) AS stopped`;
+          assert.equal(stopped, true);
+          await tx`SELECT 1`;
+        }), (error) => ["57P01", "CONNECTION_CLOSED", "28P01"].includes(error.code));
+        await inFlight;
+        assert.equal((await adminA`SELECT count(*)::int AS count FROM pg_stat_activity WHERE pid=${pid}`)[0].count, 0);
+        assert.equal((await snapshot(adminA)).precio, 250);
+        await assert.rejects(legacy`SELECT 1`, { code: "28P01" });
+
+        await adminA.unsafe(`
+          GRANT INSERT, UPDATE, DELETE ON public.propiedades, public.propiedad_imagenes TO property_runtime;
+          REVOKE UPDATE (estado) ON public.propiedades FROM property_runtime;
+        `);
+        await runtime.begin(async (tx) => {
+          for (const type of propertyTypes) {
+            await tx`INSERT INTO propiedades (id,tipo_propiedad,caracteristicas_revisadas)
+                      VALUES (gen_random_uuid(),${type},true)`;
+          }
+          const version = (await snapshot(tx)).version;
+          const locked = await lockPropertyForEdit(tx, id, editForm(version));
+          await tx`UPDATE propiedades SET tipo_propiedad='Casa',precio=300 WHERE id=${id}`;
+          await writePropertyCharacteristics(tx, id, {
+            bedrooms: 0, bathrooms: null, parking: null,
+            construction: { value: "1500", unit: "ft2", approximate: false },
+            land: { value: "21", unit: "cuerda", approximate: true },
+          });
+          assert.equal(locked.metros_cuadrados, 149);
+          await tx`INSERT INTO propiedad_imagenes (propiedad_id,url) VALUES (${id},'fixture')`;
+          await tx`UPDATE propiedad_imagenes SET url='updated-fixture' WHERE propiedad_id=${id}`;
+          await tx`DELETE FROM propiedad_imagenes WHERE propiedad_id=${id}`;
+        });
+        assert.equal((await runtime`SELECT count(DISTINCT tipo_propiedad)::int AS count FROM propiedades WHERE caracteristicas_revisadas`)[0].count, 5);
+        assert.deepEqual(await runtime`SELECT habitaciones_confirmadas, banos_confirmados, metros_cuadrados,
+          area_construccion_valor, area_terreno_unidad FROM propiedades WHERE id=${id}`, [{
+          habitaciones_confirmadas: 0, banos_confirmados: null, metros_cuadrados: 149,
+          area_construccion_valor: "1500.0000", area_terreno_unidad: "cuerda",
+        }]);
+        assert.equal((await runtime`SELECT state FROM fixture_operations`)[0].state, "processed");
+      } finally {
+        await Promise.all([legacy, runtime, rejectedLegacy].map((db) => db.end({ timeout: 1 })));
+      }
+    });
   } finally {
     await Promise.all([adminA.end({ timeout: 1 }), adminB.end({ timeout: 1 })]);
   }
