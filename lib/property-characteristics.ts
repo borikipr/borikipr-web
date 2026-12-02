@@ -1,4 +1,5 @@
 import { propertyCharacteristicsCopy } from "../locales/property-characteristics";
+import type { AppLocale } from "./i18n/locales";
 
 export const propertyTypes = ["Casa", "Apartamento", "Condominio", "Terreno", "Comercial"] as const;
 export type PropertyType = typeof propertyTypes[number];
@@ -28,10 +29,10 @@ export type StoredPropertyCharacteristics = {
   habitaciones_confirmadas: number | null;
   banos_confirmados: number | null;
   estacionamientos_confirmados: number | null;
-  area_construccion_valor: string | null;
+  area_construccion_valor: string | number | null;
   area_construccion_unidad: ConstructionUnit | null;
   area_construccion_aproximada: boolean;
-  area_terreno_valor: string | null;
+  area_terreno_valor: string | number | null;
   area_terreno_unidad: LandUnit | null;
   area_terreno_aproximada: boolean;
   habitaciones: number;
@@ -46,7 +47,9 @@ export function bedroomsApply(type: PropertyType) {
 
 const historicalCount = (value: number) => value > 0 ? value : null;
 
-export function getEditableCharacteristics(row: StoredPropertyCharacteristics): PropertyCharacteristics {
+export type PropertyCharacteristicSource = Omit<StoredPropertyCharacteristics, "metros_cuadrados">;
+
+export function getEditableCharacteristics(row: PropertyCharacteristicSource): PropertyCharacteristics {
   return {
     bedrooms: row.caracteristicas_revisadas ? row.habitaciones_confirmadas : historicalCount(row.habitaciones),
     bathrooms: row.caracteristicas_revisadas ? row.banos_confirmados : historicalCount(row.banos),
@@ -62,6 +65,64 @@ export function getEditableCharacteristics(row: StoredPropertyCharacteristics): 
       approximate: row.area_terreno_aproximada,
     },
   };
+}
+
+export function resolvePublicCharacteristics(type: PropertyType, row: PropertyCharacteristicSource): PropertyCharacteristics {
+  const values = getEditableCharacteristics(row);
+  return {
+    ...values,
+    bedrooms: bedroomsApply(type) ? values.bedrooms : null,
+    construction: row.caracteristicas_revisadas ? values.construction : { value: null, unit: null, approximate: false },
+    land: row.caracteristicas_revisadas ? values.land : { value: null, unit: null, approximate: false },
+  };
+}
+
+export function formatPropertyMeasurement(measurement: Measurement<LandUnit>, locale: AppLocale) {
+  if (measurement.value === null || measurement.unit === null) return null;
+  const value = Number(measurement.value);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  const labels = propertyCharacteristicsCopy[locale];
+  const unit = measurement.unit === "m2" ? "m²" : measurement.unit === "ft2" ? "ft²" :
+    value === 1 ? labels.landUnitSingular : labels.landUnitPlural;
+  const quantity = `${new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }).format(value)} ${unit}`;
+  return measurement.approximate ? labels.approximateValue.replace("{value}", quantity) : quantity;
+}
+
+export function getPublicCharacteristicFacts(values: PropertyCharacteristics, locale: AppLocale) {
+  const labels = propertyCharacteristicsCopy[locale];
+  return (["bedrooms", "bathrooms", "parking", "construction", "land"] as const).flatMap((key) => {
+    const value = key === "construction" || key === "land" ? formatPropertyMeasurement(values[key], locale) : values[key];
+    return value !== null ? [{ key, label: labels[key], value }] : [];
+  });
+}
+
+export function getCompactPropertyArea(type: PropertyType, values: PropertyCharacteristics, locale: AppLocale) {
+  const order = type === "Terreno" ? (["land", "construction"] as const) : (["construction", "land"] as const);
+  for (const key of order) {
+    const value = formatPropertyMeasurement(values[key], locale);
+    if (value !== null) return { label: propertyCharacteristicsCopy[locale][key], value };
+  }
+  return null;
+}
+
+export function getPropertyCharacteristicMetadata(values: PropertyCharacteristics) {
+  const { construction } = values;
+  return {
+    numberOfBedrooms: values.bedrooms ?? undefined,
+    numberOfBathroomsTotal: values.bathrooms ?? undefined,
+    floorSize: construction.value !== null && construction.unit !== null ? {
+      "@type": "QuantitativeValue",
+      value: Number(construction.value),
+      unitCode: construction.unit === "m2" ? "MTK" : "FTK",
+    } : undefined,
+  };
+}
+
+export function parsePropertyCountFilter(value?: string) {
+  const input = value?.trim();
+  if (!input || !/^\d+\+?$/.test(input)) return null;
+  const count = Number.parseInt(input, 10);
+  return count <= 2147483647 ? count : null;
 }
 
 export function bedroomTransition(previous: PropertyType, next: PropertyType, stored: number | null) {

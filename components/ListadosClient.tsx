@@ -20,14 +20,9 @@ import { trackAnalyticsEvent } from "@/lib/analytics";
 import { usePublicLocale } from "@/components/PublicLocaleProvider";
 import type { DictionaryShape } from "@/lib/i18n/get-dictionary";
 import { getEquivalentRoute } from "@/lib/i18n/routing";
+import { getCompactPropertyArea, type PropertyCharacteristics, type PropertyType as TipoPropiedad } from "@/lib/property-characteristics";
 
 type TipoNegocio = "venta" | "renta";
-type TipoPropiedad =
-  | "Casa"
-  | "Apartamento"
-  | "Condominio"
-  | "Terreno"
-  | "Comercial";
 type EstadoPropiedad =
   | "disponible"
   | "coming_soon"
@@ -47,10 +42,7 @@ type PropiedadDB = {
   precio: number;
   tipo_negocio: TipoNegocio;
   tipo_propiedad: TipoPropiedad;
-  habitaciones: number;
-  banos: number;
-  estacionamientos: number;
-  metros_cuadrados: number;
+  characteristics: PropertyCharacteristics;
   estado: EstadoPropiedad;
   destacado: boolean;
   imagenes: string[];
@@ -59,6 +51,33 @@ type PropiedadDB = {
   permiso_usar_fotos?: boolean;
 };
 
+
+function ListingCharacteristics({ type, values, locale, bedroomsLabel, bathroomsLabel }: {
+  type: TipoPropiedad;
+  values: PropertyCharacteristics;
+  locale: Parameters<typeof getCompactPropertyArea>[2];
+  bedroomsLabel: string;
+  bathroomsLabel: string;
+}) {
+  const area = getCompactPropertyArea(type, values, locale);
+  const facts = [
+    { label: bedroomsLabel, value: values.bedrooms },
+    { label: bathroomsLabel, value: values.bathrooms },
+    ...(area ? [area] : []),
+  ].filter(({ value }) => value !== null);
+  if (!facts.length) return null;
+  const columns = facts.length === 1 ? "grid-cols-1" : facts.length === 2 ? "grid-cols-2" : "grid-cols-3";
+  return (
+    <div className={`grid ${columns} gap-2 border-t border-[#e8e8e8] pt-2.5`}>
+      {facts.map(({ label, value }) => (
+        <div key={label} className="min-w-0 text-center">
+          <p className="text-xs text-[#4d4d4d]">{label}</p>
+          <p className="break-words text-base font-bold leading-6 text-[#000000]">{value}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 type InitialFilters = {
   q: string;
@@ -442,10 +461,7 @@ export default function ListadosClient({
         precio: Number(p.precio),
         tipoNegocio: p.tipo_negocio,
         tipoPropiedad: p.tipo_propiedad,
-        habitaciones: p.habitaciones,
-        banos: p.banos,
-        estacionamientos: p.estacionamientos,
-        metrosCuadrados: p.metros_cuadrados,
+        characteristics: p.characteristics,
         estado: p.estado,
         destacado: p.destacado,
         imagenes:
@@ -1091,26 +1107,8 @@ export default function ListadosClient({
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-2 border-t border-[#e8e8e8] pt-2.5">
-                        <div className="text-center">
-                          <p className="text-xs text-[#4d4d4d]">{copy.bedroomsCard}</p>
-                          <p className="text-base font-bold leading-6 text-[#000000]">
-                            {propiedad.habitaciones}
-                          </p>
-                        </div>
-                        <div className="text-center">
-                          <p className="text-xs text-[#4d4d4d]">{copy.bathroomsCard}</p>
-                          <p className="text-base font-bold leading-6 text-[#000000]">
-                            {propiedad.banos}
-                          </p>
-                        </div>
-                        <div className="text-center">
-                          <p className="text-xs text-[#4d4d4d]">m²</p>
-                          <p className="text-base font-bold leading-6 text-[#000000]">
-                            {propiedad.metrosCuadrados}
-                          </p>
-                        </div>
-                      </div>
+                      <ListingCharacteristics type={propiedad.tipoPropiedad} values={propiedad.characteristics}
+                        locale={locale} bedroomsLabel={copy.bedroomsCard} bathroomsLabel={copy.bathroomsCard} />
 
                     </div>
                   </div>

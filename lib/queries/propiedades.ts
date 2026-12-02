@@ -1,6 +1,10 @@
 import { sql } from "@/lib/db";
 import { unstable_cache } from "next/cache";
 import {
+  bedroomsApply, parsePropertyCountFilter, propertyTypes, resolvePublicCharacteristics,
+  type PropertyCharacteristics, type PropertyCharacteristicSource, type PropertyType,
+} from "@/lib/property-characteristics";
+import {
   getMunicipiosForRegion,
   type RegionSlug,
 } from "@/data/zonas";
@@ -44,6 +48,36 @@ function publicVisibilityCondition() {
   )`;
 }
 
+function publicCharacteristicsProjection() {
+  return sql`
+    jsonb_build_object(
+      'habitaciones', p.habitaciones,
+      'banos', p.banos,
+      'estacionamientos', p.estacionamientos,
+      'caracteristicas_revisadas', p.caracteristicas_revisadas,
+      'habitaciones_confirmadas', p.habitaciones_confirmadas,
+      'banos_confirmados', p.banos_confirmados,
+      'estacionamientos_confirmados', p.estacionamientos_confirmados,
+      'area_construccion_valor', p.area_construccion_valor::text,
+      'area_construccion_unidad', p.area_construccion_unidad,
+      'area_construccion_aproximada', p.area_construccion_aproximada,
+      'area_terreno_valor', p.area_terreno_valor::text,
+      'area_terreno_unidad', p.area_terreno_unidad,
+      'area_terreno_aproximada', p.area_terreno_aproximada
+    ) AS characteristic_source
+  `;
+}
+
+const typesWithBedrooms = propertyTypes.filter(bedroomsApply);
+
+type CharacteristicProjection = { characteristic_source: PropertyCharacteristicSource };
+
+function withPublicCharacteristics<T extends { tipo_propiedad: PropertyType }>(
+  { characteristic_source, ...row }: T & CharacteristicProjection,
+) {
+  return { ...row, characteristics: resolvePublicCharacteristics(row.tipo_propiedad, characteristic_source) };
+}
+
 export type PropiedadQueryRow = {
   id: string;
   slug: string;
@@ -53,11 +87,8 @@ export type PropiedadQueryRow = {
   sector_comunidad?: string | null;
   precio: string | number;
   tipo_negocio: TipoNegocio;
-  tipo_propiedad: string;
-  habitaciones: number;
-  banos: number;
-  estacionamientos: number;
-  metros_cuadrados: number;
+  tipo_propiedad: PropertyType;
+  characteristics: PropertyCharacteristics;
   estado: EstadoPropiedad;
   destacado: boolean;
   imagenes: string[];
@@ -85,9 +116,8 @@ export type PropiedadHomeDestacada = {
   sector_comunidad?: string | null;
   precio: string | number;
   tipo_negocio: TipoNegocio;
-  tipo_propiedad: string;
-  habitaciones: number;
-  banos: number;
+  tipo_propiedad: PropertyType;
+  characteristics: PropertyCharacteristics;
   estado: EstadoPropiedad;
   destacado: boolean;
   imagenes: string[];
@@ -95,7 +125,7 @@ export type PropiedadHomeDestacada = {
 };
 
 const getCachedPropiedadesDestacadas = unstable_cache(async (limit: number) => {
-  const rows = await sql<PropiedadHomeDestacada[]>`
+  const rows = await sql<(Omit<PropiedadHomeDestacada, "characteristics"> & CharacteristicProjection)[]>`
     SELECT
       p.id,
       p.slug,
@@ -105,8 +135,7 @@ const getCachedPropiedadesDestacadas = unstable_cache(async (limit: number) => {
       p.precio,
       p.tipo_negocio,
       p.tipo_propiedad,
-      p.habitaciones,
-      p.banos,
+      ${publicCharacteristicsProjection()},
       p.estado,
       p.destacado,
       ${publicOriginExpression()} AS origen_listado,
@@ -129,7 +158,7 @@ const getCachedPropiedadesDestacadas = unstable_cache(async (limit: number) => {
     LIMIT ${limit}
   `;
 
-  return rows;
+  return rows.map(withPublicCharacteristics);
 }, ["public-properties-featured"], { tags: [PUBLIC_PROPERTIES_CACHE_TAG], revalidate: PUBLIC_CONTENT_REVALIDATE_SECONDS });
 
 export async function getPropiedadesDestacadas(limit = 3) {
@@ -160,7 +189,7 @@ export async function getPropiedades(): Promise<PublicPropertyIndexRow[]> {
 }
 
 const getCachedPropiedadBySlug = unstable_cache(async (slug: string) => {
-  const rows = await sql<PropiedadQueryRow[]>`
+  const rows = await sql<(Omit<PropiedadQueryRow, "characteristics"> & CharacteristicProjection)[]>`
     SELECT
       p.id,
       p.slug,
@@ -171,10 +200,7 @@ const getCachedPropiedadBySlug = unstable_cache(async (slug: string) => {
       p.precio,
       p.tipo_negocio,
       p.tipo_propiedad,
-      p.habitaciones,
-      p.banos,
-      p.estacionamientos,
-      p.metros_cuadrados,
+      ${publicCharacteristicsProjection()},
       p.estado,
       p.destacado,
       ${publicOriginExpression()} AS origen_listado,
@@ -226,7 +252,7 @@ const getCachedPropiedadBySlug = unstable_cache(async (slug: string) => {
     LIMIT 1
   `;
 
-  return rows[0] ?? null;
+  return rows[0] ? withPublicCharacteristics(rows[0]) : null;
 }, ["public-property-by-slug"], { tags: [PUBLIC_PROPERTIES_CACHE_TAG], revalidate: PUBLIC_CONTENT_REVALIDATE_SECONDS });
 
 export async function getPropiedadBySlug(slug: string) {
@@ -240,7 +266,7 @@ const getCachedPropiedadesSimilares = unstable_cache(async (
   tipoPropiedad: string,
   limit = 3
 ) => {
-  const rows = await sql<PropiedadHomeDestacada[]>`
+  const rows = await sql<(Omit<PropiedadHomeDestacada, "characteristics"> & CharacteristicProjection)[]>`
     SELECT
       p.id,
       p.slug,
@@ -250,10 +276,7 @@ const getCachedPropiedadesSimilares = unstable_cache(async (
       p.precio,
       p.tipo_negocio,
       p.tipo_propiedad,
-      p.habitaciones,
-      p.banos,
-      p.estacionamientos,
-      p.metros_cuadrados,
+      ${publicCharacteristicsProjection()},
       p.estado,
       p.destacado,
       ${publicOriginExpression()} AS origen_listado,
@@ -287,7 +310,7 @@ const getCachedPropiedadesSimilares = unstable_cache(async (
     LIMIT ${limit}
   `;
 
-  return rows;
+  return rows.map(withPublicCharacteristics);
 }, ["public-properties-similar"], { tags: [PUBLIC_PROPERTIES_CACHE_TAG], revalidate: PUBLIC_CONTENT_REVALIDATE_SECONDS });
 
 export async function getPropiedadesSimilares(
@@ -337,8 +360,8 @@ const getCachedPropiedadesPaginadas = unstable_cache(async (
   const qLike = q ? `%${q}%` : null;
   const precioMin = parseNumericFilter(filtros.precioMin);
   const precioMax = parseNumericFilter(filtros.precioMax);
-  const habitaciones = parseNumericFilter(filtros.habitaciones);
-  const banos = parseNumericFilter(filtros.banos);
+  const habitaciones = parsePropertyCountFilter(filtros.habitaciones);
+  const banos = parsePropertyCountFilter(filtros.banos);
   const tipoPropiedad = filtros.tipoPropiedad?.filter(Boolean) ?? [];
   const regionMunicipios = filtros.region
     ? [...getMunicipiosForRegion(filtros.region)]
@@ -386,11 +409,14 @@ const getCachedPropiedadesPaginadas = unstable_cache(async (
   }
 
   if (habitaciones !== null) {
-    conditions.push(sql`p.habitaciones >= ${habitaciones}`);
+    conditions.push(sql`p.tipo_propiedad IN ${sql(typesWithBedrooms)}
+      AND CASE WHEN p.caracteristicas_revisadas THEN p.habitaciones_confirmadas
+               WHEN p.habitaciones > 0 THEN p.habitaciones END >= ${habitaciones}`);
   }
 
   if (banos !== null) {
-    conditions.push(sql`p.banos >= ${banos}`);
+    conditions.push(sql`CASE WHEN p.caracteristicas_revisadas THEN p.banos_confirmados
+                             WHEN p.banos > 0 THEN p.banos END >= ${banos}`);
   }
 
   const whereClause = conditions.reduce((acc, condition) => sql`${acc} AND ${condition}`);
@@ -405,7 +431,7 @@ const getCachedPropiedadesPaginadas = unstable_cache(async (
             ? sql`p.municipio DESC, p.created_at DESC`
             : sql`p.created_at DESC`;
 
-  const rows = await sql<PropiedadQueryRow[]>`
+  const rows = await sql<(Omit<PropiedadQueryRow, "characteristics"> & CharacteristicProjection)[]>`
     SELECT
       p.id,
       p.slug,
@@ -416,10 +442,7 @@ const getCachedPropiedadesPaginadas = unstable_cache(async (
       p.precio,
       p.tipo_negocio,
       p.tipo_propiedad,
-      p.habitaciones,
-      p.banos,
-      p.estacionamientos,
-      p.metros_cuadrados,
+      ${publicCharacteristicsProjection()},
       p.estado,
       p.destacado,
       ${publicOriginExpression()} AS origen_listado,
@@ -450,7 +473,7 @@ const getCachedPropiedadesPaginadas = unstable_cache(async (
   const totalPages = Math.ceil(totalItems / itemsPerPage);
 
   return {
-    propiedades: rows,
+    propiedades: rows.map(withPublicCharacteristics),
     totalPages,
     currentPage: page,
     totalItems,

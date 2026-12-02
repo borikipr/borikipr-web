@@ -37,7 +37,10 @@ try {
       CONSTRAINT propiedades_tipo_propiedad_check CHECK (tipo_propiedad IN ('Casa','Apartamento','Condominio','Terreno'))
     );
     CREATE TABLE propiedad_imagenes (propiedad_id uuid REFERENCES propiedades(id), url text, orden int);
-    CREATE TABLE testimonios (id uuid PRIMARY KEY);
+    CREATE TABLE testimonios (
+      id uuid PRIMARY KEY, nombre text, texto text, ubicacion text, foto_url text,
+      activo boolean, destacado boolean, orden integer, tipo text, created_at timestamptz
+    );
     INSERT INTO propiedades (id,slug,titulo,descripcion,municipio,precio,tipo_negocio,tipo_propiedad,
       habitaciones,banos,estacionamientos,metros_cuadrados,estado,origen_listado,corredor_colaborador_nombre)
     VALUES
@@ -53,6 +56,44 @@ try {
     "0050_add_property_listing_responsibility", "0061_allow_commercial_property_type", "0062_add_property_characteristics",
   ]) {
     await db.exec(await readFile(new URL(`../../db/migrations/${file}.sql`, import.meta.url), "utf8"));
+  }
+  if (process.argv.includes("--public")) {
+    // Synthetic records with the relevant historical characteristics, plus reviewed variants.
+    const fixtures = [
+      ["hacienda-monte-carmelo-cascadas-cafe-guayanilla", "Hacienda Monte Carmelo", "Terreno", "disponible", [0, 0, 0, 0], null, null, null],
+      ["casa-cotolaurel-ponce", "Coto Laurel", "Casa", "vendida", [2, 1, 2, 0], null, null, null],
+      ["fase6-casa", "Casa Fase 6", "Casa", "disponible", [0, 0, 0, 0], [3, 2, 2], ["1500", "ft2", false], ["500", "m2", false]],
+      ["fase6-apartamento", "Apartamento Fase 6", "Apartamento", "disponible", [8, 8, 8, 300], [0, 1, null], ["42.5", "m2", false], null],
+      ["fase6-condominio", "Condominio Fase 6", "Condominio", "disponible", [0, 0, 9, 0], [2, 2, 0], ["139.35", "m2", false], null],
+      ["fase6-terreno", "Terreno Fase 6", "Terreno", "disponible", [4, 0, 0, 0], [4, null, null], null, ["2.5", "cuerda", false]],
+      ["fase6-hacienda-revisada", "Hacienda revisada Fase 6", "Terreno", "disponible", [0, 0, 0, 0], [null, null, null], null, ["21", "cuerda", true]],
+      ["fase6-mejoras", "Terreno con mejoras Fase 6", "Terreno", "disponible", [0, 0, 0, 0], [null, 1, null], ["850", "ft2", false], ["21", "cuerda", false]],
+      ["fase6-comercial", "Comercial Fase 6", "Comercial", "disponible", [7, 0, 0, 0], [7, 2, 6], ["2400", "ft2", false], null],
+      ["fase6-omitidas", "Características desconocidas Fase 6", "Casa", "disponible", [6, 5, 4, 1234], [null, null, null], null, null],
+      ["fase6-cero-banos", "Cero baños Fase 6", "Apartamento", "bajo_contrato", [2, 3, 0, 0], [null, 0, null], null, null],
+      ["fase6-historica-positiva", "Histórica positiva Fase 6", "Casa", "disponible", [2, 1, 0, 123], null, null, null],
+      ["fase6-proximamente", "Próximamente Fase 6", "Casa", "coming_soon", [0, 0, 0, 0], null, null, null],
+      ["fase6-larga", "Medición larga Fase 6", "Terreno", "vendida", [0, 0, 0, 0], [null, null, null], null, ["9999999999.9999", "m2", true]],
+    ];
+    await db.exec(`
+      UPDATE admin_users SET public_profile_enabled=true, public_profile_approval_state='approved';
+    `);
+    for (const [slug, title, type, status, legacy, confirmed, construction, land] of fixtures) {
+      await db.query(`
+        INSERT INTO propiedades (
+          slug,titulo,descripcion,municipio,precio,tipo_negocio,tipo_propiedad,estado,destacado,listing_responsible_user_id,
+          habitaciones,banos,estacionamientos,metros_cuadrados,caracteristicas_revisadas,
+          habitaciones_confirmadas,banos_confirmados,estacionamientos_confirmados,
+          area_construccion_valor,area_construccion_unidad,area_construccion_aproximada,
+          area_terreno_valor,area_terreno_unidad,area_terreno_aproximada
+        ) VALUES ($1,$2,'Descripción sintética. Aproximadamente 21 cuerdas.','Ponce',250000,'venta',$3,$4,$5,
+          '10000000-0000-4000-8000-000000000001',$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
+      `, [
+        slug, title, type, status, ["fase6-apartamento", "fase6-casa", "fase6-omitidas"].includes(slug),
+        ...legacy, confirmed !== null,
+        ...(confirmed ?? [null, null, null]), ...(construction ?? [null, null, false]), ...(land ?? [null, null, false]),
+      ]);
+    }
   }
 } finally {
   await db.close();

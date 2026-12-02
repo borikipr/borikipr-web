@@ -4,6 +4,7 @@ import {
   TipoNegocio,
   TipoPropiedad,
 } from "@/data/listados";
+import { bedroomsApply, parsePropertyCountFilter } from "@/lib/property-characteristics";
 
 export type Orden =
   | ""
@@ -101,15 +102,12 @@ export function filtrarPropiedades(
       ? propiedad.precio <= Number(filtros.precioMax)
       : true;
 
-    const minHabitaciones = filtros.habitaciones ? parseInt(filtros.habitaciones.replace('+', '')) : 0;
-    const coincideHabitaciones = minHabitaciones > 0
-      ? propiedad.habitaciones >= minHabitaciones
-      : true;
-
-    const minBanos = filtros.banos ? parseInt(filtros.banos.replace('+', '')) : 0;
-    const coincideBanos = minBanos > 0
-      ? propiedad.banos >= minBanos
-      : true;
+    const minHabitaciones = parsePropertyCountFilter(filtros.habitaciones);
+    const minBanos = parsePropertyCountFilter(filtros.banos);
+    const { bedrooms, bathrooms } = propiedad.characteristics;
+    const coincideHabitaciones = minHabitaciones === null ||
+      (bedroomsApply(propiedad.tipoPropiedad) && bedrooms !== null && bedrooms >= minHabitaciones);
+    const coincideBanos = minBanos === null || (bathrooms !== null && bathrooms >= minBanos);
 
     return (
       coincideTexto &&
