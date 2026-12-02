@@ -1,4 +1,5 @@
 import { sql } from "@/lib/db";
+import type { StoredPropertyCharacteristics } from "@/lib/property-characteristics";
 import { getOperationalPropertyCounts } from "@/lib/admin/queries/unified-lead-directory";
 
 export type AdminPropiedadRow = {
@@ -20,7 +21,8 @@ export type AdminPropiedadRow = {
   cover_image_url: string | null;
 };
 
-export type AdminPropiedadDetalle = {
+export type AdminPropiedadDetalle = StoredPropertyCharacteristics & {
+  property_edit_version: string;
   id: string;
   slug: string;
   titulo: string;
@@ -30,10 +32,6 @@ export type AdminPropiedadDetalle = {
   precio: string | number;
   tipo_negocio: "venta" | "renta";
   tipo_propiedad: "Casa" | "Apartamento" | "Condominio" | "Terreno" | "Comercial";
-  habitaciones: number;
-  banos: number;
-  estacionamientos: number;
-  metros_cuadrados: number;
   estado: "disponible" | "coming_soon" | "bajo_contrato" | "vendida" | "rentada";
   destacado: boolean;
   imagenes: string[];
@@ -153,6 +151,17 @@ export async function getAdminPropiedadById(id: string) {
       p.banos,
       p.estacionamientos,
       p.metros_cuadrados,
+      MIN(p.xmin::text) AS property_edit_version,
+      p.caracteristicas_revisadas,
+      p.habitaciones_confirmadas,
+      p.banos_confirmados,
+      p.estacionamientos_confirmados,
+      p.area_construccion_valor::text,
+      p.area_construccion_unidad,
+      p.area_construccion_aproximada,
+      p.area_terreno_valor::text,
+      p.area_terreno_unidad,
+      p.area_terreno_aproximada,
       p.estado,
       p.destacado,
       p.origen_listado,

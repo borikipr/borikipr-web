@@ -28,11 +28,31 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: npx tsx --test tests/property-characteristics-admin.test.mjs
       - run: npm run migration:validate
       - run: npm run lint
       - run: npm run type-check
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - name: Isolated property characteristics browser tests
+        shell: bash
+        run: |
+          export SIGNING_ISOLATED_DATABASE_DIR="$(node tests/fixtures/seed-property-characteristics.mjs)"
+          export DATABASE_URL='postgresql://fixture:fixture@127.0.0.1:65432/property_fixture'
+          export ALLOW_ISOLATED_DATABASE=true
+          export SESSION_SECRET='local-phase-five-fixture-session-secret-not-for-production'
+          export RESEND_API_KEY='disabled-fixture'
+          export MULTILINGUAL_ENABLED=false
+          export NEXT_PUBLIC_SITE_URL='http://127.0.0.1:3336'
+          export E2E_BASE_URL="$NEXT_PUBLIC_SITE_URL"
+          export E2E_PROPERTY_CHARACTERISTICS_FIXTURE=1
+          export E2E_PROPERTY_FIXTURE_SESSION_SECRET="$SESSION_SECRET"
+          test -d "$SIGNING_ISOLATED_DATABASE_DIR"
+          npm run dev -- --hostname 127.0.0.1 --port 3336 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --retry 30 --retry-delay 1 --retry-connrefused --silent --fail "$E2E_BASE_URL/admin/login" >/dev/null
+          npx playwright test e2e/property-characteristics-admin.spec.ts --workers=1
       - name: Whitespace validation
         run: git diff --check

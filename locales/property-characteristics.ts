@@ -1,0 +1,26 @@
+export const propertyCharacteristicsCopy = {
+  "es-PR": {
+    bedrooms: "Habitaciones",
+    bathrooms: "Baños",
+    parking: "Estacionamientos",
+    construction: "Área de construcción",
+    land: "Área de terreno",
+    m2: "Metros cuadrados (m²)",
+    ft2: "Pies cuadrados (ft²)",
+    cuerda: "Cuerdas",
+    approximate: "Medición aproximada",
+    approximateValue: "Aprox. {value}",
+  },
+  "en-US": {
+    bedrooms: "Bedrooms",
+    bathrooms: "Bathrooms",
+    parking: "Parking spaces",
+    construction: "Construction area",
+    land: "Land area",
+    m2: "Square meters (m²)",
+    ft2: "Square feet (ft²)",
+    cuerda: "Cuerdas",
+    approximate: "Approximate measurement",
+    approximateValue: "Approx. {value}",
+  },
+} as const;
