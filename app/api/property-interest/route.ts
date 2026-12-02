@@ -1,6 +1,7 @@
 import { Resend } from "resend";
 import { getPropiedadBySlug } from "@/lib/queries/propiedades";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rate-limit";
+import { buildPropertyInterestEmail } from "@/lib/leads/property-interest-email";
 
 export const runtime = "nodejs";
 
@@ -8,10 +9,6 @@ type Inquiry = { name?: unknown; email?: unknown; phone?: unknown; message?: unk
 
 function text(value: unknown, max: number) {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
-}
-
-function escapeHtml(value: string) {
-  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 }
 
 export async function POST(request: Request) {
@@ -42,7 +39,15 @@ export async function POST(request: Request) {
       to: recipient,
       replyTo: email,
       subject: `Interés en propiedad: ${property.titulo}`,
-      html: `<meta charset="utf-8"><div style="font-family:Arial,sans-serif;color:#172b42;line-height:1.6"><h2>Nuevo interés en una propiedad</h2><p><strong>Propiedad:</strong> ${escapeHtml(property.titulo)}</p><p><strong>Municipio:</strong> ${escapeHtml(property.municipio)}</p><p><strong>ID:</strong> ${escapeHtml(property.id)}</p><p><strong>Enlace:</strong> https://borikipr.com/listados/${encodeURIComponent(property.slug)}</p><hr><p><strong>Nombre:</strong> ${escapeHtml(name)}</p><p><strong>Correo:</strong> ${escapeHtml(email)}</p><p><strong>Teléfono:</strong> ${escapeHtml(phone)}</p>${message ? `<p><strong>Mensaje:</strong><br>${escapeHtml(message).replaceAll("\n", "<br>")}</p>` : ""}</div>`,
+      html: buildPropertyInterestEmail({
+        property: {
+          id: property.id,
+          slug: property.slug,
+          title: property.titulo,
+          municipality: property.municipio,
+        },
+        customer: { name, email, phone, message },
+      }),
     });
     if (error) {
       console.error("PROPERTY INTEREST EMAIL", { name: error.name, statusCode: error.statusCode });
