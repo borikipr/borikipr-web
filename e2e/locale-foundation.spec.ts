@@ -54,8 +54,28 @@ test("enabled preview switches static routes and updates the document language",
 
   const selector = page.locator("[data-language-selector]:visible");
   await expect(selector).toBeVisible();
-  await expect(selector.locator('img[src*="puerto-rico.svg"]')).toBeVisible();
-  await expect(selector.locator('img[src*="united-states.svg"]')).toBeVisible();
+  await expect(
+    selector.locator('img[src*="puerto-rico-glossy-glass-final.svg"]')
+  ).toBeVisible();
+  await expect(
+    selector.locator('img[src*="united-states-glossy-glass-final.svg"]')
+  ).toBeVisible();
+  expect(
+    await selector.locator("img").evaluateAll((images) =>
+      images.map((image) => {
+        const bounds = image.getBoundingClientRect();
+        return {
+          width: bounds.width,
+          height: bounds.height,
+          naturalWidth: (image as HTMLImageElement).naturalWidth,
+          naturalHeight: (image as HTMLImageElement).naturalHeight,
+        };
+      })
+    )
+  ).toEqual([
+    { width: 28, height: 28, naturalWidth: 512, naturalHeight: 512 },
+    { width: 28, height: 28, naturalWidth: 512, naturalHeight: 512 },
+  ]);
   await expect(selector.getByRole("link", { name: "Español" })).toHaveAttribute(
     "href",
     "/about"
@@ -133,8 +153,23 @@ test("enabled mobile drawer keeps the selector reachable and closes safely after
   const scrollRegion = drawer.locator("[data-mobile-menu-scroll]");
   const selector = drawer.locator("[data-language-selector]");
   await expect(drawer).toBeVisible();
-  await expect(selector.locator('img[src*="puerto-rico.svg"]')).toBeVisible();
-  await expect(selector.locator('img[src*="united-states.svg"]')).toBeVisible();
+  await expect(
+    selector.locator('img[src*="puerto-rico-glossy-glass-final.svg"]')
+  ).toBeVisible();
+  await expect(
+    selector.locator('img[src*="united-states-glossy-glass-final.svg"]')
+  ).toBeVisible();
+  expect(
+    await selector.locator("img").evaluateAll((images) =>
+      images.map((image) => {
+        const bounds = image.getBoundingClientRect();
+        return { width: bounds.width, height: bounds.height };
+      })
+    )
+  ).toEqual([
+    { width: 28, height: 28 },
+    { width: 28, height: 28 },
+  ]);
   await expect(page.getByRole("button", { name: /Cerrar men/ })).toBeFocused();
   expect(await scrollRegion.evaluate((element) => getComputedStyle(element).overflowY)).toMatch(
     /auto|scroll/
@@ -236,8 +271,12 @@ test("enabled English contact forms localize visible controls and keep canonical
   await expect(page.getByRole("radio", { name: "Sell" })).toHaveAttribute("value", "Vender");
 
   const selector = page.locator("[data-language-selector]:visible");
-  await expect(selector.locator('img[src*="puerto-rico.svg"]')).toBeVisible();
-  await expect(selector.locator('img[src*="united-states.svg"]')).toBeVisible();
+  await expect(
+    selector.locator('img[src*="puerto-rico-glossy-glass-final.svg"]')
+  ).toBeVisible();
+  await expect(
+    selector.locator('img[src*="united-states-glossy-glass-final.svg"]')
+  ).toBeVisible();
   await expect(selector).not.toContainText(/^PR\s|\sPR\s|^US\s|\sUS\s/);
   await expect(selector).not.toContainText("(ES)");
   await expect(selector).not.toContainText("(EN)");

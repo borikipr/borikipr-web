@@ -22,15 +22,15 @@ const options: ReadonlyArray<{
 }> = [
   {
     locale: DEFAULT_LOCALE,
-    flagSrc: "/flags/puerto-rico.svg",
-    flagWidth: 900,
-    flagHeight: 600,
+    flagSrc: "/flags/puerto-rico-glossy-glass-final.svg",
+    flagWidth: 512,
+    flagHeight: 512,
   },
   {
     locale: ENGLISH_LOCALE,
-    flagSrc: "/flags/united-states.svg",
-    flagWidth: 1235,
-    flagHeight: 650,
+    flagSrc: "/flags/united-states-glossy-glass-final.svg",
+    flagWidth: 512,
+    flagHeight: 512,
   },
 ];
 
@@ -72,7 +72,7 @@ export default function LanguageSelector({
             lang={option.locale}
             aria-current={isCurrent ? "page" : undefined}
             aria-label={language}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 ${
+            className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3 py-[7px] text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 ${
               isCurrent
                 ? "border-[#d4af37] bg-[#d4af37]/10"
                 : "border-current/20"
@@ -84,7 +84,8 @@ export default function LanguageSelector({
               aria-hidden="true"
               width={option.flagWidth}
               height={option.flagHeight}
-              className="h-4 w-auto shrink-0 rounded-[2px] object-contain"
+              unoptimized
+              className="h-7 w-7 shrink-0 object-contain"
             />
             <span>{language}</span>
           </Link>
