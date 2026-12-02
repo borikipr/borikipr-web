@@ -29,6 +29,20 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npx tsx --test tests/property-characteristics-admin.test.mjs tests/property-characteristics-public.test.mjs tests/property-brochure.test.mjs
+      - name: Independent PostgreSQL property write tests
+        shell: bash
+        run: |
+          container="$(docker run --rm -d -p 127.0.0.1::5432 \
+            -e POSTGRES_DB=property_concurrency_test -e POSTGRES_USER=property_fixture \
+            -e POSTGRES_PASSWORD=fixture postgres:17)"
+          trap 'docker stop "$container" >/dev/null' EXIT
+          port="$(docker port "$container" 5432/tcp | cut -d: -f2)"
+          for attempt in {1..30}; do
+            docker exec "$container" pg_isready -h 127.0.0.1 -U property_fixture && break
+            sleep 1
+          done
+          PROPERTY_CONCURRENCY_TEST_URL="postgresql://property_fixture:fixture@127.0.0.1:$port/property_concurrency_test" \
+            npx tsx --test tests/property-characteristics-postgres.test.mjs
       - run: npm run migration:validate
       - run: npm run lint
       - run: npm run type-check
@@ -57,6 +71,7 @@ jobs:
           trap 'kill "$server" 2>/dev/null || true' EXIT
           curl --retry 30 --retry-delay 1 --retry-connrefused --silent --fail "$E2E_BASE_URL/admin/login" >/dev/null
           npx playwright test e2e/property-characteristics-admin.spec.ts e2e/property-characteristics-public.spec.ts e2e/property-brochure.spec.ts --workers=1
+          npx playwright test e2e/property-lifecycle.spec.ts --project=desktop-chromium --workers=1
           npx playwright test e2e/phase4-public-translations.spec.ts --grep 'property card order' --workers=1
       - name: Whitespace validation
         run: git diff --check

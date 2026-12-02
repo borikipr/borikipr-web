@@ -37,6 +37,29 @@ try {
       CONSTRAINT propiedades_tipo_propiedad_check CHECK (tipo_propiedad IN ('Casa','Apartamento','Condominio','Terreno'))
     );
     CREATE TABLE propiedad_imagenes (propiedad_id uuid REFERENCES propiedades(id), url text, orden int);
+    -- Empty relational fixtures for the inventory's two count queries.
+    CREATE TABLE lead_events (id uuid, propiedad_slug text);
+    CREATE TABLE leads (
+      id uuid PRIMARY KEY, name text, email_original text, phone_original text,
+      email_normalized text, phone_normalized text, status text, next_follow_up_at timestamptz,
+      last_activity_at timestamptz, created_at timestamptz, merged_into_lead_id uuid
+    );
+    CREATE TABLE lead_groups (
+      id uuid PRIMARY KEY, title text, primary_property_id uuid, status text,
+      next_follow_up_at timestamptz, created_at timestamptz, updated_at timestamptz, archived_at timestamptz
+    );
+    CREATE TABLE lead_group_members (
+      group_id uuid, lead_id uuid, role text, is_primary_contact boolean, removed_at timestamptz
+    );
+    CREATE TABLE lead_group_events (group_id uuid, created_at timestamptz);
+    CREATE TABLE lead_group_notes (group_id uuid, created_at timestamptz);
+    CREATE TABLE property_priority_registrations (
+      lead_id uuid, created_at timestamptz, property_id uuid, property_title text, property_slug text
+    );
+    CREATE TABLE property_buyer_profiles (lead_id uuid, created_at timestamptz, property_id uuid);
+    CREATE TABLE seller_landlord_inquiries (lead_id uuid, created_at timestamptz, location text);
+    CREATE TABLE buyer_tenant_inquiries (lead_id uuid, created_at timestamptz, municipalities text);
+    CREATE TABLE consultas_propiedad (lead_id uuid, created_at timestamptz, propiedad_id uuid, workflow_source text);
     CREATE TABLE testimonios (
       id uuid PRIMARY KEY, nombre text, texto text, ubicacion text, foto_url text,
       activo boolean, destacado boolean, orden integer, tipo text, created_at timestamptz

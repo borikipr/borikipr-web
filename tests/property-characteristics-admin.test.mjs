@@ -71,7 +71,7 @@ test("measurements preserve units, decimal precision and approximation", () => {
   }
 });
 
-test("Phase 5 writes require the local isolated adapter and are disabled on Vercel", () => {
+test("writes are allowed in the local adapter or explicitly activated production only", () => {
   const local = {
     ALLOW_ISOLATED_DATABASE: "true", DATABASE_URL: "postgresql://local@127.0.0.1/property_fixture",
     SIGNING_ISOLATED_DATABASE_DIR: "disposable",
@@ -83,6 +83,23 @@ test("Phase 5 writes require the local isolated adapter and are disabled on Verc
     { DATABASE_URL: "postgresql://local@localhost/neondb" },
     { ALLOW_ISOLATED_DATABASE: "false" }, { SIGNING_ISOLATED_DATABASE_DIR: "" },
   ]) assert.equal(propertyCharacteristicsWritesEnabled({ ...local, ...override }), false);
+  const production = {
+    VERCEL: "1", VERCEL_ENV: "production", VERCEL_TARGET_ENV: "production", VERCEL_GIT_COMMIT_REF: "main",
+    PROPERTY_CHARACTERISTICS_WRITES: "enabled", PROPERTY_CHARACTERISTICS_WRITER_HOST: "ep-fixture.us-east-2.aws.neon.tech",
+    PROPERTY_CHARACTERISTICS_WRITER_ROLE: "fixture_role",
+    DATABASE_URL: "postgresql://fixture_role:fixture@ep-fixture.us-east-2.aws.neon.tech/neondb",
+  };
+  assert.equal(propertyCharacteristicsWritesEnabled(production), true);
+  for (const override of [
+    { PROPERTY_CHARACTERISTICS_WRITES: undefined }, { PROPERTY_CHARACTERISTICS_WRITER_HOST: undefined },
+    { PROPERTY_CHARACTERISTICS_WRITER_ROLE: undefined }, { DATABASE_URL: "malformed" },
+    { VERCEL_ENV: "preview" }, { VERCEL_TARGET_ENV: "preview" }, { VERCEL_GIT_COMMIT_REF: "other" },
+    { VERCEL: undefined }, { ALLOW_ISOLATED_DATABASE: "true" }, { SIGNING_ISOLATED_DATABASE_DIR: "fixture" },
+    { DATABASE_URL: production.DATABASE_URL.replace("fixture_role", "obsolete_role") },
+    { DATABASE_URL: production.DATABASE_URL.replace("ep-fixture", "ep-other") },
+    { DATABASE_URL: production.DATABASE_URL.replace("/neondb", "/other") },
+    { DATABASE_URL: production.DATABASE_URL + "?host=other.example" },
+  ]) assert.equal(propertyCharacteristicsWritesEnabled({ ...production, ...override }), false);
 });
 
 test("0062 persistence with preserved legacy data, type round trips and stale edit detection", async () => {

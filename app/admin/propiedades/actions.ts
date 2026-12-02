@@ -18,8 +18,8 @@ import { syncPropertyTranslationIntents } from "@/lib/i18n/translations/source-i
 import { invalidateEnglishPublicTranslationPaths } from "@/lib/i18n/translations/public-revalidation";
 import { listingResponsibilityErrorMessage, parseListingResponsibleUserId, validateListingResponsibleProfessionalForUpdate, writeListingResponsibilityEvent } from "@/lib/admin/listing-responsibility";
 import { haveSameOrderedPropertyImages } from "@/lib/admin/property-edit";
-import { isPropertyType, PropertyCharacteristicsError, validatePropertyCharacteristics, type PropertyType, type StoredPropertyCharacteristics } from "@/lib/property-characteristics";
-import { propertyCharacteristicsWritesEnabled, verifyPropertyEditVersion, writePropertyCharacteristics } from "@/lib/admin/property-characteristics-write";
+import { isPropertyType, PropertyCharacteristicsError, validatePropertyCharacteristics } from "@/lib/property-characteristics";
+import { lockPropertyForEdit, propertyCharacteristicsWritesEnabled, writePropertyCharacteristics } from "@/lib/admin/property-characteristics-write";
 
 const isolatedWritesMessage = "La edición de características está disponible únicamente en un entorno local aislado durante la integración.";
 
@@ -478,32 +478,7 @@ export async function updatePropiedadAction(
 
   try {
     const transition = await sql.begin(async (transaction) => {
-      const lockedRows = await transaction.unsafe<(StoredPropertyCharacteristics & {
-        estado: string;
-        tipo_propiedad: PropertyType;
-        origen_listado: string;
-        property_edit_version: string;
-        titulo: string;
-        descripcion: string;
-        listing_responsible_user_id: string | null;
-      })[]>(
-        `SELECT estado, titulo, descripcion, listing_responsible_user_id::text,
-                tipo_propiedad, origen_listado, xmin::text AS property_edit_version,
-                habitaciones, banos, estacionamientos, metros_cuadrados,
-                caracteristicas_revisadas,
-                habitaciones_confirmadas, banos_confirmados, estacionamientos_confirmados,
-                area_construccion_valor::text, area_construccion_unidad, area_construccion_aproximada,
-                area_terreno_valor::text, area_terreno_unidad, area_terreno_aproximada
-           FROM public.propiedades
-          WHERE id = $1::uuid
-          LIMIT 1
-          FOR UPDATE`,
-        [id]
-      );
-      const locked = lockedRows[0];
-      if (!locked) throw new Error("Property not found.");
-      // Row versions also detect inline status/featured writes, which do not set updated_at.
-      verifyPropertyEditVersion(formData, locked.property_edit_version);
+      const locked = await lockPropertyForEdit(transaction, id, formData);
       if (origenListado === "externo" && locked.origen_listado !== "externo") {
         throw new Error("property_legacy_origin_unavailable");
       }
