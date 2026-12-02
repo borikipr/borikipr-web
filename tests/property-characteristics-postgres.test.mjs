@@ -92,7 +92,11 @@ test("PostgreSQL serializes property updates and rejects stale revisions", {
     assert.equal(current.area_terreno_valor, "21.0000");
     assert.equal(current.metros_cuadrados, 149);
     await assert.rejects(adminB.begin(async (tx) => {
-      const form = editForm(current.version, { estacionamientos_confirmados: "-1" });
+      const form = editForm(current.version, {
+        banos_confirmados: "", estacionamientos_confirmados: "-1",
+        area_construccion_valor: "", area_construccion_unidad: "",
+        area_terreno_valor: "21", area_terreno_unidad: "cuerda", area_terreno_aproximada: "on",
+      });
       const locked = await lockPropertyForEdit(tx, id, form);
       await tx`UPDATE propiedades SET precio = 300 WHERE id = ${id}`;
       validatePropertyCharacteristics(form, "Terreno", locked);
