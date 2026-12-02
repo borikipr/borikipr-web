@@ -163,10 +163,11 @@ test("availability transition collects registrations before immediate post-commi
   assert.equal(collected[0].leadId, registrations[0].lead_id);
 });
 
-test("property transition records durable intent before the post-commit delivery boundary", () => {
+test("property transition records durable intent before the post-commit delivery boundary", async () => {
+  const propertyLockSource = await readFile(`${root}/lib/admin/property-characteristics-write.ts`, "utf8");
   assert.doesNotMatch(actionSource, /from "resend"|new Resend|emails\.send/);
-  assert.match(actionSource, /sql\.begin\(async \(transaction\)/);
-  assert.match(actionSource, /FOR UPDATE/);
+  assert.match(actionSource, /sql\.begin\(async \(transaction\) => \{\s*const locked = await lockPropertyForEdit\(transaction, id, formData\)/);
+  assert.match(propertyLockSource, /WHERE id = \$1::uuid\s+FOR UPDATE/);
   assert.match(actionSource, /collectAvailabilityRegistrationsInTransaction/);
   assert.match(actionSource, /queueAvailabilityNotificationIntentsInTransaction/);
   assert.match(actionSource, /deliverAvailabilityNotificationIntents/);
