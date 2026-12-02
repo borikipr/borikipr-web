@@ -133,6 +133,7 @@ test("PostgreSQL serializes property updates and rejects stale revisions", {
       };
       const legacyUrl = sessionUrl("legacy_owner", "legacy_fixture");
       const legacy = postgres(legacyUrl, options);
+      const operator = postgres(legacyUrl, options);
       const runtime = postgres(sessionUrl("property_runtime", "runtime_fixture"), options);
       const rejectedLegacy = postgres(legacyUrl, options);
       const otherId = "20000000-0000-4000-8000-000000000012";
@@ -157,6 +158,8 @@ test("PostgreSQL serializes property updates and rejects stale revisions", {
         }
 
         const [{ pid }] = await legacy`SELECT pg_backend_pid() AS pid`;
+        const [{ pid: operatorPid }] = await operator`SELECT pg_backend_pid() AS pid`;
+        assert.notEqual(pid, operatorPid);
         await assert.rejects(legacy.begin(async (tx) => {
           for (const statement of legacyWrites) await tx.unsafe(statement);
           throw new Error("rollback legacy rehearsal");
@@ -168,7 +171,7 @@ test("PostgreSQL serializes property updates and rejects stale revisions", {
         await legacy`SELECT id FROM propiedades WHERE id=${id} FOR UPDATE`;
         const inFlight = assert.rejects(legacy.begin(async (tx) => {
           await tx`UPDATE propiedades SET precio=321 WHERE id=${id}`;
-          const [{ stopped }] = await adminA`SELECT pg_terminate_backend(${pid}::int, 5000) AS stopped`;
+          const [{ stopped }] = await operator`SELECT pg_terminate_backend(${pid}::int, 5000) AS stopped`;
           assert.equal(stopped, true);
           await tx`SELECT 1`;
         }), (error) => ["57P01", "CONNECTION_CLOSED", "28P01"].includes(error.code));
@@ -207,7 +210,7 @@ test("PostgreSQL serializes property updates and rejects stale revisions", {
         }]);
         assert.equal((await runtime`SELECT state FROM fixture_operations`)[0].state, "processed");
       } finally {
-        await Promise.all([legacy, runtime, rejectedLegacy].map((db) => db.end({ timeout: 1 })));
+        await Promise.all([legacy, operator, runtime, rejectedLegacy].map((db) => db.end({ timeout: 1 })));
       }
     });
   } finally {
