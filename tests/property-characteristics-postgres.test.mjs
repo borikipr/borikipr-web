@@ -203,11 +203,12 @@ test("PostgreSQL serializes property updates and rejects stale revisions", {
           await tx`DELETE FROM propiedad_imagenes WHERE propiedad_id=${id}`;
         });
         assert.equal((await runtime`SELECT count(DISTINCT tipo_propiedad)::int AS count FROM propiedades WHERE caracteristicas_revisadas`)[0].count, 5);
-        assert.deepEqual(await runtime`SELECT habitaciones_confirmadas, banos_confirmados, metros_cuadrados,
-          area_construccion_valor, area_terreno_unidad FROM propiedades WHERE id=${id}`, [{
+        const [retained] = await runtime`SELECT habitaciones_confirmadas, banos_confirmados, metros_cuadrados,
+          area_construccion_valor, area_terreno_unidad FROM propiedades WHERE id=${id}`;
+        assert.deepEqual(retained, {
           habitaciones_confirmadas: 0, banos_confirmados: null, metros_cuadrados: 149,
           area_construccion_valor: "1500.0000", area_terreno_unidad: "cuerda",
-        }]);
+        });
         assert.equal((await runtime`SELECT state FROM fixture_operations`)[0].state, "processed");
       } finally {
         await Promise.all([legacy, operator, runtime, rejectedLegacy].map((db) => db.end({ timeout: 1 })));
