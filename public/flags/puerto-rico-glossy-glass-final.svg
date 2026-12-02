@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">Puerto Rico · Español — glossy 3D flag</title><desc id="desc">Full-bleed flag artwork with rounded squircle silhouette, convex glass lighting, soft reflections and transparent exterior.</desc>
+<defs>
+  <clipPath id="silhouette"><rect x="3" y="3" width="506" height="506" rx="224"/></clipPath>
+  <filter id="shadow" x="-22%" y="-22%" width="144%" height="154%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#06182b" flood-opacity=".24"/></filter>
+  <filter id="specular-soft" x="-100%" y="-130%" width="300%" height="360%"><feGaussianBlur stdDeviation="2.8"/></filter>
+  <radialGradient id="volume" cx="27%" cy="18%" r="92%"><stop offset="0" stop-color="#fff" stop-opacity=".13"/><stop offset=".22" stop-color="#fff" stop-opacity=".06"/><stop offset=".46" stop-color="#fff" stop-opacity="0"/><stop offset=".76" stop-color="#07172a" stop-opacity=".085"/><stop offset="1" stop-color="#07172a" stop-opacity=".40"/></radialGradient>
+  <linearGradient id="bottom-right" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".025"/><stop offset=".52" stop-color="#07172a" stop-opacity="0"/><stop offset="1" stop-color="#07172a" stop-opacity=".30"/></linearGradient>
+  <linearGradient id="top-surface" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".075"/><stop offset=".18" stop-color="#fff" stop-opacity=".02"/><stop offset=".46" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#06182b" stop-opacity=".07"/></linearGradient>
+</defs>
+<rect x="3" y="3" width="506" height="506" rx="224" fill="#081c32" filter="url(#shadow)"/>
+<g clip-path="url(#silhouette)"><rect y="0" width="512" height="103.4" fill="#e00000"/><rect y="102.4" width="512" height="103.4" fill="#fff"/><rect y="204.8" width="512" height="103.4" fill="#e00000"/><rect y="307.20000000000005" width="512" height="103.4" fill="#fff"/><rect y="409.6" width="512" height="103.4" fill="#e00000"/><path d="M0 0 300 256 0 512Z" fill="#005dbb"/><polygon points="92.00,192.00 106.27,236.36 152.87,236.23 115.08,263.50 129.62,307.77 92.00,280.28 54.38,307.77 68.92,263.50 31.13,236.23 77.73,236.36" fill="#fff"/><rect width="512" height="512" fill="url(#volume)"/><rect width="512" height="512" fill="url(#bottom-right)"/><rect width="512" height="512" fill="url(#top-surface)"/>
+  <ellipse cx="102" cy="60" rx="20" ry="9" transform="rotate(-22 102 60)" fill="#fff" opacity=".62" filter="url(#specular-soft)"/>
+  <ellipse cx="49" cy="124" rx="12" ry="38" transform="rotate(18 49 124)" fill="#fff" opacity=".30" filter="url(#specular-soft)"/>
+</g></svg>

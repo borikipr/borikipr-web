@@ -275,26 +275,29 @@ test("Spanish shell, sitemap and redirect behavior remain stable while locale UI
 });
 
 test("the feature-gated selector is accessible and has no analytics integration", async () => {
-  const [selector, puertoRicoFlag, unitedStatesFlag] = await Promise.all([
+  const [selector, originalPuertoRicoFlag, originalUnitedStatesFlag, puertoRicoFlag, unitedStatesFlag] = await Promise.all([
     source("components/LanguageSelector.tsx"),
     source("public/flags/puerto-rico.svg"),
     source("public/flags/united-states.svg"),
+    source("public/flags/puerto-rico-glossy-glass-final.svg"),
+    source("public/flags/united-states-glossy-glass-final.svg"),
   ]);
 
   assert.match(selector, /dictionary\.language\.selectorLabel/);
   assert.match(selector, /dictionary\.language\.spanish/);
   assert.match(selector, /dictionary\.language\.english/);
-  assert.match(selector, /\/flags\/puerto-rico\.svg/);
-  assert.match(selector, /\/flags\/united-states\.svg/);
+  assert.match(selector, /\/flags\/puerto-rico-glossy-glass-final\.svg/);
+  assert.match(selector, /\/flags\/united-states-glossy-glass-final\.svg/);
   assert.match(selector, /<Image/);
-  assert.match(selector, /flagWidth: 900/);
-  assert.match(selector, /flagHeight: 600/);
-  assert.match(selector, /flagWidth: 1235/);
-  assert.match(selector, /flagHeight: 650/);
-  assert.match(selector, /className="h-4 w-auto[^\"]*object-contain"/);
+  assert.equal((selector.match(/flagWidth: 512/g) ?? []).length, 2);
+  assert.equal((selector.match(/flagHeight: 512/g) ?? []).length, 2);
+  assert.match(selector, /className="h-7 w-7 shrink-0 object-contain"/);
+  assert.match(selector, /unoptimized/);
   assert.doesNotMatch(selector, /object-cover/);
-  assert.match(puertoRicoFlag, /^<svg\b/);
-  assert.match(unitedStatesFlag, /^<svg\b/);
+  assert.match(originalPuertoRicoFlag, /^<svg\b/);
+  assert.match(originalUnitedStatesFlag, /^<svg\b/);
+  assert.match(puertoRicoFlag, /^(?:<\?xml[^>]*>\s*)?<svg\b/);
+  assert.match(unitedStatesFlag, /^(?:<\?xml[^>]*>\s*)?<svg\b/);
   assert.doesNotMatch(selector, /flag:\s*["'](?:PR|US|🇵🇷|🇺🇸)/);
   assert.doesNotMatch(selector, /\(\{shortCode\}\)/);
   assert.match(selector, /aria-hidden="true"/);
