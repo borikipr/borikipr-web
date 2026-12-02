@@ -139,7 +139,8 @@ test("PostgreSQL serializes property updates and rejects stale revisions", {
       const rejectedLegacy = postgres(legacyUrl, options);
       const otherId = "20000000-0000-4000-8000-000000000012";
       const legacyWrites = [
-        `INSERT INTO public.propiedades (id,tipo_propiedad) VALUES ('${otherId}','Casa')`,
+        `INSERT INTO public.propiedades (id,tipo_propiedad,private_showing_token)
+          VALUES ('${otherId}','Casa',replace(gen_random_uuid()::text || gen_random_uuid()::text,'-',''))`,
         `UPDATE public.propiedades SET habitaciones=8 WHERE id='${id}'`,
         `UPDATE public.propiedades SET tipo_propiedad='Comercial' WHERE id='${id}'`,
         `UPDATE public.propiedades SET precio=999 WHERE id='${id}'`,
@@ -154,12 +155,19 @@ test("PostgreSQL serializes property updates and rejects stale revisions", {
           await tx`UPDATE propiedades SET estado='bajo_contrato' WHERE id=${id}`;
           await tx`UPDATE fixture_operations SET state='processed' WHERE propiedad_id=${id}`;
         });
+        await exerciseSharedRuntimeWorkflows(cutover, adminA, sessionUrl("property_runtime", "runtime_fixture"), id);
+        const [privileges] = await runtime`SELECT r.rolsuper, r.rolcreaterole, r.rolcreatedb, r.rolbypassrls, r.rolcanlogin,
+          has_schema_privilege(current_user,'public','CREATE') AS schema_create,
+          has_table_privilege(current_user,'public.propiedades','TRUNCATE') AS can_truncate,
+          pg_has_role(current_user,'legacy_owner','MEMBER') AS inherits_owner
+          FROM pg_roles r WHERE rolname=current_user`;
+        assert.deepEqual(privileges, { rolsuper: false, rolcreaterole: false, rolcreatedb: false, rolbypassrls: false,
+          rolcanlogin: true, schema_create: false, can_truncate: false, inherits_owner: false });
         for (const statement of legacyWrites) {
           await assert.rejects(runtime.unsafe(statement), { code: "42501" });
         }
         await assert.rejects(runtime`DELETE FROM propiedades WHERE id=${id}`, { code: "42501" });
         await assert.rejects(runtime`DELETE FROM propiedad_imagenes WHERE propiedad_id=${id}`, { code: "42501" });
-        await exerciseSharedRuntimeWorkflows(cutover, adminA, sessionUrl("property_runtime", "runtime_fixture"), id);
 
         const [{ pid }] = await legacy`SELECT pg_backend_pid() AS pid`;
         const [{ pid: operatorPid }] = await operator`SELECT pg_backend_pid() AS pid`;
