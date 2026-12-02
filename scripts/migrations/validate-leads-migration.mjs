@@ -2603,3 +2603,4 @@ try {
 } finally { await unusedAzureTranslationProviderDb.close(); }
 
 await import("../../tests/commercial-property-migration.test.mjs");
+await import("../../tests/property-characteristics-migration.test.mjs");
