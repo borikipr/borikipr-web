@@ -39,6 +39,18 @@ jobs:
             docker exec "$container" pg_isready -h 127.0.0.1 -U property_fixture && break
             sleep 1
           done
+          tls="$(mktemp -d)"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
+            -keyout "$tls/server.key" -out "$tls/server.crt" 2>/dev/null
+          docker cp "$tls/server.key" "$container:/var/lib/postgresql/data/server.key"
+          docker cp "$tls/server.crt" "$container:/var/lib/postgresql/data/server.crt"
+          docker exec --user root "$container" sh -c 'chown postgres:postgres "$PGDATA/server.key" "$PGDATA/server.crt" && chmod 600 "$PGDATA/server.key"'
+          docker exec "$container" psql -U property_fixture -d property_concurrency_test -v ON_ERROR_STOP=1 \
+            -c 'ALTER SYSTEM SET ssl = on' -c 'SELECT pg_reload_conf()'
+          for attempt in {1..30}; do
+            docker exec -e PGSSLMODE=require "$container" psql -h 127.0.0.1 -U property_fixture -d property_concurrency_test -c 'SELECT 1' && break
+            sleep 1
+          done
           PROPERTY_CONCURRENCY_TEST_URL="postgresql://property_fixture:fixture@127.0.0.1:$port/property_concurrency_test" \
             npx tsx --test tests/property-characteristics-postgres.test.mjs
       - run: npm test

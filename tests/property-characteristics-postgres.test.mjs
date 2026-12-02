@@ -5,6 +5,7 @@ import test from "node:test";
 import postgres from "postgres";
 import { lockPropertyForEdit, writePropertyCharacteristics } from "../lib/admin/property-characteristics-write.ts";
 import { propertyTypes, validatePropertyCharacteristics } from "../lib/property-characteristics.ts";
+import { exerciseSharedRuntimeWorkflows } from "./fixtures/property-runtime-workflows.mjs";
 
 const connection = process.env.PROPERTY_CONCURRENCY_TEST_URL;
 const id = "20000000-0000-4000-8000-000000000001";
@@ -156,6 +157,9 @@ test("PostgreSQL serializes property updates and rejects stale revisions", {
         for (const statement of legacyWrites) {
           await assert.rejects(runtime.unsafe(statement), { code: "42501" });
         }
+        await assert.rejects(runtime`DELETE FROM propiedades WHERE id=${id}`, { code: "42501" });
+        await assert.rejects(runtime`DELETE FROM propiedad_imagenes WHERE propiedad_id=${id}`, { code: "42501" });
+        await exerciseSharedRuntimeWorkflows(t, adminA, sessionUrl("property_runtime", "runtime_fixture"), id);
 
         const [{ pid }] = await legacy`SELECT pg_backend_pid() AS pid`;
         const [{ pid: operatorPid }] = await operator`SELECT pg_backend_pid() AS pid`;
