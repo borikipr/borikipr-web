@@ -95,6 +95,18 @@ try {
       ]);
     }
   }
+  if (process.argv.includes("--brochure")) {
+    await db.exec(`
+      INSERT INTO admin_users (id, username, system_role)
+      VALUES ('10000000-0000-4000-8000-000000000002', 'brochure-without-access', 'member');
+
+      UPDATE propiedades SET id = '20000000-0000-4000-8000-000000000010' WHERE slug = 'fase6-casa';
+
+      INSERT INTO propiedades (id, slug, titulo, descripcion, municipio, precio, tipo_negocio, tipo_propiedad, estado)
+      VALUES ('20000000-0000-4000-8000-000000000011', repeat('a', 5000),
+        'Fixture con URL superior a la capacidad del QR', 'Prueba de error', 'Ponce', 100000, 'venta', 'Casa', 'rentada');
+    `);
+  }
 } finally {
   await db.close();
 }

@@ -11,6 +11,7 @@ import {
   type PDFFont,
   type PDFPage,
 } from "pdf-lib";
+import { getPublicCharacteristicFacts } from "@/lib/property-characteristics";
 import type { PropertyBrochureData } from "./property-brochure-data";
 import type { BrochureImageAsset } from "./property-brochure-images";
 
@@ -36,8 +37,9 @@ export type BuildPropertyBrochureInput = {
 };
 
 export function normalizePdfText(value: string) {
+  // Helvetica supports ² directly. Keep it when normalizing stylized source text.
   return value
-    .normalize("NFKC")
+    .split("²").map((segment) => segment.normalize("NFKC")).join("²")
     .replace(/\r\n?/g, "\n")
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
     .replace(/[\u2018\u2019]/g, "'")
@@ -136,18 +138,57 @@ export function formatBrochurePrice(price: number, transactionType: PropertyBroc
 }
 
 export function propertyBrochureMetrics(property: PropertyBrochureData) {
-  const metrics: Array<{ label: string; value: string }> = [
+  return [
     { label: "Tipo", value: property.propertyType },
+    ...getPublicCharacteristicFacts(property.characteristics, "es-PR").map(({ label, value }) => ({
+      label,
+      value: String(value),
+    })),
   ];
-  if (property.propertyType !== "Terreno") {
-    if (property.bedrooms > 0) metrics.push({ label: "Habitaciones", value: String(property.bedrooms) });
-    if (property.bathrooms > 0) metrics.push({ label: "Baños", value: String(property.bathrooms) });
-    if (property.parking > 0) metrics.push({ label: "Estacionamientos", value: String(property.parking) });
+}
+
+function drawMetrics(page: PDFPage, y: number, property: PropertyBrochureData, bold: PDFFont) {
+  const padding = 12;
+  const labelSize = 7.5;
+  const valueSize = 11;
+  const cells = propertyBrochureMetrics(property).map(({ label, value }) => {
+    const heading = normalizePdfText(label.toUpperCase());
+    const text = normalizePdfText(value);
+    // Keep the quantity and its unit together, allowing the approximation prefix above them.
+    const measuredValue = text.replace(/^Aprox\. /, "");
+    const minimum = 2 * padding + Math.max(
+      bold.widthOfTextAtSize(measuredValue, valueSize),
+      ...heading.split(" ").map((word) => bold.widthOfTextAtSize(word, labelSize)),
+    );
+    return { heading, text, measuredValue, minimum };
+  });
+
+  const minimumWidth = (row: typeof cells) => row.reduce((sum, { minimum }) => sum + minimum, 0);
+  const rows = minimumWidth(cells) > CONTENT_WIDTH
+    ? [cells.slice(0, 3), cells.slice(3)]
+    : [cells];
+
+  for (const [rowIndex, row] of rows.entries()) {
+    const rowY = y - rowIndex * 76;
+    const equalWidth = CONTENT_WIDTH / row.length;
+    const useEqualWidths = row.every(({ minimum }) => minimum <= equalWidth);
+    const extraWidth = (CONTENT_WIDTH - minimumWidth(row)) / row.length;
+    page.drawRectangle({ x: MARGIN, y: rowY, width: CONTENT_WIDTH, height: 68, color: LIGHT_GRAY, borderColor: BORDER, borderWidth: 1 });
+    let x = MARGIN;
+    for (const [index, { heading, text, measuredValue, minimum }] of row.entries()) {
+      const width = useEqualWidths ? equalWidth : minimum + extraWidth;
+      const innerWidth = width - 2 * padding;
+      const labels = wrapPdfText(heading, bold, labelSize, innerWidth);
+      const values = measuredValue !== text && bold.widthOfTextAtSize(text, valueSize) > innerWidth
+        ? [text.slice(0, text.length - measuredValue.length).trimEnd(), measuredValue]
+        : [text];
+
+      if (index > 0) page.drawLine({ start: { x, y: rowY + 12 }, end: { x, y: rowY + 56 }, thickness: 1, color: BORDER });
+      drawLines(page, labels, { x: x + padding, y: rowY + 43 + (labels.length - 1) * 9, size: labelSize, font: bold, color: GOLD, lineHeight: 9 });
+      drawLines(page, values, { x: x + padding, y: rowY + 21, size: valueSize, font: bold, color: NAVY, lineHeight: 13 });
+      x += width;
+    }
   }
-  if (property.squareMeters > 0) {
-    metrics.push({ label: "Área", value: `${property.squareMeters.toLocaleString("en-US")} m²` });
-  }
-  return metrics;
 }
 
 function drawBadge(page: PDFPage, text: string, x: number, y: number, font: PDFFont, inverted = false) {
@@ -276,18 +317,7 @@ export async function buildPropertyBrochure(input: BuildPropertyBrochureInput) {
   y -= 31;
   cover.drawText(formatBrochurePrice(input.property.price, input.property.transactionType), { x: MARGIN, y, size: 23, font: bold, color: NAVY });
 
-  const metrics = propertyBrochureMetrics(input.property);
-  if (metrics.length > 0) {
-    const metricY = Math.max(74, y - 94);
-    const cellWidth = CONTENT_WIDTH / metrics.length;
-    cover.drawRectangle({ x: MARGIN, y: metricY, width: CONTENT_WIDTH, height: 68, color: LIGHT_GRAY, borderColor: BORDER, borderWidth: 1 });
-    metrics.forEach((metric, index) => {
-      const x = MARGIN + cellWidth * index;
-      if (index > 0) cover.drawLine({ start: { x, y: metricY + 12 }, end: { x, y: metricY + 56 }, thickness: 1, color: BORDER });
-      cover.drawText(normalizePdfText(metric.label.toUpperCase()), { x: x + 12, y: metricY + 43, size: 7.5, font: bold, color: GOLD });
-      cover.drawText(normalizePdfText(metric.value), { x: x + 12, y: metricY + 21, size: 11, font: bold, color: NAVY });
-    });
-  }
+  drawMetrics(cover, Math.max(74, y - 94), input.property, bold);
 
   const descriptionPages: Array<{ page: PDFPage; remainingY: number }> = [];
   let descriptionPage = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);

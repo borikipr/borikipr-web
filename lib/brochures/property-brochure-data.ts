@@ -1,3 +1,9 @@
+import {
+  resolvePublicCharacteristics,
+  type PropertyCharacteristics,
+  type PropertyCharacteristicSource,
+  type PropertyType,
+} from "@/lib/property-characteristics";
 import type { PublicListingProfessional } from "@/lib/queries/propiedades";
 
 export type PropertyBrochureData = {
@@ -6,13 +12,10 @@ export type PropertyBrochureData = {
   municipality: string;
   sector: string | null;
   transactionType: "venta" | "renta";
-  propertyType: string;
+  propertyType: PropertyType;
   status: "disponible" | "coming_soon" | "bajo_contrato" | "vendida" | "rentada";
   price: number;
-  bedrooms: number;
-  bathrooms: number;
-  parking: number;
-  squareMeters: number;
+  characteristics: PropertyCharacteristics;
   description: string;
   featured: boolean;
   canonicalUrl: string;
@@ -20,19 +23,15 @@ export type PropertyBrochureData = {
   professional: PublicListingProfessional | null;
 };
 
-type PropertyBrochureRow = {
+type PropertyBrochureRow = PropertyCharacteristicSource & {
   titulo: string;
   slug: string;
   municipio: string;
   sector_comunidad: string | null;
   tipo_negocio: "venta" | "renta";
-  tipo_propiedad: string;
+  tipo_propiedad: PropertyType;
   estado: PropertyBrochureData["status"];
   precio: string | number;
-  habitaciones: number;
-  banos: number;
-  estacionamientos: number;
-  metros_cuadrados: number;
   descripcion: string;
   destacado: boolean;
   imagenes: unknown;
@@ -50,13 +49,10 @@ export function mapPropertyBrochureRow(row: PropertyBrochureRow): PropertyBrochu
     municipality: row.municipio.trim(),
     sector: row.sector_comunidad?.trim() || null,
     transactionType: row.tipo_negocio,
-    propertyType: row.tipo_propiedad.trim(),
+    propertyType: row.tipo_propiedad,
     status: row.estado,
     price: Number(row.precio),
-    bedrooms: Number(row.habitaciones),
-    bathrooms: Number(row.banos),
-    parking: Number(row.estacionamientos),
-    squareMeters: Number(row.metros_cuadrados),
+    characteristics: resolvePublicCharacteristics(row.tipo_propiedad, row),
     description: row.descripcion.trim(),
     featured: Boolean(row.destacado),
     canonicalUrl: `https://borikipr.com/listados/${encodeURIComponent(row.slug.trim())}`,
@@ -80,7 +76,16 @@ export async function getPropertyBrochureData(id: string) {
       p.habitaciones,
       p.banos,
       p.estacionamientos,
-      p.metros_cuadrados,
+      p.caracteristicas_revisadas,
+      p.habitaciones_confirmadas,
+      p.banos_confirmados,
+      p.estacionamientos_confirmados,
+      p.area_construccion_valor::text AS area_construccion_valor,
+      p.area_construccion_unidad,
+      p.area_construccion_aproximada,
+      p.area_terreno_valor::text AS area_terreno_valor,
+      p.area_terreno_unidad,
+      p.area_terreno_aproximada,
       p.descripcion,
       p.destacado,
       listing_professional.profile AS listing_professional,
