@@ -29,6 +29,21 @@ async function isolatedDatabase(databasePath: string) {
 }
 
 function createExecutor(executor: () => Promise<Executor>) {
+  function query<T extends readonly Record<string, unknown>[]>(compile: Fragment[typeof QUERY_FRAGMENT]) {
+    let execution: Promise<T> | undefined;
+    const run = () => execution ??= (async () => {
+      const parameters: unknown[] = [];
+      const result = await (await executor()).query(compile(parameters), parameters);
+      return result.rows as unknown as T;
+    })();
+    return {
+      [QUERY_FRAGMENT]: compile,
+      then: <Result>(resolve: (value: T) => Result, reject: (reason: unknown) => Result) => run().then(resolve, reject),
+      catch: <Result>(reject: (reason: unknown) => Result) => run().catch(reject),
+      finally: (callback: () => void) => run().finally(callback),
+    };
+  }
+
   const tagged = <T extends readonly Record<string, unknown>[]>(
     strings: TemplateStringsArray | readonly unknown[],
     ...values: readonly unknown[]
@@ -42,25 +57,23 @@ function createExecutor(executor: () => Promise<Executor>) {
     const compile = (parameters: unknown[]) => strings.reduce(
       (text, part, index) => index === 0 ? part : text + bind(values[index - 1], parameters) + part, "",
     );
-    let execution: Promise<T> | undefined;
+    return query<T>(compile);
+  };
+  tagged.unsafe = <T extends readonly Record<string, unknown>[]>(
+    text: string,
+    parameters: readonly unknown[] = []
+  ) => {
+    const pending = query<T>((bound) => {
+      bound.push(...parameters);
+      return text;
+    });
     return {
-      [QUERY_FRAGMENT]: compile,
-      then: <Result>(resolve: (value: T) => Result, reject: (reason: unknown) => Result) => {
-        execution ??= (async () => {
-          const parameters: unknown[] = [];
-          const result = await (await executor()).query(compile(parameters), parameters);
-          return result.rows as unknown as T;
-        })();
-        return execution.then(resolve, reject);
+      ...pending,
+      [QUERY_FRAGMENT]: () => {
+        if (parameters.length) throw new Error("Parameterized unsafe SQL is only supported as a standalone isolated query.");
+        return text;
       },
     };
-  };
-  tagged.unsafe = async <T extends readonly Record<string, unknown>[]>(
-    query: string,
-    parameters: readonly unknown[] = []
-  ): Promise<T> => {
-    const result = await (await executor()).query(query, [...parameters]);
-    return result.rows as unknown as T;
   };
   return tagged;
 }

@@ -117,7 +117,7 @@ test.describe("public characteristics on isolated properties", () => {
 
   test("listings, featured and recommendations use the same known values and filters", async ({ page }, info) => {
     for (const [prefix, lang] of [["/listados", "es"], ["/en/listings", "en"]]) {
-      await page.goto(prefix);
+      await page.goto(`${prefix}?q=Fase%206`);
       const card = (name: string) => page.locator("article").filter({ has: page.getByRole("heading", { name, exact: true }) });
       await expect(card("Apartamento Fase 6")).toContainText("42.5 m²");
       await expect(card("Casa Fase 6")).toContainText("1,500 ft²");

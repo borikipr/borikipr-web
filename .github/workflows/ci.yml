@@ -46,6 +46,7 @@ jobs:
           export MULTILINGUAL_ENABLED=true
           export NEXT_PUBLIC_SITE_URL='http://127.0.0.1:3336'
           export E2E_BASE_URL="$NEXT_PUBLIC_SITE_URL"
+          export E2E_PROPERTY_ORDER_BASE_URL="$E2E_BASE_URL"
           export E2E_PROPERTY_CHARACTERISTICS_FIXTURE=1
           export E2E_PROPERTY_CHARACTERISTICS_PUBLIC=1
           export E2E_PROPERTY_FIXTURE_SESSION_SECRET="$SESSION_SECRET"
@@ -55,5 +56,6 @@ jobs:
           trap 'kill "$server" 2>/dev/null || true' EXIT
           curl --retry 30 --retry-delay 1 --retry-connrefused --silent --fail "$E2E_BASE_URL/admin/login" >/dev/null
           npx playwright test e2e/property-characteristics-admin.spec.ts e2e/property-characteristics-public.spec.ts --workers=1
+          npx playwright test e2e/phase4-public-translations.spec.ts --grep 'property card order' --workers=1
       - name: Whitespace validation
         run: git diff --check
