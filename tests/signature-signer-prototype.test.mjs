@@ -6,6 +6,8 @@ import test, { after, before, beforeEach } from "node:test";
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { PDFDocument } from "pdf-lib";
+import postgres from "postgres";
+import { createSignatureAdminRepository } from "../lib/signatures/admin-repository.ts";
 import { createSignatureDomainServices } from "../lib/signatures/domain/service.ts";
 import { hashSignatureFieldDefinition } from "../lib/signatures/field-definition.ts";
 import { sha256SignatureValue } from "../lib/signatures/domain/crypto.ts";
@@ -32,7 +34,35 @@ function pgliteDatabase(db) {
   return { ...executor(db), begin: (callback) => db.transaction((transaction) => callback(executor(transaction))) };
 }
 
-const db = new PGlite();
+const permissionUrl = process.env.SIGNATURE_PERMISSION_TEST_URL;
+const runtimeName = "borikipr_runtime";
+let fixtureOwner;
+let runtimeDatabase;
+let db;
+
+if (permissionUrl) {
+  const url = new URL(permissionUrl);
+  assert.equal(url.hostname, "127.0.0.1");
+  assert.equal(url.pathname, "/signature_permission_test");
+  assert.equal(url.username, "property_fixture");
+  assert.equal(url.search + url.hash, "");
+  const options = { max: 2, prepare: false, connect_timeout: 5 };
+  fixtureOwner = postgres(url.toString(), options);
+  url.username = runtimeName;
+  url.password = randomUUID();
+  runtimeDatabase = postgres(url.toString(), options);
+  db = {
+    exec: (query) => fixtureOwner.unsafe(query),
+    query: async (query, parameters = []) => ({ rows: await fixtureOwner.unsafe(query, parameters) }),
+    close: () => Promise.all([runtimeDatabase.end(), fixtureOwner.end()]),
+  };
+  // Only this fixture's disposable credentials are interpolated into DDL.
+  await db.exec(`CREATE ROLE ${runtimeName} LOGIN PASSWORD '${url.password}'`);
+} else {
+  db = new PGlite();
+  runtimeDatabase = pgliteDatabase(db);
+}
+const signerDb = async (query, parameters = []) => ({ rows: await runtimeDatabase.unsafe(query, parameters) });
 const clockState = { now: new Date("2031-01-05T12:00:00.000Z") };
 let adminId;
 let services;
@@ -80,6 +110,17 @@ before(async () => {
   adminId = (await db.query(`SELECT id::text FROM public.admin_users LIMIT 1`)).rows[0].id;
   await db.exec(foundationSql); await db.exec(signerSql); await db.exec(deliverySql); await db.exec(privacyBindingSql); await db.exec(privacyHistorySql);
   for (const migration of phase2GovernanceMigrations) await db.exec(migration);
+  if (fixtureOwner) {
+    await db.exec(`
+      CREATE TABLE public.propiedades (id uuid PRIMARY KEY, estado text);
+      CREATE TABLE public.propiedad_imagenes (id uuid PRIMARY KEY REFERENCES public.propiedades(id));
+      GRANT CONNECT ON DATABASE signature_permission_test TO borikipr_runtime;
+      GRANT USAGE ON SCHEMA public TO borikipr_runtime;
+      GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO borikipr_runtime;
+      REVOKE INSERT, UPDATE, DELETE ON public.propiedades, public.propiedad_imagenes FROM borikipr_runtime;
+      GRANT UPDATE (estado) ON public.propiedades TO borikipr_runtime;
+    `);
+  }
 });
 
 beforeEach(async () => {
@@ -89,7 +130,7 @@ beforeEach(async () => {
     public.signature_document_versions, public.signature_documents CASCADE`);
   await db.exec(`TRUNCATE public.signature_delivery_intents, public.signature_consent_versions,
     public.signature_document_type_approvals CASCADE`);
-  services = createSignatureDomainServices({ database: pgliteDatabase(db),
+  services = createSignatureDomainServices({ database: runtimeDatabase,
     eventHmacKey: "phase2d-event-key-at-least-thirty-two-bytes", eventHmacKeyVersion: 1,
     networkEvidenceHmacKey: "phase2d-network-key-at-least-thirty-two-bytes", clock: () => new Date(clockState.now) });
 });
@@ -131,26 +172,26 @@ async function syntheticRequest({ participants = 1, locale = "es-PR" } = {}) {
     rect: { x: 0.52, y: 0.1, width: 0.38, height: 0.08 }, pageGeometryReference: geometry,
     label: "Firma vendedor", required: true, tabOrder: 1, validationLimits: { maxLength: 120 }, actorAdminId: adminId,
     idempotencyKey: randomUUID() }));
-  const rows = (await db.query(`SELECT participant_id::text, field_type, page_index, normalized_x::float8,
+  const rows = (await signerDb(`SELECT participant_id::text, field_type, page_index, normalized_x::float8,
     normalized_y::float8, normalized_width::float8, normalized_height::float8, required, tab_order, validation_limits
     FROM public.signature_fields WHERE document_version_id=$1::uuid`, [draft.documentVersionId])).rows;
   const fieldHash = hashSignatureFieldDefinition({ documentVersionId: draft.documentVersionId, fields: rows.map((row) => ({
     participantId: row.participant_id, fieldType: row.field_type, pageIndex: row.page_index, normalizedX: row.normalized_x,
     normalizedY: row.normalized_y, normalizedWidth: row.normalized_width, normalizedHeight: row.normalized_height,
     required: row.required, tabOrder: row.tab_order, validationLimits: row.validation_limits })) });
-  await db.query(`UPDATE public.signature_document_versions SET field_definition_sha256=$2, locked_at=$3 WHERE id=$1::uuid`, [draft.documentVersionId, fieldHash, clockState.now]);
-  const approval = (await db.query(`INSERT INTO public.signature_document_type_approvals
+  await signerDb(`UPDATE public.signature_document_versions SET field_definition_sha256=$2, locked_at=$3 WHERE id=$1::uuid`, [draft.documentVersionId, fieldHash, clockState.now]);
+  const approval = (await signerDb(`INSERT INTO public.signature_document_type_approvals
     (document_type,status,approval_reference,approval_date,reviewed_by,source_reference,effective_from,legacy_imported,approval_mode)
     VALUES ('ordinary_brokerage_agreement','approved','synthetic-test-only','2031-01-01','synthetic-reviewer','synthetic-only',$1,true,'internal_business')
     RETURNING id::text`, [new Date("2031-01-01T00:00:00Z")])).rows[0];
-  const consent = (await db.query(`INSERT INTO public.signature_consent_versions
+  const consent = (await signerDb(`INSERT INTO public.signature_consent_versions
     (version_identifier,locale,consent_text,consent_text_sha256,status,effective_from,approval_reference,created_by_admin_id,legacy_imported,approval_mode)
     VALUES ($1,$2,$3,$4,'approved',$5,'synthetic-test-only',$6::uuid,true,'internal_business') RETURNING id::text`,
     [locale === "en-US" ? "phase2d-synthetic-en-us-v1" : "phase2d-synthetic-v1", locale,
       locale === "en-US" ? syntheticConsentEnUsText : syntheticConsentText,
       locale === "en-US" ? syntheticConsentEnUsSha : syntheticConsentSha,
       new Date("2031-01-01T00:00:00Z"), adminId])).rows[0];
-  await db.query(`UPDATE public.signature_documents SET document_type_approval_reference='synthetic-test-only',
+  await signerDb(`UPDATE public.signature_documents SET document_type_approval_reference='synthetic-test-only',
     document_type_approval_id=$2::uuid, consent_version_id=$3::uuid,
     privacy_disclosure_version=$5, privacy_disclosure_es_pr_sha256=$6,
     privacy_disclosure_en_us_sha256=$7, privacy_disclosure_effective_from=$8::timestamptz,
@@ -377,8 +418,10 @@ test("session idle expiry fails closed", async () => {
   await assert.rejects(services.getSessionContext({ sessionId: session.sessionId, sessionSecret: session.sessionSecret }), /signature_session_invalid/);
 });
 
-test("synthetic flow finalizes once, writes private outputs, and verifies event chain", async () => {
+async function verifyCompletedSigningFlow() {
   const { fixture, session } = await sessionFixture();
+  const context = await services.getSessionContext({ sessionId: session.sessionId, sessionSecret: session.sessionSecret });
+  assert.ok(context);
   await services.acceptSignerConsent({ sessionId: session.sessionId, sessionSecret: session.sessionSecret, csrfNonce: session.csrfNonce,
     consentVersion: "phase2d-synthetic-v1", consentTextSha256: syntheticConsentSha, locale: "es-PR", idempotencyKey: randomUUID() });
   const values = [{ method: "drawn", strokes: [[{ x: 0.1, y: 0.2 }, { x: 0.7, y: 0.6 }]] },
@@ -401,7 +444,7 @@ test("synthetic flow finalizes once, writes private outputs, and verifies event 
   const storage = { async getSource() { return new Uint8Array(sourceBytes); }, async putSource() { return "existing"; },
     async deleteSourceIfExact() { return false; }, async putFinal(input) { assert.match(input.key, /^signatures\/final\//); objects.set(input.key, input.bytes); return "created"; },
     async putCertificate(input) { assert.match(input.key, /^signatures\/certificates\//); objects.set(input.key, input.bytes); return "created"; } };
-  const runtime = { database: pgliteDatabase(db), domain: services, storage };
+  const runtime = { database: runtimeDatabase, domain: services, storage };
   const concurrent = await Promise.all([
     finalizeCompletedSignatureDocument(fixture.documentId, runtime),
     finalizeCompletedSignatureDocument(fixture.documentId, runtime),
@@ -415,6 +458,9 @@ test("synthetic flow finalizes once, writes private outputs, and verifies event 
     FROM public.signature_documents d JOIN public.signature_document_versions v ON v.id=d.active_version_id WHERE d.id=$1`, [fixture.documentId])).rows[0];
   assert.equal(state.status, "completed"); assert.ok(state.finalized_at); assert.match(state.final_pdf_sha256, /^[0-9a-f]{64}$/); assert.match(state.certificate_sha256, /^[0-9a-f]{64}$/);
   assert.equal(state.final_page_count, state.page_count);
+  const descriptor = await createSignatureAdminRepository(runtimeDatabase).completedDescriptor(fixture.documentId);
+  assert.equal(descriptor?.final.sha256, state.final_pdf_sha256);
+  assert.equal(descriptor?.certificate.sha256, state.certificate_sha256);
   assert.deepEqual(state.certificate_metadata.privacyDisclosure, {
     version: "phase2d-synthetic-privacy-v1", esPrSha256: syntheticPrivacyEsPrSha, enUsSha256: syntheticPrivacyEnUsSha,
     effectiveFrom: "2031-01-01T00:00:00.000Z", approvalReference: "synthetic-test-only",
@@ -437,7 +483,37 @@ test("synthetic flow finalizes once, writes private outputs, and verifies event 
   } finally {
     await certificateTask.destroy();
   }
+}
+
+test("synthetic flow finalizes once, writes private outputs, and verifies event chain", async () => {
+  if (fixtureOwner) await verifyRuntimePermissions(false);
+  await verifyCompletedSigningFlow();
 });
+
+if (fixtureOwner) test("synthetic flow completes with final runtime property grants", async () => {
+  await db.exec(`GRANT INSERT, UPDATE, DELETE ON public.propiedades, public.propiedad_imagenes TO borikipr_runtime;
+    REVOKE UPDATE (estado) ON public.propiedades FROM borikipr_runtime;`);
+  await verifyRuntimePermissions(true);
+  await verifyCompletedSigningFlow();
+});
+
+async function verifyRuntimePermissions(finalGrants) {
+  const [permissions] = await runtimeDatabase.unsafe(`SELECT current_user AS role,
+    has_schema_privilege('public', 'CREATE') AS schema_create,
+    has_table_privilege('public.signature_documents', 'TRUNCATE') AS signature_truncate,
+    has_table_privilege('public.propiedades', 'INSERT') AS property_insert,
+    has_table_privilege('public.propiedad_imagenes', 'UPDATE') AS image_update,
+    has_column_privilege('public.propiedades', 'estado', 'UPDATE') AS status_update,
+    pg_get_userbyid(relowner) AS signature_owner,
+    rolsuper OR rolcreaterole OR rolcreatedb OR rolbypassrls AS elevated
+    FROM pg_roles, pg_class WHERE rolname=current_user
+      AND pg_class.oid='public.signature_documents'::regclass`);
+  assert.deepEqual({ ...permissions }, {
+    role: runtimeName, schema_create: false, signature_truncate: false,
+    property_insert: finalGrants, image_update: finalGrants,
+    status_update: true, signature_owner: "property_fixture", elevated: false,
+  });
+}
 
 test("temporary final-output failure retries safely without duplicate finalization", async () => {
   const { fixture, session } = await sessionFixture();
@@ -457,7 +533,7 @@ test("temporary final-output failure retries safely without duplicate finalizati
     async putFinal(input) { if (failFinal) { failFinal = false; throw new Error("synthetic_temporary_storage_failure"); }
       objects.set(input.key, input.bytes); return "created"; },
     async putCertificate(input) { objects.set(input.key, input.bytes); return "created"; } };
-  const runtime = { database: pgliteDatabase(db), domain: services, storage };
+  const runtime = { database: runtimeDatabase, domain: services, storage };
   await assert.rejects(finalizeCompletedSignatureDocument(fixture.documentId, runtime), /synthetic_temporary_storage_failure/);
   const beforeRetry = (await db.query(`SELECT finalized_at FROM public.signature_document_versions WHERE id=$1`, [fixture.documentVersionId])).rows[0];
   assert.equal(beforeRetry.finalized_at, null);

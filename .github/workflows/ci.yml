@@ -27,7 +27,7 @@ jobs:
           node-version: 22.23.1
           cache: npm
       - run: npm ci
-      - name: Independent PostgreSQL property write tests
+      - name: Independent PostgreSQL property and signature runtime tests
         shell: bash
         run: |
           container="$(docker run --rm -d -p 127.0.0.1::5432 \
@@ -53,6 +53,9 @@ jobs:
           done
           PROPERTY_CONCURRENCY_TEST_URL="postgresql://property_fixture:fixture@127.0.0.1:$port/property_concurrency_test" \
             npx tsx --test tests/property-characteristics-postgres.test.mjs
+          docker exec "$container" createdb -U property_fixture signature_permission_test
+          SIGNATURE_PERMISSION_TEST_URL="postgresql://property_fixture:fixture@127.0.0.1:$port/signature_permission_test" \
+            npx tsx --test --test-name-pattern='^synthetic flow' tests/signature-signer-prototype.test.mjs
       - run: npm test
       - run: npx tsx --test tests/property-characteristics-admin.test.mjs tests/property-characteristics-public.test.mjs tests/property-brochure.test.mjs
       - run: npm run migration:validate
