@@ -365,22 +365,22 @@ export async function renderHomePage(locale: AppLocale) {
                           </p>
 
                           <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-[#4d4d4d]">
-                            {item.habitaciones !== null && item.habitaciones !== undefined && (
+                            {item.characteristics.bedrooms !== null && (
                               <span
                                 className="inline-flex items-center gap-1.5"
-                                aria-label={`${copy.listings.bedrooms}: ${item.habitaciones}`}
+                                aria-label={`${copy.listings.bedrooms}: ${item.characteristics.bedrooms}`}
                               >
                                 <BedDouble className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-                                <span aria-hidden="true">{item.habitaciones}</span>
+                                <span aria-hidden="true">{item.characteristics.bedrooms}</span>
                               </span>
                             )}
-                            {item.banos !== null && item.banos !== undefined && (
+                            {item.characteristics.bathrooms !== null && (
                               <span
                                 className="inline-flex items-center gap-1.5"
-                                aria-label={`${copy.listings.bathrooms}: ${item.banos}`}
+                                aria-label={`${copy.listings.bathrooms}: ${item.characteristics.bathrooms}`}
                               >
                                 <Bath className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-                                <span aria-hidden="true">{item.banos}</span>
+                                <span aria-hidden="true">{item.characteristics.bathrooms}</span>
                               </span>
                             )}
                             <span>

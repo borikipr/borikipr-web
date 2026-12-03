@@ -11,10 +11,9 @@ import {
   getPropiedadBySlug,
   getPropiedadesSimilares,
 } from "@/lib/queries/propiedades";
-import { TipoPropiedad } from "@/data/listados";
+import { getPublicCharacteristicFacts, getPropertyCharacteristicMetadata } from "@/lib/property-characteristics";
 import WhatsAppTrackerButton from "@/components/WhatsAppTrackerButton";
 import ListingProfessionalCard from "@/components/ListingProfessionalCard";
-import type { PublicListingProfessional } from "@/lib/queries/propiedades";
 import {
   SITE_NAME,
   breadcrumbJsonLd,
@@ -38,32 +37,6 @@ type EstadoPropiedad =
   | "bajo_contrato"
   | "vendida"
   | "rentada";
-
-type PropiedadDB = {
-  id: string;
-  slug: string;
-  titulo: string;
-  descripcion: string;
-  municipio: string;
-  sector_comunidad?: string | null;
-  precio: string | number;
-  tipo_negocio: TipoNegocio;
-  tipo_propiedad: TipoPropiedad;
-  habitaciones: number;
-  banos: number;
-  estacionamientos: number;
-  metros_cuadrados: number;
-  estado: EstadoPropiedad;
-  destacado: boolean;
-  imagenes: string[];
-  origen_listado: "propio" | "co_broke" | "externo";
-  corredor_colaborador_nombre?: string;
-  corredor_colaborador_empresa?: string;
-  enlace_original?: string;
-  formulario_showing_activo?: boolean;
-  fecha_showing?: string | Date | null;
-  listing_professional?: PublicListingProfessional | null;
-};
 
 function formatoPrecio(
   precio: number,
@@ -119,7 +92,7 @@ function buildAbsoluteImageUrl(imageUrl: string) {
 }
 
 const getLocalizedPropertyDetail = cache(async (slug: string, locale: AppLocale) => {
-  const source = (await getPropiedadBySlug(slug)) as unknown as PropiedadDB | null;
+  const source = await getPropiedadBySlug(slug);
   if (!source) return null;
   if (locale !== ENGLISH_LOCALE) {
     return { source, display: source, titlePublishable: true, descriptionPublishable: true };
@@ -196,13 +169,13 @@ export async function renderPropertyDetailPage({
   }
   const sourceRow = localized.source;
 
-  const sourceSimilarRows = (await getPropiedadesSimilares(
+  const sourceSimilarRows = await getPropiedadesSimilares(
     sourceRow.slug,
     sourceRow.municipio,
     sourceRow.tipo_negocio,
     sourceRow.tipo_propiedad,
     3
-  )) as unknown as PropiedadDB[];
+  );
   const similaresRows = await overlayPropertyTranslations({ properties: sourceSimilarRows, locale });
   const row = localized.display;
 
@@ -216,10 +189,7 @@ export async function renderPropertyDetailPage({
     precio: Number(row.precio),
     tipoNegocio: row.tipo_negocio,
     tipoPropiedad: row.tipo_propiedad,
-    habitaciones: row.habitaciones,
-    banos: row.banos,
-    estacionamientos: row.estacionamientos,
-    metrosCuadrados: row.metros_cuadrados,
+    characteristics: row.characteristics,
     estado: row.estado,
     destacado: row.destacado,
     imagenes:
@@ -227,9 +197,6 @@ export async function renderPropertyDetailPage({
         ? row.imagenes
         : ["/og-image.jpg"],
     origenListado: row.origen_listado,
-    corredorColaboradorNombre: row.corredor_colaborador_nombre,
-    corredorColaboradorEmpresa: row.corredor_colaborador_empresa,
-    enlaceOriginal: row.enlace_original,
     formularioShowingActivo: row.formulario_showing_activo,
     fechaShowing: row.fecha_showing,
     listingProfessional: sourceRow.listing_professional ?? null,
@@ -304,15 +271,7 @@ ${propiedadUrl}`
         addressRegion: "PR",
         addressCountry: "US",
       },
-      numberOfBedrooms: propiedad.habitaciones || undefined,
-      numberOfBathroomsTotal: propiedad.banos || undefined,
-      floorSize: propiedad.metrosCuadrados
-        ? {
-            "@type": "QuantitativeValue",
-            value: propiedad.metrosCuadrados,
-            unitCode: "MTK",
-          }
-        : undefined,
+      ...getPropertyCharacteristicMetadata(propiedad.characteristics),
     },
     seller: {
       "@type": "RealEstateAgent",
@@ -420,29 +379,12 @@ ${propiedadUrl}`
                     <p className="mt-1">{estadoLabel(propiedad.estado, copy)}</p>
                   </div>
 
-                  <div>
-                    <p className="font-semibold text-[#000000]">{copy.facts.bedrooms}</p>
-                    <p className="mt-1">{propiedad.habitaciones}</p>
-                  </div>
-
-                  <div>
-                    <p className="font-semibold text-[#000000]">{copy.facts.bathrooms}</p>
-                    <p className="mt-1">{propiedad.banos}</p>
-                  </div>
-
-                  <div>
-                    <p className="font-semibold text-[#000000]">
-                      {copy.facts.parking}
-                    </p>
-                    <p className="mt-1">{propiedad.estacionamientos}</p>
-                  </div>
-
-                  <div>
-                    <p className="font-semibold text-[#000000]">
-                      {copy.facts.squareMeters}
-                    </p>
-                    <p className="mt-1">{propiedad.metrosCuadrados}</p>
-                  </div>
+                  {getPublicCharacteristicFacts(propiedad.characteristics, locale).map(({ key, label, value }) => (
+                    <div key={key} className="min-w-0">
+                      <p className="font-semibold text-[#000000]">{label}</p>
+                      <p className="mt-1 break-words">{value}</p>
+                    </div>
+                  ))}
                 </div>
 
                 <PropertyShareKit
@@ -673,10 +615,10 @@ ${propiedadUrl}`
 
                         <div className="mt-4 flex flex-wrap gap-4 text-sm text-[#4d4d4d]">
                           <span>{dictionary.listingsPage.propertyTypes[item.tipo_propiedad]}</span>
-                          {item.habitaciones > 0 && (
-                            <span>{item.habitaciones} {copy.bedroomShort}</span>
+                          {item.characteristics.bedrooms !== null && (
+                            <span>{item.characteristics.bedrooms} {copy.bedroomShort}</span>
                           )}
-                          {item.banos > 0 && <span>{item.banos} {copy.bathroomShort}</span>}
+                          {item.characteristics.bathrooms !== null && <span>{item.characteristics.bathrooms} {copy.bathroomShort}</span>}
                         </div>
 
                         <div className="mt-6">

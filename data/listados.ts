@@ -1,10 +1,7 @@
+import type { PropertyCharacteristics, PropertyType } from "../lib/property-characteristics";
+
 export type TipoNegocio = "venta" | "renta";
-export type TipoPropiedad =
-  | "Casa"
-  | "Apartamento"
-  | "Condominio"
-  | "Terreno"
-  | "Comercial";
+export type TipoPropiedad = PropertyType;
 
 export type EstadoPropiedad =
   | "disponible"
@@ -24,10 +21,7 @@ export interface Propiedad {
   precio: number;
   tipoNegocio: TipoNegocio;
   tipoPropiedad: TipoPropiedad;
-  habitaciones: number;
-  banos: number;
-  estacionamientos: number;
-  metrosCuadrados: number;
+  characteristics: PropertyCharacteristics;
   estado: EstadoPropiedad;
   imagenes: string[];
   destacado?: boolean;

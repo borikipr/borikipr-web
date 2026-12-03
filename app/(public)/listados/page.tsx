@@ -114,10 +114,7 @@ export async function renderListingsPage({
     precio: Number(p.precio),
     tipo_negocio: p.tipo_negocio,
     tipo_propiedad: p.tipo_propiedad as TipoPropiedad,
-    habitaciones: p.habitaciones,
-    banos: p.banos,
-    estacionamientos: p.estacionamientos,
-    metros_cuadrados: p.metros_cuadrados,
+    characteristics: p.characteristics,
     estado: p.estado,
     destacado: p.destacado,
     imagenes:

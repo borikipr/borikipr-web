@@ -18,6 +18,10 @@ import { syncPropertyTranslationIntents } from "@/lib/i18n/translations/source-i
 import { invalidateEnglishPublicTranslationPaths } from "@/lib/i18n/translations/public-revalidation";
 import { listingResponsibilityErrorMessage, parseListingResponsibleUserId, validateListingResponsibleProfessionalForUpdate, writeListingResponsibilityEvent } from "@/lib/admin/listing-responsibility";
 import { haveSameOrderedPropertyImages } from "@/lib/admin/property-edit";
+import { isPropertyType, PropertyCharacteristicsError, validatePropertyCharacteristics } from "@/lib/property-characteristics";
+import { lockPropertyForEdit, propertyCharacteristicsWritesEnabled, writePropertyCharacteristics } from "@/lib/admin/property-characteristics-write";
+
+const isolatedWritesMessage = "La edición de características está disponible únicamente en un entorno local aislado durante la integración.";
 
 async function revalidateEnglishProperty(propertyId: string, propertySlug: string) {
   try {
@@ -40,17 +44,11 @@ function revalidatePublicProperties() {
 export type CreatePropiedadState = {
   error: string;
   listingResponsibleError?: string;
+  characteristicsError?: string;
 };
 
 const municipiosValidos = new Set(municipiosPR);
 const tiposNegocioValidos = new Set(["venta", "renta"]);
-const tiposPropiedadValidos = new Set([
-  "Casa",
-  "Apartamento",
-  "Condominio",
-  "Terreno",
-  "Comercial",
-]);
 const estadosValidos = new Set([
   "disponible",
   "coming_soon",
@@ -134,6 +132,7 @@ export async function createPropiedadAction(
   formData: FormData
 ): Promise<CreatePropiedadState> {
   const access = await requireAdminSession();
+  if (!propertyCharacteristicsWritesEnabled()) return { error: isolatedWritesMessage };
 
   const titulo = String(formData.get("titulo") || "").trim();
   const descripcion = String(formData.get("descripcion") || "").trim();
@@ -142,12 +141,6 @@ export async function createPropiedadAction(
   const precioRaw = String(formData.get("precio") || "").trim();
   const tipoNegocio = String(formData.get("tipo_negocio") || "").trim();
   const tipoPropiedad = String(formData.get("tipo_propiedad") || "").trim();
-  const habitacionesRaw = String(formData.get("habitaciones") || "").trim();
-  const banosRaw = String(formData.get("banos") || "").trim();
-  const estacionamientosRaw = String(
-    formData.get("estacionamientos") || ""
-  ).trim();
-  const metrosRaw = String(formData.get("metros_cuadrados") || "").trim();
   const estado = String(formData.get("estado") || "").trim();
   const destacado = formData.get("destacado") === "on";
   const imagenesRaw = String(formData.get("imagenes") || "").trim();
@@ -204,7 +197,7 @@ export async function createPropiedadAction(
     return { error: "Selecciona un tipo de negocio válido." };
   }
 
-  if (!tiposPropiedadValidos.has(tipoPropiedad as never)) {
+  if (!isPropertyType(tipoPropiedad)) {
     return { error: "Selecciona un tipo de propiedad válido." };
   }
 
@@ -223,10 +216,6 @@ export async function createPropiedadAction(
   const precio = estado === "coming_soon" && !precioRaw
     ? 0
     : parsePositiveNumber(precioRaw);
-  const habitaciones = parsePositiveNumber(habitacionesRaw || "0");
-  const banos = parsePositiveNumber(banosRaw || "0");
-  const estacionamientos = parsePositiveNumber(estacionamientosRaw || "0");
-  const metrosCuadrados = parsePositiveNumber(metrosRaw || "0");
 
   if (precio === null || (estado !== "coming_soon" && !precioRaw)) {
     return { error: "El precio debe ser un número válido." };
@@ -240,18 +229,6 @@ export async function createPropiedadAction(
     return { error: "Indica fecha y hora para activar el formulario de Open House." };
   }
 
-  if (
-    habitaciones === null ||
-    banos === null ||
-    estacionamientos === null ||
-    metrosCuadrados === null
-  ) {
-    return {
-      error:
-        "Habitaciones, baños, estacionamientos y metros deben ser válidos.",
-    };
-  }
-
   const imagenes = imagenesRaw
     .split(",")
     .map((img) => img.trim())
@@ -260,6 +237,8 @@ export async function createPropiedadAction(
   let insertadaId = "";
 
   try {
+    const characteristics = validatePropertyCharacteristics(formData, tipoPropiedad);
+    if (!characteristics) throw new Error("Missing creation characteristics.");
     insertadaId = await sql.begin(async (transaction) => {
       if (responsibilityInput.value && !(await validateListingResponsibleProfessionalForUpdate(transaction, responsibilityInput.value))) throw new Error("listing_responsibility_unavailable");
       const insertadas = await transaction.unsafe<{ id: string }[]>(
@@ -313,10 +292,8 @@ export async function createPropiedadAction(
           precio,
           tipoNegocio,
           tipoPropiedad,
-          habitaciones,
-          banos,
-          estacionamientos,
-          metrosCuadrados,
+          // Legacy NOT NULL placeholders. Reviewed values are stored separately.
+          0, 0, 0, 0,
           estado,
           destacado,
           origenListado,
@@ -344,6 +321,7 @@ export async function createPropiedadAction(
 
       const insertada = insertadas[0];
       if (!insertada) throw new Error("Property was not created.");
+      await writePropertyCharacteristics(transaction, insertada.id, characteristics);
       if (responsibilityInput.value) await writeListingResponsibilityEvent(transaction, { propertyId: insertada.id, previousResponsibleUserId: null, nextResponsibleUserId: responsibilityInput.value, actorAdminUserId: access.user.id });
 
       for (let i = 0; i < imagenes.length; i++) {
@@ -369,6 +347,7 @@ export async function createPropiedadAction(
     revalidatePath("/");
     await revalidateEnglishProperty(insertadaId, slug);
   } catch (error) {
+    if (error instanceof PropertyCharacteristicsError) return { error: "", characteristicsError: error.message };
     if (error instanceof Error && error.message === "listing_responsibility_unavailable") return { error: "", listingResponsibleError: listingResponsibilityErrorMessage("listing_responsibility_unavailable") };
     console.error("CREATE PROPIEDAD ERROR:", error);
     return { error: "No se pudo crear la propiedad." };
@@ -380,6 +359,7 @@ export async function createPropiedadAction(
 export type UpdatePropiedadState = {
   error: string;
   listingResponsibleError?: string;
+  characteristicsError?: string;
 };
 
 export async function updatePropiedadAction(
@@ -387,6 +367,7 @@ export async function updatePropiedadAction(
   formData: FormData
 ): Promise<UpdatePropiedadState> {
   const access = await requireAdminSession();
+  if (!propertyCharacteristicsWritesEnabled()) return { error: isolatedWritesMessage };
 
   const id = String(formData.get("id") || "").trim();
   const slugRaw = String(formData.get("slug") || "");
@@ -397,12 +378,6 @@ export async function updatePropiedadAction(
   const precioRaw = String(formData.get("precio") || "").trim();
   const tipoNegocio = String(formData.get("tipo_negocio") || "").trim();
   const tipoPropiedad = String(formData.get("tipo_propiedad") || "").trim();
-  const habitacionesRaw = String(formData.get("habitaciones") || "").trim();
-  const banosRaw = String(formData.get("banos") || "").trim();
-  const estacionamientosRaw = String(
-    formData.get("estacionamientos") || ""
-  ).trim();
-  const metrosRaw = String(formData.get("metros_cuadrados") || "").trim();
   const estado = String(formData.get("estado") || "").trim();
   const destacado = formData.get("destacado") === "on";
   const imagenesRaw = String(formData.get("imagenes") || "").trim();
@@ -456,7 +431,7 @@ export async function updatePropiedadAction(
     return { error: "Selecciona un tipo de negocio válido." };
   }
 
-  if (!tiposPropiedadValidos.has(tipoPropiedad as never)) {
+  if (!isPropertyType(tipoPropiedad)) {
     return { error: "Selecciona un tipo de propiedad válido." };
   }
 
@@ -468,44 +443,6 @@ export async function updatePropiedadAction(
     return { error: "Selecciona un origen de listado válido." };
   }
 
-  const propiedadActualRows = await sql<{
-    origen_listado: string;
-    pregunta_personalizada: string | null;
-    acepta_cdbg: boolean | null;
-    tiene_placas_solares: boolean | null;
-    cantidad_placas: number | null;
-  }[]>`
-    SELECT
-      origen_listado,
-      pregunta_personalizada,
-      acepta_cdbg,
-      tiene_placas_solares,
-      cantidad_placas
-    FROM propiedades
-    WHERE id = ${id}
-    LIMIT 1
-  `;
-  const propiedadActual = propiedadActualRows[0];
-  const origenActual = propiedadActual?.origen_listado;
-
-  if (!origenActual) {
-    return { error: "No se encontró la propiedad a editar." };
-  }
-
-  const preguntaPersonalizada =
-    propiedadActual.pregunta_personalizada || "";
-  const aceptaCdbg = propiedadActual.acepta_cdbg === true;
-  const tienePlacasSolares =
-    propiedadActual.tiene_placas_solares === true;
-  const cantidadPlacas = propiedadActual.cantidad_placas ?? 0;
-
-  if (origenListado === "externo" && origenActual !== "externo") {
-    return {
-      error:
-        "Externo / referencia es un origen legado y no está disponible para este listado.",
-    };
-  }
-
   if (origenListado === "co_broke" && !corredorNombre) {
     return { error: "El nombre del corredor colaborador es requerido para co-broke." };
   }
@@ -513,33 +450,13 @@ export async function updatePropiedadAction(
   const precio = estado === "coming_soon" && !precioRaw
     ? 0
     : parsePositiveNumber(precioRaw);
-  const habitaciones = parsePositiveNumber(habitacionesRaw || "0");
-  const banos = parsePositiveNumber(banosRaw || "0");
-  const estacionamientos = parsePositiveNumber(estacionamientosRaw || "0");
-  const metrosCuadrados = parsePositiveNumber(metrosRaw || "0");
 
   if (precio === null || (estado !== "coming_soon" && !precioRaw)) {
     return { error: "El precio debe ser un número válido." };
   }
 
-  if (cantidadPlacas === null) {
-    return { error: "La cantidad de placas debe ser un numero valido." };
-  }
-
   if (formularioShowingActivo && !fechaShowing) {
     return { error: "Indica fecha y hora para activar el formulario de Open House." };
-  }
-
-  if (
-    habitaciones === null ||
-    banos === null ||
-    estacionamientos === null ||
-    metrosCuadrados === null
-  ) {
-    return {
-      error:
-        "Habitaciones, baños, estacionamientos y metros deben ser válidos.",
-    };
   }
 
   const slugExistente = await sql`
@@ -561,25 +478,16 @@ export async function updatePropiedadAction(
 
   try {
     const transition = await sql.begin(async (transaction) => {
-      const lockedRows = await transaction.unsafe<{
-        estado: string;
-        titulo: string;
-        descripcion: string;
-        listing_responsible_user_id: string | null;
-      }[]>(
-        `SELECT estado, titulo, descripcion, listing_responsible_user_id::text
-           FROM public.propiedades
-          WHERE id = $1::uuid
-          LIMIT 1
-          FOR UPDATE`,
-        [id]
-      );
-      const locked = lockedRows[0];
-      if (!locked) throw new Error("Property not found.");
+      const locked = await lockPropertyForEdit(transaction, id, formData);
+      if (origenListado === "externo" && locked.origen_listado !== "externo") {
+        throw new Error("property_legacy_origin_unavailable");
+      }
+      const characteristics = validatePropertyCharacteristics(formData, tipoPropiedad, locked);
       const nextResponsibleUserId = responsibilityInput.value;
       if (origenListado === "propio" && !nextResponsibleUserId) throw new Error("listing_responsibility_required");
       if (nextResponsibleUserId && !(await validateListingResponsibleProfessionalForUpdate(transaction, nextResponsibleUserId))) throw new Error("listing_responsibility_unavailable");
 
+      // Keep historical characteristics and settings absent from the form untouched.
       const actualizadas = await transaction.unsafe<{ id: string }[]>(
         `UPDATE public.propiedades
             SET slug = $1,
@@ -590,38 +498,30 @@ export async function updatePropiedadAction(
                 precio = $6,
                 tipo_negocio = $7,
                 tipo_propiedad = $8,
-                habitaciones = $9,
-                banos = $10,
-                estacionamientos = $11,
-                metros_cuadrados = $12,
-                estado = $13,
-                destacado = $14,
-                origen_listado = $15,
-                listing_responsible_user_id = $16::uuid,
-                corredor_colaborador_nombre = $17,
-                corredor_colaborador_empresa = $18,
-                corredor_colaborador_contacto = $19,
-                enlace_original = $20,
-                permiso_publicar_web = $21,
-                permiso_usar_fotos = $22,
-                notas_internas = $23,
-                formulario_showing_activo = $24,
-                fecha_showing = $25,
-                requiere_precalificacion = $26,
-                pregunta_personalizada = $27,
-                tiene_placas_solares = $28,
-                cantidad_placas = $29,
-                placas_en_lease = $30,
-                open_house_solar_question_enabled = $31,
-                acepta_cdbg = $32,
+                estado = $9,
+                destacado = $10,
+                origen_listado = $11,
+                listing_responsible_user_id = $12::uuid,
+                corredor_colaborador_nombre = $13,
+                corredor_colaborador_empresa = $14,
+                corredor_colaborador_contacto = $15,
+                enlace_original = $16,
+                permiso_publicar_web = $17,
+                permiso_usar_fotos = $18,
+                notas_internas = $19,
+                formulario_showing_activo = $20,
+                fecha_showing = $21,
+                requiere_precalificacion = $22,
+                placas_en_lease = $23,
+                open_house_solar_question_enabled = $24,
                 configuracion_formulario = CASE
                   WHEN configuracion_formulario IS NULL THEN
-                    jsonb_build_object('notas_compradores', $33::text)
+                    jsonb_build_object('notas_compradores', $25::text)
                   WHEN jsonb_typeof(configuracion_formulario) = 'object' THEN
-                    configuracion_formulario || jsonb_build_object('notas_compradores', $33::text)
+                    configuracion_formulario || jsonb_build_object('notas_compradores', $25::text)
                   ELSE configuracion_formulario
                 END
-          WHERE id = $34::uuid
+          WHERE id = $26::uuid
           RETURNING id::text`,
         [
           slug,
@@ -632,10 +532,6 @@ export async function updatePropiedadAction(
           precio,
           tipoNegocio,
           tipoPropiedad,
-          habitaciones,
-          banos,
-          estacionamientos,
-          metrosCuadrados,
           estado,
           destacado,
           origenListado,
@@ -650,17 +546,14 @@ export async function updatePropiedadAction(
           formularioShowingActivo,
           fechaShowing,
           requierePrecalificacion,
-          preguntaPersonalizada || null,
-          tienePlacasSolares,
-          cantidadPlacas,
           placasEnLease,
           openHouseSolarQuestionEnabled,
-          aceptaCdbg,
           notasCompradores,
           id,
         ]
       );
       if (!actualizadas[0]) throw new Error("Property not found.");
+      if (characteristics) await writePropertyCharacteristics(transaction, id, characteristics);
       await writeListingResponsibilityEvent(transaction, { propertyId: id, previousResponsibleUserId: locked.listing_responsible_user_id, nextResponsibleUserId, actorAdminUserId: access.user.id });
 
       const existingImageRows = await transaction.unsafe<{ url: string }[]>(
@@ -737,6 +630,10 @@ export async function updatePropiedadAction(
     revalidatePath("/");
     await revalidateEnglishProperty(id, slug);
   } catch (error) {
+    if (error instanceof PropertyCharacteristicsError) return { error: "", characteristicsError: error.message };
+    if (error instanceof Error && error.message === "property_legacy_origin_unavailable") {
+      return { error: "Externo / referencia es un origen legado y no está disponible para este listado." };
+    }
     if (error instanceof Error && (error.message === "listing_responsibility_required" || error.message === "listing_responsibility_unavailable")) return { error: "", listingResponsibleError: listingResponsibilityErrorMessage(error.message) };
     console.error("UPDATE PROPIEDAD ERROR:", error);
     return { error: "No se pudo actualizar la propiedad." };

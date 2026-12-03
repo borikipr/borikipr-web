@@ -8,6 +8,8 @@ import { municipiosPR } from "@/data/municipios";
 import { createPropiedadAction, type CreatePropiedadState } from "../actions";
 import ImagenesUploader from "../ImagenesUploader";
 import PropertyMediaManager from "../PropertyMediaManager";
+import PropertyCharacteristicsFields, { usePropertyCharacteristicsValidation } from "../PropertyCharacteristicsFields";
+import { propertyTypes } from "@/lib/property-characteristics";
 import { formatPropertyLocation, getSectoresForMunicipio } from "@/lib/puerto-rico-sectores";
 import type { ListingResponsibleProfessional } from "@/lib/admin/listing-responsibility";
 
@@ -80,6 +82,7 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
   const [descripcion, setDescripcion] = useState("");
   const [tipoNegocio, setTipoNegocio] = useState("");
   const [tipoPropiedad, setTipoPropiedad] = useState("");
+  const characteristicsValidation = usePropertyCharacteristicsValidation(tipoPropiedad);
   const [estado, setEstado] = useState("disponible");
 
   const imagenesPreview = useMemo(
@@ -142,7 +145,7 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
           <ImagenesUploader onUploaded={handleUploaded} />
 
           <div className="property-editor-surface">
-            <form action={formAction} className="property-editor-form">
+            <form action={formAction} onSubmit={characteristicsValidation.onSubmit} className="property-editor-form">
               <div className="property-form-section-heading"><span>01</span><div><h2>Información principal</h2><p>Identidad, ubicación y datos comerciales del listado.</p></div></div>
               <div className="grid gap-6 md:grid-cols-2">
                 <div className="space-y-2">
@@ -291,86 +294,15 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
                     required
                   >
                     <option value="">Selecciona</option>
-                    <option value="Casa">Casa</option>
-                    <option value="Apartamento">Apartamento</option>
-                    <option value="Condominio">Condominio</option>
-                    <option value="Terreno">Terreno</option>
-                    <option value="Comercial">Comercial</option>
+                    {propertyTypes.map((type) => <option key={type} value={type}>{type}</option>)}
                   </select>
                 </div>
               </div>
 
               <div className="property-form-section-heading"><span>02</span><div><h2>Características</h2><p>Detalles físicos, estado y prioridad de publicación.</p></div></div>
+              <PropertyCharacteristicsFields type={tipoPropiedad} error={characteristicsValidation.error || state.characteristicsError} />
               <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-6">
-                <div className="space-y-2">
-                  <label
-                    htmlFor="habitaciones"
-                    className="text-sm font-medium text-[#000000]"
-                  >
-                    Habitaciones
-                  </label>
-                  <input
-                    id="habitaciones"
-                    name="habitaciones"
-                    type="number"
-                    min="0"
-                    defaultValue="0"
-                    className="input-premium"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label
-                    htmlFor="banos"
-                    className="text-sm font-medium text-[#000000]"
-                  >
-                    Baños
-                  </label>
-                  <input
-                    id="banos"
-                    name="banos"
-                    type="number"
-                    min="0"
-                    defaultValue="0"
-                    className="input-premium"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label
-                    htmlFor="estacionamientos"
-                    className="text-sm font-medium text-[#000000]"
-                  >
-                    Estacionamientos
-                  </label>
-                  <input
-                    id="estacionamientos"
-                    name="estacionamientos"
-                    type="number"
-                    min="0"
-                    defaultValue="0"
-                    className="input-premium"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label
-                    htmlFor="metros_cuadrados"
-                    className="text-sm font-medium text-[#000000]"
-                  >
-                    Metros cuadrados
-                  </label>
-                  <input
-                    id="metros_cuadrados"
-                    name="metros_cuadrados"
-                    type="number"
-                    min="0"
-                    defaultValue="0"
-                    className="input-premium"
-                  />
-                </div>
-
-                <div className="space-y-2">
+               <div className="space-y-2">
                   <label
                     htmlFor="estado"
                     className="text-sm font-medium text-[#000000]"
@@ -760,7 +692,7 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
               <PropertyMediaManager items={imagenesPreview} onChange={(urls) => setImagenesValue(urls.join(", "))} />
 
               {state.error && (
-                <p className="text-sm text-red-600">{state.error}</p>
+                <p className="text-sm text-red-600" role="alert">{state.error}</p>
               )}
 
               <div className="property-save-bar">

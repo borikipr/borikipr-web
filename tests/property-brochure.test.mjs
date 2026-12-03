@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import test from "node:test";
 import { PDFDocument } from "pdf-lib";
 import QRCode from "qrcode";
@@ -10,6 +11,7 @@ import {
   propertyBrochureMetrics,
 } from "../lib/brochures/property-brochure.ts";
 import { mapPropertyBrochureRow } from "../lib/brochures/property-brochure-data.ts";
+import { getPublicCharacteristicFacts, resolvePublicCharacteristics } from "../lib/property-characteristics.ts";
 import {
   BROCHURE_IMAGE_LIMITS,
   detectSupportedImageFormat,
@@ -19,47 +21,46 @@ import {
 
 const source = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
-function propertyFixture(overrides = {}) {
+function rowFixture({ slug = "casa-prueba-ponce", type = "Casa", legacy = [0, 0, 0, 0],
+  counts = [3, 2, 1], construction = ["125", "m2", false], land = [null, null, false],
+  reviewed = true, overrides = {} } = {}) {
   return {
-    title: "Casa de prueba en Ponce",
-    slug: "casa-prueba-ponce",
-    municipality: "Ponce",
-    sector: "Coto Laurel",
-    transactionType: "venta",
-    propertyType: "Casa",
-    status: "disponible",
-    price: 146000,
-    bedrooms: 3,
-    bathrooms: 2,
-    parking: 1,
-    squareMeters: 125,
-    description: "Primer párrafo de la propiedad.\n\nSegundo párrafo con más detalles.",
-    featured: false,
-    canonicalUrl: "https://borikipr.com/listados/casa-prueba-ponce",
-    imageUrls: [],
-    professional: {
-      displayName: "Ivonne Erickson",
+    titulo: "Casa de prueba en Ponce", slug, municipio: "Ponce", sector_comunidad: "Sector de prueba",
+    tipo_negocio: "venta", tipo_propiedad: type, estado: "disponible", precio: 146000,
+    habitaciones: legacy[0], banos: legacy[1], estacionamientos: legacy[2], metros_cuadrados: legacy[3],
+    caracteristicas_revisadas: reviewed,
+    habitaciones_confirmadas: counts[0], banos_confirmados: counts[1], estacionamientos_confirmados: counts[2],
+    area_construccion_valor: construction[0], area_construccion_unidad: construction[1], area_construccion_aproximada: construction[2],
+    area_terreno_valor: land[0], area_terreno_unidad: land[1], area_terreno_aproximada: land[2],
+    descripcion: "Primer párrafo de la propiedad.\n\nSegundo párrafo con más detalles en Peñuelas.",
+    destacado: false, imagenes: [],
+    listing_professional: {
+      displayName: "Profesional de Prueba",
       avatarUrl: null,
       roleId: "real_estate_broker",
-      licenseNumber: "C-25961",
-      whatsappPhoneE164: "+17876774900",
+      licenseNumber: "FIXTURE",
+      whatsappPhoneE164: "+17875550101",
     },
     ...overrides,
   };
 }
 
+function propertyFixture(overrides = {}) {
+  return { ...mapPropertyBrochureRow(rowFixture()), ...overrides };
+}
+
 test("brochure DTO is an explicit public-safe allowlist with clean canonical URL", () => {
-  const mapped = mapPropertyBrochureRow({
+  const mapped = mapPropertyBrochureRow(rowFixture({ overrides: {
     titulo: " Propiedad ", slug: "propiedad-ponce", municipio: " Ponce ", sector_comunidad: null,
     tipo_negocio: "venta", tipo_propiedad: "Casa", estado: "disponible", precio: "100000",
     habitaciones: 3, banos: 2, estacionamientos: 1, metros_cuadrados: 120,
     descripcion: " Descripción ", destacado: false, imagenes: ["https://img.borikipr.com/propiedades/a.jpg", null],
     listing_professional: null,
     account_email: "forbidden@example.com", notas_internas: "forbidden", configuracion_formulario: { private: true },
-  });
+  } }));
   assert.deepEqual(Object.keys(mapped).sort(), [
-    "bathrooms", "bedrooms", "canonicalUrl", "description", "featured", "imageUrls", "municipality",
-    "parking", "price", "professional", "propertyType", "sector", "slug", "squareMeters", "status",
+    "characteristics", "canonicalUrl", "description", "featured", "imageUrls", "municipality",
+    "price", "professional", "propertyType", "sector", "slug", "status",
     "title", "transactionType",
   ].sort());
   assert.equal(mapped.canonicalUrl, "https://borikipr.com/listados/propiedad-ponce");
@@ -106,7 +107,7 @@ test("image origin, formats, redirects, and size limits fail closed", async () =
 });
 
 test("land metrics suppress irrelevant zeros while residential metrics remain useful", () => {
-  assert.deepEqual(propertyBrochureMetrics(propertyFixture({ propertyType: "Terreno", bedrooms: 0, bathrooms: 0, parking: 0, squareMeters: 0 })), [
+  assert.deepEqual(propertyBrochureMetrics(mapPropertyBrochureRow(rowFixture({ type: "Terreno", reviewed: false }))), [
     { label: "Tipo", value: "Terreno" },
   ]);
   assert.equal(propertyBrochureMetrics(propertyFixture()).length, 5);
@@ -133,10 +134,107 @@ test("PDF generation is valid, selectable-text based, paginated, branded, and im
   assert.equal((await PDFDocument.load(longResult.bytes)).getPageCount(), longResult.pageCount);
   assert.equal(normalizePdfText("Café — Borikí\u0000"), "Café - Borikí");
   assert.equal(normalizePdfText("𝐔𝐛𝐢𝐜𝐚𝐝𝐚 𝐞𝐧 𝐂𝐨𝐭𝐨 𝐋𝐚𝐮𝐫𝐞𝐥"), "Ubicada en Coto Laurel");
+  assert.equal(normalizePdfText("Área, Ñ, ñ, 139.35 m² y 1,500 ft²"), "Área, Ñ, ñ, 139.35 m² y 1,500 ft²");
 
   const renderer = await source("lib/brochures/property-brochure.ts");
   assert.match(renderer, /page\.drawText/);
   assert.doesNotMatch(renderer, /signatures\//);
+});
+
+const noCounts = [null, null, null];
+const noMeasurement = [null, null, false];
+const fixtures = [
+  ["casa", { counts: [3, 2, 2], construction: ["1500", "ft2", false], land: ["500", "m2", false] },
+    ["Habitaciones: 3", "Baños: 2", "Estacionamientos: 2", "Área de construcción: 1,500 ft²", "Área de terreno: 500 m²"]],
+  ["apartamento", { type: "Apartamento", counts: [0, 1, null], construction: [42.5, "m2", false] },
+    ["Habitaciones: 0", "Baños: 1", "Área de construcción: 42.5 m²"]],
+  ["condominio", { type: "Condominio", counts: [2, 2, 0], construction: ["139.3500", "m2", false] },
+    ["Habitaciones: 2", "Baños: 2", "Estacionamientos: 0", "Área de construcción: 139.35 m²"]],
+  ["terreno", { type: "Terreno", counts: [6, null, null], construction: noMeasurement, land: ["2.5000", "cuerda", false] },
+    ["Área de terreno: 2.5 cuerdas"]],
+  ["terreno-mejoras", { type: "Terreno", counts: [null, 1, null], construction: ["850", "ft2", false], land: ["21", "cuerda", true] },
+    ["Baños: 1", "Área de construcción: 850 ft²", "Área de terreno: Aprox. 21 cuerdas"]],
+  ["comercial", { type: "Comercial", legacy: [7, 0, 0, 0], counts: [7, 2, 6], construction: ["2400", "ft2", false] },
+    ["Baños: 2", "Estacionamientos: 6", "Área de construcción: 2,400 ft²"]],
+  ["hacienda-historica", { type: "Terreno", reviewed: false, overrides: {
+    titulo: "Fixture Hacienda Monte Carmelo", municipio: "Guayanilla", descripcion: "Descripción de prueba. Aproximadamente 21 cuerdas.",
+  } }, []],
+  ["hacienda-revisada", { type: "Terreno", counts: noCounts, construction: noMeasurement, land: ["21", "cuerda", true],
+    overrides: { titulo: "Fixture Hacienda Monte Carmelo revisada", municipio: "Guayanilla" } },
+    ["Área de terreno: Aprox. 21 cuerdas"]],
+  ["coto-laurel-historica", { reviewed: false, legacy: [2, 1, 2, 0], overrides: { titulo: "Fixture Coto Laurel", estado: "vendida" } },
+    ["Habitaciones: 2", "Baños: 1", "Estacionamientos: 2"]],
+  ["confirmadas-borradas", { legacy: [8, 7, 6, 999], counts: noCounts, construction: noMeasurement }, []],
+  ["cuerda-singular", { type: "Terreno", counts: noCounts, construction: noMeasurement, land: ["1.0000", "cuerda", false] },
+    ["Área de terreno: 1 cuerda"]],
+  ["valores-largos", {
+    counts: [2147483647, 2147483647, 2147483647],
+    construction: ["9999999999.9999", "ft2", true], land: ["9999999999.9999", "cuerda", true],
+    overrides: {
+      titulo: "Propiedad sintética con un título extenso en la zona de Peñuelas para comprobar el diseño de portada en tres líneas",
+      descripcion: Array.from({ length: 20 }, (_, index) => `Párrafo ${index + 1}. ${"Contenido sintético para verificar que la descripción sigue siendo legible. ".repeat(3)}`).join("\n\n"),
+    },
+  }, ["Habitaciones: 2147483647", "Baños: 2147483647", "Estacionamientos: 2147483647",
+    "Área de construcción: Aprox. 9,999,999,999.9999 ft²", "Área de terreno: Aprox. 9,999,999,999.9999 cuerdas"]],
+];
+
+test("brochure fixtures match public facts and preserve readable, extractable PDF text", async (t) => {
+  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const output = process.env.PHASE7_PDF_FIXTURE_OUTPUT;
+  const logoPng = output ? await readFile(new URL("../public/logo-erickson.png", import.meta.url)) : null;
+  const images = output ? await Promise.all(["fixture-hero.png", "fixture-gallery.png"].map(async (file) => ({
+    bytes: await readFile(join(output, file)), format: "png", sourceUrl: file,
+  }))) : [];
+  for (const [slug, options, expected] of fixtures) {
+    await t.test(slug, async () => {
+      const row = rowFixture({ slug, ...options, overrides: { titulo: `Propiedad sintética: ${slug}`, ...options.overrides } });
+      const property = mapPropertyBrochureRow(row);
+      const publicFacts = getPublicCharacteristicFacts(resolvePublicCharacteristics(row.tipo_propiedad, row), "es-PR");
+      assert.deepEqual(propertyBrochureMetrics(property), [
+        { label: "Tipo", value: row.tipo_propiedad },
+        ...publicFacts.map(({ label, value }) => ({ label, value: String(value) })),
+      ]);
+      assert.deepEqual(publicFacts.map(({ label, value }) => `${label}: ${value}`), expected);
+      const qrPng = await QRCode.toBuffer(property.canonicalUrl);
+      const result = await buildPropertyBrochure({ property, images, qrPng, logoPng });
+      assert.equal(Buffer.from(result.bytes).subarray(0, 4).toString(), "%PDF");
+      assert.equal(result.embeddedImageCount, images.length);
+      const loadingTask = getDocument({ data: new Uint8Array(result.bytes), useSystemFonts: true });
+      const pdf = await loadingTask.promise;
+      try {
+        const pages = [];
+        for (let number = 1; number <= pdf.numPages; number++) {
+          const page = await pdf.getPage(number);
+          assert.deepEqual(page.view, [0, 0, 612, 792]);
+          pages.push((await page.getTextContent()).items.filter((item) => item.str?.trim()));
+        }
+        const metricItems = pages[0].filter((item) => item.transform[5] > 36 && item.transform[5] < 250 &&
+          [7.5, 11].includes(item.transform[0]) && !item.str.endsWith("Puerto Rico"));
+        const rendered = metricItems.map(({ str }) => str).join(" ").replace(/\s+/g, " ");
+        const expectedText = [`TIPO ${row.tipo_propiedad}`, ...publicFacts.map(({ label, value }) => `${label.toUpperCase()} ${value}`)].join(" ");
+        assert.equal(rendered, expectedText);
+        for (const item of metricItems) {
+          const [, , , height, x, y] = item.transform;
+          assert.ok(x >= 40 && x + item.width <= 572, `Out of horizontal bounds: ${item.str}`);
+          for (const other of metricItems) {
+            if (other === item) continue;
+            const [, , , otherHeight, otherX, otherY] = other.transform;
+            const overlapX = Math.min(x + item.width, otherX + other.width) - Math.max(x, otherX);
+            const overlapY = Math.min(y + height * 0.75, otherY + otherHeight * 0.75) - Math.max(y, otherY);
+            assert.ok(overlapX <= 0 || overlapY <= 0, `Overlapping metrics: ${item.str} / ${other.str}`);
+          }
+        }
+        const allText = pages.flatMap((items) => items.map(({ str }) => str)).join(" ");
+        assert.match(allText, /Profesional de Prueba.*Lic\. FIXTURE.*WhatsApp: \(787\) 555-0101/);
+        assert.match(allText, /Puerto Rico/);
+        assert.ok(allText.includes(property.description.split(/[.\n]/)[0]));
+        for (const page of pages) assert.ok(page.some(({ str }) => str === "borikipr.com"));
+        if (output) await writeFile(join(output, `fixture-${slug}.pdf`), result.bytes);
+      } finally {
+        await loadingTask.destroy();
+      }
+    });
+  }
 });
 
 test("route and Admin action enforce the locked architecture", async () => {

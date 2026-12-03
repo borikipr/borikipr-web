@@ -6,13 +6,16 @@ import { municipiosPR } from "@/data/municipios";
 import { updatePropiedadAction, type UpdatePropiedadState } from "../../actions";
 import ImagenesUploader from "../../ImagenesUploader";
 import PropertyMediaManager from "../../PropertyMediaManager";
+import PropertyCharacteristicsFields, { usePropertyCharacteristicsValidation } from "../../PropertyCharacteristicsFields";
+import { propertyTypes, type StoredPropertyCharacteristics } from "@/lib/property-characteristics";
 import { formatPropertyLocation, getSectoresForMunicipio } from "@/lib/puerto-rico-sectores";
 import type { ListingResponsibleCurrent, ListingResponsibleProfessional } from "@/lib/admin/listing-responsibility";
 
 type EditarPropiedadFormProps = {
  eligibleProfessionals: ListingResponsibleProfessional[];
  currentResponsible: ListingResponsibleCurrent | null;
- propiedad: {
+ propiedad: StoredPropertyCharacteristics & {
+  property_edit_version: string;
   id: string;
   slug: string;
   titulo: string;
@@ -22,10 +25,6 @@ type EditarPropiedadFormProps = {
   precio: string | number;
   tipo_negocio: "venta" | "renta";
   tipo_propiedad: "Casa" | "Apartamento" | "Condominio" | "Terreno" | "Comercial";
-  habitaciones: number;
-  banos: number;
-  estacionamientos: number;
-  metros_cuadrados: number;
   estado: "disponible" | "coming_soon" | "bajo_contrato" | "vendida" | "rentada";
   destacado: boolean;
   imagenes: string[];
@@ -99,6 +98,7 @@ export default function EditarPropiedadForm({
  const [sectorComunidad, setSectorComunidad] = useState(propiedad.sector_comunidad || "");
  const [tipoNegocio, setTipoNegocio] = useState(propiedad.tipo_negocio);
  const [tipoPropiedad, setTipoPropiedad] = useState(propiedad.tipo_propiedad);
+ const characteristicsValidation = usePropertyCharacteristicsValidation(tipoPropiedad, propiedad);
  const [estado, setEstado] = useState(propiedad.estado);
 
  const fechaShowing = propiedad.fecha_showing ? new Date(propiedad.fecha_showing) : null;
@@ -159,9 +159,10 @@ export default function EditarPropiedadForm({
    <ImagenesUploader onUploaded={handleUploaded} />
 
    <div className="property-editor-surface">
-    <form action={formAction} className="property-editor-form">
+    <form action={formAction} onSubmit={characteristicsValidation.onSubmit} className="property-editor-form">
      <input type="hidden" name="id" value={propiedad.id} />
      <input type="hidden" name="slug" value={propiedad.slug} />
+     <input type="hidden" name="property_edit_version" value={propiedad.property_edit_version} />
 
      <div className="property-form-section-heading"><span>01</span><div><h2>Información principal</h2><p>Identidad, ubicación y datos comerciales del listado.</p></div></div>
      <div className="grid gap-6 md:grid-cols-2">
@@ -295,82 +296,14 @@ export default function EditarPropiedadForm({
         className="input-premium"
         required
        >
-        <option value="Casa">Casa</option>
-        <option value="Apartamento">Apartamento</option>
-        <option value="Condominio">Condominio</option>
-        <option value="Terreno">Terreno</option>
-        <option value="Comercial">Comercial</option>
+        {propertyTypes.map((type) => <option key={type} value={type}>{type}</option>)}
        </select>
       </div>
      </div>
 
      <div className="property-form-section-heading"><span>02</span><div><h2>Características</h2><p>Detalles físicos, estado y prioridad de publicación.</p></div></div>
+     <PropertyCharacteristicsFields type={tipoPropiedad} existing={propiedad} error={characteristicsValidation.error || state.characteristicsError} />
      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-6">
-      <div className="space-y-2">
-       <label
-        htmlFor="habitaciones"
-        className="text-sm font-medium text-[#000000]"
-       >
-        Habitaciones
-       </label>
-       <input
-        id="habitaciones"
-        name="habitaciones"
-        type="number"
-        min="0"
-        defaultValue={propiedad.habitaciones}
-        className="input-premium"
-       />
-      </div>
-
-      <div className="space-y-2">
-       <label htmlFor="banos" className="text-sm font-medium text-[#000000]">
-        Baños
-       </label>
-       <input
-        id="banos"
-        name="banos"
-        type="number"
-        min="0"
-        defaultValue={propiedad.banos}
-        className="input-premium"
-       />
-      </div>
-
-      <div className="space-y-2">
-       <label
-        htmlFor="estacionamientos"
-        className="text-sm font-medium text-[#000000]"
-       >
-        Estacionamientos
-       </label>
-       <input
-        id="estacionamientos"
-        name="estacionamientos"
-        type="number"
-        min="0"
-        defaultValue={propiedad.estacionamientos}
-        className="input-premium"
-       />
-      </div>
-
-      <div className="space-y-2">
-       <label
-        htmlFor="metros_cuadrados"
-        className="text-sm font-medium text-[#000000]"
-       >
-        Metros cuadrados
-       </label>
-       <input
-        id="metros_cuadrados"
-        name="metros_cuadrados"
-        type="number"
-        min="0"
-        defaultValue={propiedad.metros_cuadrados}
-        className="input-premium"
-       />
-      </div>
-
       <div className="space-y-2">
        <label htmlFor="estado" className="text-sm font-medium text-[#000000]">
         Estado
@@ -778,7 +711,7 @@ export default function EditarPropiedadForm({
      <input type="hidden" id="imagenes" name="imagenes" value={imagenesValue} />
      <PropertyMediaManager items={imagenesPreview} onChange={(urls) => setImagenesValue(urls.join(", "))} />
 
-     {state.error && <p className="text-sm text-red-600">{state.error}</p>}
+     {state.error && <p className="text-sm text-red-600" role="alert">{state.error}</p>}
 
      <div className="property-save-bar">
       <button
