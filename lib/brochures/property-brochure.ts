@@ -14,6 +14,12 @@ import {
 import { getPublicCharacteristicFacts } from "@/lib/property-characteristics";
 import type { PropertyBrochureData } from "./property-brochure-data";
 import type { BrochureImageAsset } from "./property-brochure-images";
+import {
+  describeUnsupportedEmoji,
+  getBrochureEmojiBytes,
+  resolveBrochureEmojiKey,
+  type BrochureEmojiKey,
+} from "./twemoji-assets";
 
 const PAGE_WIDTH = 612;
 const PAGE_HEIGHT = 792;
@@ -38,7 +44,7 @@ export type BuildPropertyBrochureInput = {
 
 export function normalizePdfText(value: string) {
   // Helvetica supports ² directly. Keep it when normalizing stylized source text.
-  return value
+  const normalized = value
     .split("²").map((segment) => segment.normalize("NFKC")).join("²")
     .replace(/\r\n?/g, "\n")
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
@@ -46,8 +52,125 @@ export function normalizePdfText(value: string) {
     .replace(/[\u201C\u201D]/g, '"')
     .replace(/[\u2013\u2014]/g, "-")
     .replace(/\u2026/g, "...")
-    .replace(/\u00A0/g, " ")
-    .replace(/[^\x09\x0A\x20-\x7E\xA0-\xFF]/g, "?");
+    .replace(/\u2022/g, "•")
+    .replace(/\u00A0/g, " ");
+  return [...normalized].map((character) => {
+    const codePoint = character.codePointAt(0)!;
+    if (codePoint <= 0x7f || (codePoint >= 0xa0 && codePoint <= 0xff) || character === "•" || character === "\n" || character === "\t") return character;
+    return /\p{Extended_Pictographic}/u.test(character)
+      ? describeUnsupportedEmoji(character)
+      : `[U+${codePoint.toString(16).toUpperCase().padStart(4, "0")}]`;
+  }).join("");
+}
+
+type DescriptionRun = { kind: "text"; text: string } | { kind: "emoji"; key: BrochureEmojiKey };
+
+function descriptionRuns(value: string): DescriptionRun[] {
+  const runs: DescriptionRun[] = [];
+  let plain = "";
+  const flushPlain = () => {
+    if (plain) runs.push({ kind: "text", text: normalizePdfText(plain) });
+    plain = "";
+  };
+  const segmenter = new Intl.Segmenter("es", { granularity: "grapheme" });
+  for (const { segment } of segmenter.segment(value)) {
+    if (!/\p{Extended_Pictographic}/u.test(segment)) {
+      plain += segment;
+      continue;
+    }
+    flushPlain();
+    const key = resolveBrochureEmojiKey(segment);
+    runs.push(key
+      ? { kind: "emoji", key }
+      : { kind: "text", text: describeUnsupportedEmoji(segment) });
+  }
+  flushPlain();
+  return runs;
+}
+
+function descriptionLines(value: string, font: PDFFont, size: number, maxWidth: number) {
+  const words: DescriptionRun[][] = [];
+  let word: DescriptionRun[] = [];
+  const pushWord = () => {
+    if (word.length) words.push(word);
+    word = [];
+  };
+  for (const run of descriptionRuns(value)) {
+    if (run.kind === "emoji") {
+      word.push(run);
+      continue;
+    }
+    for (const piece of run.text.split(/(\s+)/).filter(Boolean)) {
+      if (/^\s+$/.test(piece)) pushWord();
+      else word.push({ kind: "text", text: piece });
+    }
+  }
+  pushWord();
+
+  const width = (runs: DescriptionRun[]) => runs.reduce((total, run) => total + (
+    run.kind === "emoji" ? size + 1 : font.widthOfTextAtSize(run.text, size)
+  ), 0);
+  const lines: DescriptionRun[][] = [];
+  let line: DescriptionRun[] = [];
+  let lineWidth = 0;
+  for (const nextWord of words) {
+    const gap = line.length ? font.widthOfTextAtSize(" ", size) : 0;
+    const nextWidth = width(nextWord);
+    if (nextWidth > maxWidth) {
+      if (line.length) {
+        lines.push(line);
+        line = [];
+        lineWidth = 0;
+      }
+      for (const run of nextWord) {
+        const pieces: DescriptionRun[] = run.kind === "emoji"
+          ? [run]
+          : [...new Intl.Segmenter("es", { granularity: "grapheme" }).segment(run.text)]
+            .map(({ segment }) => ({ kind: "text", text: segment }));
+        for (const piece of pieces) {
+          const pieceWidth = width([piece]);
+          if (line.length && lineWidth + pieceWidth > maxWidth) {
+            lines.push(line);
+            line = [];
+            lineWidth = 0;
+          }
+          line.push(piece);
+          lineWidth += pieceWidth;
+        }
+      }
+      continue;
+    }
+    if (line.length && lineWidth + gap + nextWidth > maxWidth) {
+      lines.push(line);
+      line = [];
+      lineWidth = 0;
+    }
+    if (line.length) {
+      line.push({ kind: "text", text: " " });
+      lineWidth += font.widthOfTextAtSize(" ", size);
+    }
+    line.push(...nextWord);
+    lineWidth += nextWidth;
+  }
+  if (line.length) lines.push(line);
+  return lines;
+}
+
+function drawDescriptionLine(
+  page: PDFPage,
+  runs: DescriptionRun[],
+  input: { x: number; y: number; font: PDFFont; size: number; emoji: Record<BrochureEmojiKey, PDFImage> },
+) {
+  let x = input.x;
+  for (const run of runs) {
+    if (run.kind === "text") {
+      page.drawText(run.text, { x, y: input.y, size: input.size, font: input.font, color: BLACK });
+      x += input.font.widthOfTextAtSize(run.text, input.size);
+    } else {
+      page.drawImage(input.emoji[run.key], { x, y: input.y - 1, width: input.size, height: input.size });
+      x += input.size + 1;
+    }
+  }
 }
 
 export function wrapPdfText(text: string, font: PDFFont, size: number, maxWidth: number) {
@@ -270,6 +393,15 @@ export async function buildPropertyBrochure(input: BuildPropertyBrochureInput) {
   const pdf = await PDFDocument.create();
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const descriptionEmojiKeys = [...new Set(descriptionRuns(input.property.description)
+    .flatMap((run) => run.kind === "emoji" ? [run.key] : []))];
+  const emojiEntries = await Promise.all(
+    descriptionEmojiKeys.map(async (key) => [
+      key,
+      await pdf.embedPng(getBrochureEmojiBytes(key)),
+    ] as const),
+  );
+  const emojiImages = Object.fromEntries(emojiEntries) as Record<BrochureEmojiKey, PDFImage>;
   const images = await embedImages(pdf, input.images);
   const qrImage = await pdf.embedPng(input.qrPng);
   let logo: PDFImage | null = null;
@@ -323,11 +455,12 @@ export async function buildPropertyBrochure(input: BuildPropertyBrochureInput) {
   let descriptionPage = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
   drawPageHeader(descriptionPage, "Detalles de la propiedad", bold);
   let descriptionY = PAGE_HEIGHT - 118;
-  const paragraphs = normalizePdfText(input.property.description).split(/\n\s*\n/).map((paragraph) => paragraph.trim()).filter(Boolean);
+  const paragraphs = input.property.description.replace(/\r\n?/g, "\n")
+    .split(/\n\s*\n/).map((paragraph) => paragraph.trim()).filter(Boolean);
   const effectiveParagraphs = paragraphs.length > 0 ? paragraphs : ["Información detallada disponible en borikipr.com."];
 
   for (const paragraph of effectiveParagraphs) {
-    const lines = wrapPdfText(paragraph, regular, 10.5, CONTENT_WIDTH);
+    const lines = descriptionLines(paragraph, regular, 10.5, CONTENT_WIDTH);
     for (const line of lines) {
       if (descriptionY < 62) {
         descriptionPages.push({ page: descriptionPage, remainingY: descriptionY });
@@ -335,7 +468,7 @@ export async function buildPropertyBrochure(input: BuildPropertyBrochureInput) {
         drawPageHeader(descriptionPage, "Detalles de la propiedad (continuación)", bold);
         descriptionY = PAGE_HEIGHT - 118;
       }
-      descriptionPage.drawText(line, { x: MARGIN, y: descriptionY, size: 10.5, font: regular, color: BLACK });
+      drawDescriptionLine(descriptionPage, line, { x: MARGIN, y: descriptionY, size: 10.5, font: regular, emoji: emojiImages });
       descriptionY -= 15;
     }
     descriptionY -= 8;
