@@ -45,20 +45,25 @@ test("natural Spanish participant roles remain valid while flags stay unrelated"
 });
 
 test("governance mobile styles contain direct support status at 360, 390 and 412 pixel layouts", async () => {
-  const [styles, page, layout, nav] = await Promise.all([
+  const [styles, page, layout, nav, shell] = await Promise.all([
     read("app/globals.css"), read("app/admin/signatures/gobernanza/page.tsx"),
     read("app/admin/layout.tsx"), read("components/admin/AdminNav.tsx"),
+    read("components/admin/AdminShell.module.css"),
   ]);
   assert.match(styles, /\.signature-governance[\s\S]*overflow-x:\s*(?:clip|hidden)/);
   assert.match(styles, /\.signature-governance input:not[\s\S]*max-width:\s*100%/);
   assert.match(styles, /box-sizing:\s*border-box/);
   assert.match(page, /flex flex-col gap-3/);
   assert.match(page, /sm:grid-cols-2/);
-  assert.match(layout, /min-w-0 max-w-\[1480px\]/);
-  assert.match(nav, /flex min-w-0 flex-1 items-center justify-end/);
-  assert.match(nav, /w-\[88vw\] max-w-\[380px\]/);
+  assert.match(layout, /<AdminShell[\s\S]*\{children\}[\s\S]*<\/AdminShell>/);
+  assert.match(shell, /\.shell\s*\{[\s\S]*min-width:\s*0;[\s\S]*grid-template-columns:\s*minmax\(0,\s*var\(--sidebar-expanded\)\)\s+minmax\(0,\s*1fr\)/);
+  assert.match(shell, /\.workspace\s*\{[\s\S]*min-width:\s*0;/);
+  assert.match(shell, /@media\s*\(max-width:\s*1023px\)[\s\S]*\.content\s*\{[\s\S]*width:\s*100%/);
+  assert.match(nav, /className=\{`fixed inset-y-0 left-0 h-dvh \$\{styles\.mobileDrawer\}`\}/);
+  assert.match(shell, /\.mobileDrawer\s*\{[\s\S]*width:\s*min\(87vw,\s*22rem\)/);
   assert.match(nav, /createPortal[\s\S]*document\.body/);
   assert.match(nav, /data-admin-drawer-backdrop/);
+  assert.match(nav, /aria-modal="true"[\s\S]*role="dialog"/);
 });
 
 test("Governance keeps daily and recovery status compact without a management console", async () => {
