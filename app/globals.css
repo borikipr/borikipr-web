@@ -299,6 +299,17 @@ textarea {
   --admin-surface-muted: var(--color-gray-light);
 }
 
+/* Keep the administrative login footer within its dark login composition only. */
+.admin-app:has([data-admin-login]) {
+  background-color: #071a2d;
+}
+
+.admin-app:has([data-admin-login]) > footer {
+  border-color: rgba(230, 241, 251, 0.12);
+  background: rgba(5, 20, 34, 0.82);
+  color: rgba(227, 237, 247, 0.62);
+}
+
 .admin-app .surface-card,
 .admin-app .surface-muted {
   border-radius: 1.25rem;
