@@ -393,8 +393,10 @@ export async function buildPropertyBrochure(input: BuildPropertyBrochureInput) {
   const pdf = await PDFDocument.create();
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const descriptionEmojiKeys = [...new Set(descriptionRuns(input.property.description)
+    .flatMap((run) => run.kind === "emoji" ? [run.key] : []))];
   const emojiEntries = await Promise.all(
-    (["1f4cd", "1f331", "1f4b0", "2728", "2615"] as const).map(async (key) => [
+    descriptionEmojiKeys.map(async (key) => [
       key,
       await pdf.embedPng(getBrochureEmojiBytes(key)),
     ] as const),

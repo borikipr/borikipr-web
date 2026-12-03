@@ -11,6 +11,7 @@ import {
   propertyBrochureMetrics,
 } from "../lib/brochures/property-brochure.ts";
 import { mapPropertyBrochureRow } from "../lib/brochures/property-brochure-data.ts";
+import { resolveBrochureEmojiKey } from "../lib/brochures/twemoji-assets.ts";
 import { getPublicCharacteristicFacts, resolvePublicCharacteristics } from "../lib/property-characteristics.ts";
 import {
   BROCHURE_IMAGE_LIMITS,
@@ -135,7 +136,7 @@ test("PDF generation is valid, selectable-text based, paginated, branded, and im
   assert.equal(normalizePdfText("Café — Borikí\u0000"), "Café - Borikí");
   assert.equal(normalizePdfText("𝐔𝐛𝐢𝐜𝐚𝐝𝐚 𝐞𝐧 𝐂𝐨𝐭𝐨 𝐋𝐚𝐮𝐫𝐞𝐥"), "Ubicada en Coto Laurel");
   assert.equal(normalizePdfText("Área, Ñ, ñ, 139.35 m² y 1,500 ft²"), "Área, Ñ, ñ, 139.35 m² y 1,500 ft²");
-  assert.equal(normalizePdfText("Ubicación 📍"), "Ubicación [emoji U+1F4CD]");
+  assert.equal(normalizePdfText("Ubicación 📍"), "Ubicación [símbolo gráfico no disponible]");
   assert.equal(normalizePdfText("Viñeta • y símbolo ™"), "Viñeta • y símbolo TM");
 
   const renderer = await source("lib/brochures/property-brochure.ts");
@@ -143,11 +144,23 @@ test("PDF generation is valid, selectable-text based, paginated, branded, and im
   assert.doesNotMatch(renderer, /signatures\//);
 });
 
-test("brochure descriptions render supported Twemoji locally and keep unsupported sequences visible", async () => {
+test("brochure emoji resolver covers common real estate pictographs and ZWJ sequences", () => {
+  for (const emoji of [
+    "🏡", "🏠", "🏘️", "🏢", "🏬", "🏗️", "🛏️", "🛁", "🚿", "🚽", "🚗", "🅿️", "🏊", "🏊‍♂️", "🔑", "🚪", "🪟",
+    "📍", "🗺️", "📌", "🚘", "🛣️", "✈️", "🚶", "🌱", "🌿", "🌳", "🌴", "🌺", "🌊", "🏖️", "⛰️", "☀️", "🌅",
+    "💰", "💵", "💲", "💸", "📈", "🤝", "📝", "📋", "📐", "📏", "📞", "☎️", "📱", "📧", "✉️", "📲", "✅", "✔️",
+    "⭐", "✨", "🔥", "❤️", "➡️", "🔹", "🔸", "⚠️", "❗", "☕️", "🍽️", "🛒", "🐶", "🐱", "🎉",
+  ]) assert.ok(resolveBrochureEmojiKey(emoji), `expected local asset for ${emoji}`);
+  assert.equal(resolveBrochureEmojiKey("🧑‍💻"), null);
+});
+
+test("brochure descriptions render supported Twemoji locally and use a clean fallback for unsupported sequences", async () => {
   const output = process.env.BROCHURE_SYMBOL_PDF_OUTPUT;
   const qrPng = await QRCode.toBuffer("https://borikipr.com/listados/casa-prueba-ponce");
   const description = [
-    "Café, Peñuelas y Borikí: ubicación 📍; naturaleza 🌱; precio 💰; brillo ✨; café ☕️.",
+    "Café, Peñuelas y Borikí: ubicación 📍; naturaleza 🌱 🌿 🌳 🌴 🌺 🌊 🏖️ ⛰️ ☀️ 🌅; precio 💰 💵 💲 💸 📈; brillo ✨; café ☕️.",
+    "Hogar 🏡 🏠 🏘️ 🏢 🏬 🏗️; amenidades 🛏️ 🛁 🚿 🚽 🚗 🅿️ 🏊 🏊‍♂️ 🔑 🚪 🪟; ubicación 🗺️ 📌 🚘 🛣️ ✈️ 🚶.",
+    "Contacto 📞 ☎️ 📱 📧 ✉️ 📲; presentación ✅ ✔️ ⭐ 🔥 ❤️ ➡️ 🔹 🔸 ⚠️ ❗; estilo 🍽️ 🛒 🐶 🐱 🎉 🤝 📝 📋 📐 📏.",
     "Símbolos: •, m², ft², 21 cuerdas aproximadamente. Secuencia no incluida: 🧑‍💻.",
     ...Array.from({ length: 45 }, (_, index) => `Párrafo largo ${index + 1}: ${"Texto normal con acentos, viñetas • y símbolos legibles. ".repeat(7)}`),
   ].join("\n\n");
@@ -168,8 +181,8 @@ test("brochure descriptions render supported Twemoji locally and keep unsupporte
     const extracted = contents.join(" ");
     assert.match(extracted, /Café, Peñuelas y Borikí/);
     assert.match(extracted, /•, m², ft², 21 cuerdas aproximadamente/);
-    assert.match(extracted, /\[emoji U\+1F9D1\+200D\+1F4BB\]/);
-    assert.doesNotMatch(extracted, /Café\?+|\?+;/);
+    assert.match(extracted, /\[símbolo gráfico no disponible\]/);
+    assert.doesNotMatch(extracted, /\[emoji U\+|Café\?+|\?+;/);
     if (output) await writeFile(output, result.bytes);
   } finally {
     await loadingTask.destroy();
