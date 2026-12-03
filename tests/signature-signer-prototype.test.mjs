@@ -47,7 +47,7 @@ if (permissionUrl) {
   assert.equal(url.username, "property_fixture");
   assert.equal(url.search + url.hash, "");
   const options = { max: 2, prepare: false, connect_timeout: 5 };
-  fixtureOwner = postgres(url.toString(), options);
+  fixtureOwner = postgres(url.toString(), { ...options, max: 1 });
   url.username = runtimeName;
   url.password = randomUUID();
   runtimeDatabase = postgres(url.toString(), options);
