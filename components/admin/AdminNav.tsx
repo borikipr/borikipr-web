@@ -1,69 +1,191 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { Menu, X } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import {
+  BarChart3,
+  Building2,
+  ExternalLink,
+  FileSignature,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  MessageSquareQuote,
+  PanelLeftClose,
+  PanelLeftOpen,
+  UserRound,
+  UsersRound,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { createPortal } from "react-dom";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { ModuleKey } from "@/lib/admin/access-types";
+import styles from "./AdminShell.module.css";
 
-const baseNavItems: Array<{ href: string; label: string; module?: ModuleKey; match: (path: string) => boolean }> = [
-  { href: "/admin", label: "Dashboard", match: (path: string) => path === "/admin" },
-  { href: "/admin/propiedades", label: "Propiedades", module: "properties", match: (path: string) => path.startsWith("/admin/propiedades") },
-  { href: "/admin/leads", label: "Leads", module: "leads", match: (path: string) => path.startsWith("/admin/leads") },
-  { href: "/admin/signatures", label: "Firmas", module: "signatures", match: (path: string) => path.startsWith("/admin/signatures") },
-  { href: "/admin/testimonios", label: "Testimonios", module: "testimonials", match: (path: string) => path.startsWith("/admin/testimonios") },
-  { href: "/admin/analytics", label: "Analytics", module: "analytics", match: (path: string) => path.startsWith("/admin/analytics") },
-  { href: "/admin/profile", label: "Mi perfil", match: (path: string) => path.startsWith("/admin/profile") },
-  { href: "/", label: "Ver website", match: () => false },
-] as const;
+type NavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  module?: ModuleKey;
+  match: (path: string) => boolean;
+};
 
-const teamNavItem = { href: "/admin/equipo", label: "Equipo", match: (path: string) => path.startsWith("/admin/equipo") } as const;
+const baseNavItems: NavItem[] = [
+  { href: "/admin", label: "Dashboard", icon: LayoutDashboard, match: (path) => path === "/admin" },
+  { href: "/admin/propiedades", label: "Propiedades", icon: Building2, module: "properties", match: (path) => path.startsWith("/admin/propiedades") },
+  { href: "/admin/leads", label: "Leads", icon: UsersRound, module: "leads", match: (path) => path.startsWith("/admin/leads") },
+  { href: "/admin/signatures", label: "Firmas", icon: FileSignature, module: "signatures", match: (path) => path.startsWith("/admin/signatures") },
+  { href: "/admin/testimonios", label: "Testimonios", icon: MessageSquareQuote, module: "testimonials", match: (path) => path.startsWith("/admin/testimonios") },
+  { href: "/admin/analytics", label: "Analytics", icon: BarChart3, module: "analytics", match: (path) => path.startsWith("/admin/analytics") },
+];
+
+const teamNavItem: NavItem = { href: "/admin/equipo", label: "Equipo", icon: UsersRound, match: (path) => path.startsWith("/admin/equipo") };
+const profileNavItem: NavItem = { href: "/admin/profile", label: "Mi perfil", icon: UserRound, match: (path) => path.startsWith("/admin/profile") };
+const websiteNavItem: NavItem = { href: "/", label: "Ver website", icon: ExternalLink, match: () => false };
 
 function getNavItems(showTeam: boolean, allowedModules: ModuleKey[]) {
-  const filtered = baseNavItems.filter((item) => !item.module || allowedModules.includes(item.module));
-  return showTeam ? [...filtered.slice(0, -2), teamNavItem, ...filtered.slice(-2)] : filtered;
+  const visible = baseNavItems.filter((item) => !item.module || allowedModules.includes(item.module));
+  const dashboard = visible.filter((item) => item.href === "/admin");
+  const modules = visible.filter((item) => item.href !== "/admin");
+  return { dashboard, modules: showTeam ? [...modules, teamNavItem] : modules };
 }
 
-function NavLinks({ pathname, onNavigate, mobile = false, showTeam, allowedModules }: { pathname: string; onNavigate?: () => void; mobile?: boolean; showTeam: boolean; allowedModules: ModuleKey[] }) {
-  return getNavItems(showTeam, allowedModules).map((item) => {
-    const active = item.match(pathname);
-    return (
-      <Link
-        key={item.href}
-        href={item.href}
-        prefetch={false}
-        aria-current={active ? "page" : undefined}
-        onClick={() => { if (onNavigate) window.setTimeout(onNavigate, 0); }}
-        className={`${mobile ? "flex min-h-12 w-full items-center rounded-xl px-4 py-3" : "rounded-full border px-3 py-2 text-sm sm:px-4"} font-medium transition ${
-          active
-            ? "border-[#d4af37] bg-[#d4af37] text-[#0d1b2a]"
-            : mobile
-              ? "text-white/90 hover:bg-white/10 hover:text-[#d4af37]"
-              : "border-white/10 bg-white/5 text-white/85 hover:border-[#d4af37] hover:text-[#d4af37]"
-        }`}
-      >
-        {item.label}
-      </Link>
-    );
-  });
+type LogoutAction = () => Promise<void>;
+
+type AdminNavProps = {
+  collapsed: boolean;
+  displayName: string;
+  logoutAction: LogoutAction;
+  mobileOpen: boolean;
+  onMobileOpenChange: (open: boolean) => void;
+  onToggleCollapse: () => void;
+  showTeam?: boolean;
+  allowedModules?: ModuleKey[];
+  mobileTriggerRef: React.RefObject<HTMLButtonElement | null>;
+};
+
+function AdminNavLink({
+  item,
+  active,
+  collapsed = false,
+  mobile = false,
+  onNavigate,
+  tooltipId,
+}: {
+  item: NavItem;
+  active: boolean;
+  collapsed?: boolean;
+  mobile?: boolean;
+  onNavigate?: () => void;
+  tooltipId?: string;
+}) {
+  const Icon = item.icon;
+  const [tooltip, setTooltip] = useState<{ left: number; top: number } | null>(null);
+
+  const showTooltip = useCallback((element: HTMLAnchorElement) => {
+    if (!collapsed || mobile) return;
+    const rect = element.getBoundingClientRect();
+    setTooltip({ left: rect.right + 12, top: rect.top + rect.height / 2 });
+  }, [collapsed, mobile]);
+
+  return (
+    <Link
+      href={item.href}
+      prefetch={false}
+      aria-current={active ? "page" : undefined}
+      aria-label={collapsed ? item.label : undefined}
+      aria-describedby={tooltip ? tooltipId : undefined}
+      data-tooltip={item.label}
+      onClick={() => { if (onNavigate) window.setTimeout(onNavigate, 0); }}
+      onPointerEnter={(event) => showTooltip(event.currentTarget)}
+      onPointerLeave={() => setTooltip(null)}
+      onFocus={(event) => showTooltip(event.currentTarget)}
+      onBlur={() => setTooltip(null)}
+      className={`${styles.navLink} ${mobile ? styles.mobileNavLink : ""} ${active ? styles.navLinkActive : ""}`}
+    >
+      <span className={styles.navIcon} aria-hidden="true"><Icon size={19} strokeWidth={1.85} /></span>
+      <span className={styles.navLabel} aria-hidden={collapsed && !mobile}>{item.label}</span>
+      {tooltip && tooltipId && typeof document !== "undefined" && createPortal(
+        <span id={tooltipId} role="tooltip" className={styles.tooltip} style={{ left: tooltip.left, top: tooltip.top }}>
+          {item.label}
+        </span>,
+        document.body,
+      )}
+    </Link>
+  );
 }
 
-export default function AdminNav({ displayName, showTeam = false, allowedModules = [] }: { displayName: string; showTeam?: boolean; allowedModules?: ModuleKey[] }) {
+function UtilityLinks({
+  collapsed,
+  mobile = false,
+  onNavigate,
+  logoutAction,
+  tooltipId,
+}: {
+  collapsed: boolean;
+  mobile?: boolean;
+  onNavigate?: () => void;
+  logoutAction: LogoutAction;
+  tooltipId: string;
+}) {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
+
+  return (
+    <div className={`${styles.utilities} ${mobile ? styles.mobileUtilities : ""}`}>
+      <p className={styles.groupLabel} aria-hidden={collapsed && !mobile}>CUENTA</p>
+      {[profileNavItem, websiteNavItem].map((item) => (
+        <AdminNavLink
+          key={item.href}
+          item={item}
+          active={item.match(pathname)}
+          collapsed={collapsed}
+          mobile={mobile}
+          onNavigate={onNavigate}
+          tooltipId={tooltipId}
+        />
+      ))}
+      <form action={logoutAction} className={styles.logoutForm}>
+        <button
+          type="submit"
+          aria-label={collapsed && !mobile ? "Cerrar sesión" : undefined}
+          title={collapsed && !mobile ? "Cerrar sesión" : undefined}
+          className={`${styles.navLink} ${styles.logoutButton} ${mobile ? styles.mobileNavLink : ""}`}
+        >
+          <span className={styles.navIcon} aria-hidden="true"><LogOut size={19} strokeWidth={1.85} /></span>
+          <span className={styles.navLabel} aria-hidden={collapsed && !mobile}>Cerrar sesión</span>
+        </button>
+      </form>
+    </div>
+  );
+}
+
+export default function AdminNav({
+  collapsed,
+  displayName,
+  logoutAction,
+  mobileOpen,
+  onMobileOpenChange,
+  onToggleCollapse,
+  showTeam = false,
+  allowedModules = [],
+  mobileTriggerRef,
+}: AdminNavProps) {
+  const pathname = usePathname();
   const closeRef = useRef<HTMLButtonElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const section = getNavItems(showTeam, allowedModules).find((item) => item.match(pathname))?.label ?? "Panel interno";
+  const tooltipId = useId();
+  const { dashboard, modules } = getNavItems(showTeam, allowedModules);
 
   useEffect(() => {
-    if (!open) return;
-    const trigger = triggerRef.current;
+    if (!mobileOpen) return;
+    const trigger = mobileTriggerRef.current;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     closeRef.current?.focus();
+
     function keydown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") onMobileOpenChange(false);
       if (event.key !== "Tab") return;
       const drawer = closeRef.current?.closest("[role=dialog]");
       const focusable = drawer ? [...drawer.querySelectorAll<HTMLElement>('a[href],button:not([disabled])')] : [];
@@ -73,49 +195,111 @@ export default function AdminNav({ displayName, showTeam = false, allowedModules
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
       if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     }
+
     document.addEventListener("keydown", keydown);
-    return () => { document.body.style.overflow = previousOverflow; document.removeEventListener("keydown", keydown); trigger?.focus(); };
-  }, [open]);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", keydown);
+      trigger?.focus();
+    };
+  }, [mobileOpen, mobileTriggerRef, onMobileOpenChange]);
+
+  const mobileNavigation = (
+    <>
+      <div className={styles.mobileBrand}>
+        <Link href="/admin" className={styles.mobileBrandLink} aria-label="Borikí Admin, ir al Dashboard">
+          <Image src="/logo-erickson-light.png" alt="Erickson Real Estate" width={58} height={58} priority className={styles.mobileLogo} />
+          <span><strong>Borikí Admin</strong><small>Panel interno</small></span>
+        </Link>
+        <button ref={closeRef} aria-label="Cerrar menú de administración" className={styles.mobileClose} onClick={() => onMobileOpenChange(false)} type="button">
+          <X size={20} aria-hidden="true" />
+        </button>
+      </div>
+      <nav id="admin-primary-navigation-mobile" aria-label="Navegación admin móvil" className={styles.mobileScroller}>
+        <p className={styles.groupLabel}>INICIO</p>
+        {dashboard.map((item) => <AdminNavLink key={item.href} item={item} active={item.match(pathname)} mobile onNavigate={() => onMobileOpenChange(false)} />)}
+        {modules.length > 0 && <p className={`${styles.groupLabel} ${styles.moduleGroupLabel}`}>GESTIÓN</p>}
+        {modules.map((item) => <AdminNavLink key={item.href} item={item} active={item.match(pathname)} mobile onNavigate={() => onMobileOpenChange(false)} />)}
+      </nav>
+      <UtilityLinks collapsed={false} mobile onNavigate={() => onMobileOpenChange(false)} logoutAction={logoutAction} tooltipId={tooltipId} />
+      <p className={styles.mobileIdentity}>{displayName}</p>
+    </>
+  );
 
   return (
     <>
-      <div className="flex min-w-0 flex-1 items-center justify-end gap-3 lg:hidden">
-        <p className="min-w-0 truncate text-sm font-semibold text-white" aria-live="polite">{section}</p>
-        <button
-          ref={triggerRef}
-          aria-controls="admin-mobile-drawer"
-          aria-expanded={open}
-          aria-label="Abrir menú de administración"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-[#d4af37]"
-          onClick={() => setOpen(true)}
-          type="button"
-        ><Menu aria-hidden size={22} /></button>
-      </div>
+      <aside className={styles.desktopSidebar} aria-label="Navegación administrativa" data-admin-sidebar>
+        <div className={styles.sidebarBrand}>
+          <Link href="/admin" className={styles.brandLink} aria-label="Borikí Admin, ir al Dashboard">
+            <Image src="/logo-erickson-light.png" alt="Erickson Real Estate" width={68} height={68} priority className={styles.brandLogo} />
+            <span className={styles.brandCopy} aria-hidden={collapsed}>
+              <strong>Borikí Admin</strong>
+              <small>Panel interno</small>
+            </span>
+          </Link>
+          <button
+            type="button"
+            aria-controls="admin-primary-navigation"
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? "Expandir barra lateral" : "Contraer barra lateral"}
+            title={collapsed ? "Expandir barra lateral" : "Contraer barra lateral"}
+            onClick={onToggleCollapse}
+            className={styles.collapseButton}
+          >
+            {collapsed ? <PanelLeftOpen size={19} aria-hidden="true" /> : <PanelLeftClose size={19} aria-hidden="true" />}
+          </button>
+        </div>
 
-      <nav className="hidden min-w-0 flex-wrap gap-2 lg:flex lg:justify-center" aria-label="Navegación admin">
-        <NavLinks pathname={pathname} showTeam={showTeam} allowedModules={allowedModules} />
-      </nav>
+        <nav id="admin-primary-navigation" aria-label="Navegación admin" className={styles.desktopScroller}>
+          <p className={styles.groupLabel} aria-hidden={collapsed}>INICIO</p>
+          {dashboard.map((item) => <AdminNavLink key={item.href} item={item} active={item.match(pathname)} collapsed={collapsed} tooltipId={tooltipId} />)}
+          {modules.length > 0 && <p className={`${styles.groupLabel} ${styles.moduleGroupLabel}`} aria-hidden={collapsed}>GESTIÓN</p>}
+          {modules.map((item) => <AdminNavLink key={item.href} item={item} active={item.match(pathname)} collapsed={collapsed} tooltipId={tooltipId} />)}
+        </nav>
 
-      {open && typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-0 z-[100] lg:hidden" data-admin-drawer-overlay>
-          <button aria-label="Cerrar menú" className="fixed inset-0 bg-black/55 animate-[admin-backdrop-in_180ms_ease-out]" data-admin-drawer-backdrop onClick={() => setOpen(false)} type="button" />
+        <UtilityLinks collapsed={collapsed} logoutAction={logoutAction} tooltipId={tooltipId} />
+      </aside>
+
+      {mobileOpen && typeof document !== "undefined" && createPortal(
+        <div className={styles.drawerOverlay} data-admin-drawer-overlay>
+          <button aria-label="Cerrar menú" className={styles.drawerBackdrop} data-admin-drawer-backdrop onClick={() => onMobileOpenChange(false)} type="button" />
           <aside
             id="admin-mobile-drawer"
             aria-label="Menú de administración"
             aria-modal="true"
-            className="fixed inset-y-0 left-0 flex h-dvh w-[88vw] max-w-[380px] flex-col overflow-hidden bg-[#0d1b2a] shadow-2xl animate-[admin-drawer-in_220ms_ease-out]"
+            className={`fixed inset-y-0 left-0 h-dvh ${styles.mobileDrawer}`}
             data-admin-mobile-drawer
             role="dialog"
           >
-            <div className="flex shrink-0 items-start justify-between gap-4 border-b border-white/10 p-5">
-              <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#d4af37]">Borikí Admin</p><p className="mt-1 truncate text-sm text-white/75">{displayName}</p></div>
-              <button ref={closeRef} aria-label="Cerrar menú de administración" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-[#d4af37]" onClick={() => setOpen(false)} type="button"><X aria-hidden size={22} /></button>
-            </div>
-            <nav aria-label="Navegación admin móvil" className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"><NavLinks pathname={pathname} showTeam={showTeam} allowedModules={allowedModules} mobile onNavigate={() => setOpen(false)} /></nav>
+            {mobileNavigation}
           </aside>
         </div>,
         document.body,
       )}
     </>
+  );
+}
+
+export function AdminMobileMenuButton({
+  onClick,
+  expanded,
+  buttonRef,
+}: {
+  onClick: () => void;
+  expanded: boolean;
+  buttonRef: React.RefObject<HTMLButtonElement | null>;
+}) {
+  return (
+    <button
+      ref={buttonRef}
+      aria-controls="admin-mobile-drawer"
+      aria-expanded={expanded}
+      aria-label="Abrir menú de administración"
+      className={styles.mobileMenuButton}
+      onClick={onClick}
+      type="button"
+    >
+      <Menu size={21} aria-hidden="true" />
+    </button>
   );
 }
