@@ -7,7 +7,7 @@ const evidenceDir = process.env.ADMIN_SHELL_EVIDENCE_DIR || path.join(process.en
 async function shell(page: import("@playwright/test").Page, pathAndQuery = "/admin-shell-preview?view=dashboard") {
   await page.goto(pathAndQuery);
   await expect(page.locator("[data-admin-shell-preview]")).toBeVisible();
-  await expect(page.getByText(/Fixture visual local/)).toBeVisible();
+  await expect(page.getByText(/Fixture local del shell/)).toBeVisible();
   await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
 }
 
@@ -33,11 +33,20 @@ test("desktop sidebar preserves navigation, collapses intentionally, persists pr
   await expect(page.getByRole("link", { name: "Mi perfil", exact: true })).toHaveAttribute("href", "/admin/profile");
   await expect(page.getByRole("link", { name: "Ver website", exact: true })).toHaveAttribute("href", "/");
   await expect(page.getByRole("button", { name: "Cerrar sesión", exact: true })).toBeVisible();
+  await expect(page.locator('[aria-label^="Sesión:"]')).toBeVisible();
 
   const shellRoot = page.locator("[data-admin-shell]");
   const sidebar = page.locator("[data-admin-sidebar]");
+  const propertyLink = page.getByRole("navigation", { name: "Navegación admin" }).getByRole("link", { name: "Propiedades", exact: true });
+  const header = page.locator("header").first();
+  const logo = sidebar.locator("[data-brand-logo]");
+  const footer = page.locator("[data-admin-shell] footer");
   await expect(shellRoot).toHaveAttribute("data-collapsed", "false");
   expect(await sidebar.evaluate((element) => Math.round(element.getBoundingClientRect().width))).toBe(264);
+  expect(await logo.evaluate((element) => Math.round(element.getBoundingClientRect().width))).toBe(77);
+  expect(await header.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(13, 27, 42)");
+  expect(await shellRoot.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(248, 248, 248)");
+  expect(await footer.evaluate((element) => getComputedStyle(element).borderRadius)).toBe("0px");
   await page.screenshot({ path: path.join(evidenceDir, "01-dashboard-expanded-1440x900.png"), fullPage: true });
   await expect(nav.getByRole("link", { name: "Dashboard", exact: true })).toHaveAttribute("aria-current", "page");
 
@@ -45,8 +54,12 @@ test("desktop sidebar preserves navigation, collapses intentionally, persists pr
   await expect(shellRoot).toHaveAttribute("data-collapsed", "true");
   await expect(page.getByRole("button", { name: "Expandir barra lateral" })).toHaveAttribute("aria-expanded", "false");
   await expect.poll(() => sidebar.evaluate((element) => Math.round(element.getBoundingClientRect().width))).toBe(76);
+  expect(await logo.evaluate((element) => Math.round(element.getBoundingClientRect().width))).toBe(72);
+  await expect(sidebar.locator("[data-brand-copy]")).toBeHidden();
+  await expect(propertyLink.locator("[data-nav-label]")).toBeHidden();
+  await expect(sidebar.locator(".groupLabel").first()).toBeHidden();
+  await expect(propertyLink).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("boriki-admin-sidebar-collapsed"))).toBe("true");
-  const propertyLink = nav.getByRole("link", { name: "Propiedades", exact: true });
   await propertyLink.hover();
   await expect(page.getByRole("tooltip", { name: "Propiedades" })).toBeVisible();
   await page.screenshot({ path: path.join(evidenceDir, "10-sidebar-hover-state.png"), fullPage: true });
@@ -55,6 +68,8 @@ test("desktop sidebar preserves navigation, collapses intentionally, persists pr
   await page.screenshot({ path: path.join(evidenceDir, "09-collapsed-tooltip-focus.png"), fullPage: true });
   await page.goto("/admin-shell-preview?view=dashboard");
   await expect(shellRoot).toHaveAttribute("data-collapsed", "true");
+  await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
+  await expect(sidebar.locator(".groupLabel").first()).toBeHidden();
   await page.screenshot({ path: path.join(evidenceDir, "02-dashboard-collapsed-1440x900.png"), fullPage: true });
 
   await page.evaluate(() => window.history.pushState({}, "", "/admin/propiedades"));
@@ -62,6 +77,7 @@ test("desktop sidebar preserves navigation, collapses intentionally, persists pr
   await page.screenshot({ path: path.join(evidenceDir, "08-active-property-route-collapsed.png"), fullPage: true });
   await page.getByRole("button", { name: "Expandir barra lateral" }).click();
   await expect(shellRoot).toHaveAttribute("data-collapsed", "false");
+  await expect(propertyLink.locator("[data-nav-label]")).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("boriki-admin-sidebar-collapsed"))).toBe("false");
 });
 

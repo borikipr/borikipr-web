@@ -1,6 +1,7 @@
 "use client";
 
 import { UserRound } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { ModuleKey } from "@/lib/admin/access-types";
 import AdminNav, { AdminMobileMenuButton } from "./AdminNav";
@@ -94,15 +95,18 @@ export default function AdminShell({
               expanded={mobileOpen}
             />
             <div className={styles.headerBrand}>
-              <p>Borikí Admin</p>
-              <span>Panel interno</span>
+              <p className={styles.desktopHeaderTitle}>Panel interno</p>
+              <div className={styles.mobileHeaderTitle}>
+                <strong>Borikí Admin</strong>
+                <span>Panel interno</span>
+              </div>
             </div>
           </div>
-          <div className={styles.sessionIdentity} aria-label={`Sesión: ${displayName}`}>
+          <Link href="/admin/profile" className={styles.sessionIdentity} aria-label={`Sesión: ${displayName}`}>
             <span className={styles.identityIcon} aria-hidden="true"><UserRound size={17} /></span>
             <span className={styles.identityLabel}>Sesión:</span>
             <strong>{displayName}</strong>
-          </div>
+          </Link>
         </header>
 
         <div id="admin-content" tabIndex={-1} className={styles.content}>

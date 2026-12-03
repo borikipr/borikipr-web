@@ -105,8 +105,8 @@ function AdminNavLink({
       onBlur={() => setTooltip(null)}
       className={`${styles.navLink} ${mobile ? styles.mobileNavLink : ""} ${active ? styles.navLinkActive : ""}`}
     >
-      <span className={styles.navIcon} aria-hidden="true"><Icon size={19} strokeWidth={1.85} /></span>
-      <span className={styles.navLabel} aria-hidden={collapsed && !mobile}>{item.label}</span>
+      <span className={styles.navIcon} aria-hidden="true"><Icon size={21} strokeWidth={1.85} /></span>
+      <span className={styles.navLabel} data-nav-label aria-hidden={collapsed && !mobile}>{item.label}</span>
       {tooltip && tooltipId && typeof document !== "undefined" && createPortal(
         <span id={tooltipId} role="tooltip" className={styles.tooltip} style={{ left: tooltip.left, top: tooltip.top }}>
           {item.label}
@@ -153,8 +153,8 @@ function UtilityLinks({
           title={collapsed && !mobile ? "Cerrar sesión" : undefined}
           className={`${styles.navLink} ${styles.logoutButton} ${mobile ? styles.mobileNavLink : ""}`}
         >
-          <span className={styles.navIcon} aria-hidden="true"><LogOut size={19} strokeWidth={1.85} /></span>
-          <span className={styles.navLabel} aria-hidden={collapsed && !mobile}>Cerrar sesión</span>
+          <span className={styles.navIcon} aria-hidden="true"><LogOut size={21} strokeWidth={1.85} /></span>
+          <span className={styles.navLabel} data-nav-label aria-hidden={collapsed && !mobile}>Cerrar sesión</span>
         </button>
       </form>
     </div>
@@ -208,7 +208,9 @@ export default function AdminNav({
     <>
       <div className={styles.mobileBrand}>
         <Link href="/admin" className={styles.mobileBrandLink} aria-label="Borikí Admin, ir al Dashboard">
-          <Image src="/logo-erickson-light.png" alt="Erickson Real Estate" width={58} height={58} priority className={styles.mobileLogo} />
+          <span className={styles.mobileLogoViewport} aria-hidden="true">
+            <Image src="/logo-erickson-light.png" alt="" width={70} height={70} priority className={styles.mobileLogo} />
+          </span>
           <span><strong>Borikí Admin</strong><small>Panel interno</small></span>
         </Link>
         <button ref={closeRef} aria-label="Cerrar menú de administración" className={styles.mobileClose} onClick={() => onMobileOpenChange(false)} type="button">
@@ -231,8 +233,10 @@ export default function AdminNav({
       <aside className={styles.desktopSidebar} aria-label="Navegación administrativa" data-admin-sidebar>
         <div className={styles.sidebarBrand}>
           <Link href="/admin" className={styles.brandLink} aria-label="Borikí Admin, ir al Dashboard">
-            <Image src="/logo-erickson-light.png" alt="Erickson Real Estate" width={68} height={68} priority className={styles.brandLogo} />
-            <span className={styles.brandCopy} aria-hidden={collapsed}>
+            <span className={styles.brandLogoViewport} data-brand-logo>
+              <Image src="/logo-erickson-light.png" alt="" width={68} height={68} priority className={styles.brandLogo} />
+            </span>
+            <span className={styles.brandCopy} data-brand-copy aria-hidden={collapsed}>
               <strong>Borikí Admin</strong>
               <small>Panel interno</small>
             </span>

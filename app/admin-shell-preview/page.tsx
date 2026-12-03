@@ -18,7 +18,7 @@ export default async function AdminShellPreview({
   const allowedModules: ModuleKey[] = access === "limited" ? ["properties", "leads"] : allModules;
 
   return (
-    <div className="admin-app flex min-h-screen flex-col bg-[#edf2f6]" data-admin-shell-preview>
+    <div className="admin-app flex min-h-screen flex-col" data-admin-shell-preview>
       <AdminShell
         displayName="Administración de prueba"
         showTeam={access === "all"}
@@ -28,7 +28,7 @@ export default async function AdminShellPreview({
       >
         <main className="px-1 py-1 sm:px-2 sm:py-2 md:px-3" data-shell-preview-content>
           <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-semibold uppercase tracking-[0.11em] text-amber-900">
-            Fixture visual local · contenido sintético · no representa datos de producción
+            Fixture local del shell · contenido sintético · no representa pantallas reales ni datos de producción
           </div>
           <section className="admin-page-header surface-card px-5 py-5 md:px-6 md:py-6">
             <p className="eyebrow">Validación del shell administrativo</p>
