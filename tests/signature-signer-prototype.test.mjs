@@ -8,6 +8,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { PDFDocument } from "pdf-lib";
 import postgres from "postgres";
 import { createSignatureAdminRepository } from "../lib/signatures/admin-repository.ts";
+import { createSignatureDeliveryService } from "../lib/signatures/delivery.ts";
 import { createSignatureDomainServices } from "../lib/signatures/domain/service.ts";
 import { hashSignatureFieldDefinition } from "../lib/signatures/field-definition.ts";
 import { sha256SignatureValue } from "../lib/signatures/domain/crypto.ts";
@@ -205,8 +206,20 @@ async function syntheticRequest({ participants = 1, locale = "es-PR" } = {}) {
   return { ...draft, documentId, sourceSha256, participants: participantRows, fields, fieldHash };
 }
 
-async function sessionFixture(options) {
+async function sessionFixture(options, { prepareInvitation = false } = {}) {
   const fixture = await syntheticRequest(options);
+  if (prepareInvitation) {
+    const delivery = createSignatureDeliveryService({ database: runtimeDatabase, domain: services,
+      publicBaseUrl: "https://example.test", tokenKeyVersion: 1,
+      mail: { async send() { assert.fail("Fixture must not send mail"); } } });
+    const intent = await delivery.createIntent({ participantId: fixture.participants[0].participantId,
+      documentVersionId: fixture.documentVersionId, locale: "es-PR", actorAdminId: adminId,
+      idempotencyKey: randomUUID() });
+    assert.equal(intent.created, true);
+    const [row] = (await signerDb("SELECT status FROM public.signature_delivery_intents WHERE id=$1::uuid",
+      [intent.intentId])).rows;
+    assert.equal(row.status, "pending");
+  }
   const issued = await services.issueSigningToken({ participantId: fixture.participants[0].participantId,
     documentVersionId: fixture.documentVersionId, expiresAt: new Date("2031-01-05T13:00:00Z"), keyVersion: 1,
     actorAdminId: adminId, idempotencyKey: randomUUID() });
@@ -419,7 +432,7 @@ test("session idle expiry fails closed", async () => {
 });
 
 async function verifyCompletedSigningFlow() {
-  const { fixture, session } = await sessionFixture();
+  const { fixture, session } = await sessionFixture(undefined, { prepareInvitation: true });
   const context = await services.getSessionContext({ sessionId: session.sessionId, sessionSecret: session.sessionSecret });
   assert.ok(context);
   await services.acceptSignerConsent({ sessionId: session.sessionId, sessionSecret: session.sessionSecret, csrfNonce: session.csrfNonce,
@@ -505,13 +518,14 @@ async function verifyRuntimePermissions(finalGrants) {
     has_table_privilege('public.propiedad_imagenes', 'UPDATE') AS image_update,
     has_column_privilege('public.propiedades', 'estado', 'UPDATE') AS status_update,
     pg_get_userbyid(relowner) AS signature_owner,
+    EXISTS (SELECT FROM pg_auth_members WHERE member=pg_roles.oid) AS role_membership,
     rolsuper OR rolcreaterole OR rolcreatedb OR rolbypassrls AS elevated
     FROM pg_roles, pg_class WHERE rolname=current_user
       AND pg_class.oid='public.signature_documents'::regclass`);
   assert.deepEqual({ ...permissions }, {
     role: runtimeName, schema_create: false, signature_truncate: false,
     property_insert: finalGrants, image_update: finalGrants,
-    status_update: true, signature_owner: "property_fixture", elevated: false,
+    status_update: true, signature_owner: "property_fixture", role_membership: false, elevated: false,
   });
 }
 
