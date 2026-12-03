@@ -92,10 +92,25 @@ La rama local `codex/property-brochure-symbol-compatibility` contiene el commit 
 
 El modelo de características opcionales se conserva, la preferencia de Hacienda Monte Carmelo está satisfecha y su traducción inglesa se completó automáticamente. La aceptación final queda pendiente de resolver el PDF en producción y de la verificación administrativa física indicada arriba. No se comenzó otro proyecto.
 
-Correcciones sugeridas para autorización independiente:
+## Actualización de aceptación — corrección de símbolos y emojis
 
-1. Revisar la evidencia visual y aprobar o rechazar la corrección acotada del PDF antes de merge o despliegue.
-2. Completar los puntos físicos administrativos pendientes anteriores.
+**PASS — traducción resuelta.** La traducción de Hacienda Monte Carmelo terminó correctamente en el primer intento y se muestra en inglés. La espera se debió al cron horario `0 * * * *` (solicitud 12:22:36 UTC; finalización 13:00:57 UTC). El propietario acepta esta frecuencia. No se cambiaron el cron, Azure, reintentos ni descripciones.
+
+**PASS — solución de compatibilidad preparada.** Helvetica estándar no incluye pictogramas emoji; la normalización anterior sustituía los caracteres ausentes por `?`. El renderizador ahora segmenta por grafemas Unicode, resuelve 67 gráficos Twemoji locales —incluidas las cinco secuencias observadas en Hacienda, pictogramas comunes de vivienda y servicios, y una secuencia ZWJ— e incrusta únicamente los símbolos usados por cada brochure. Variación selectora se normaliza para buscar el gráfico. No hay solicitudes externas en tiempo de generación.
+
+**Licencia y paquete:** las 67 imágenes PNG (72×72) vienen de Twemoji v17.0.2, bajo CC BY 4.0. Atribución en `assets/attributions/TWEMOJI.md`. Payload PNG total: 47,208 bytes antes de base64; se almacena en el módulo TypeScript importado por la ruta PDF, por lo que se incluye en el bundle servidor sin archivos externos ni cambios de output tracing. El brochure conserva Helvetica para texto, su diseño, colores, composición, métricas y saltos de página.
+
+**Fallback:** para un grafema pictográfico no incluido, se presenta `[símbolo gráfico no disponible]`; no se muestran puntos Unicode ni signos de interrogación, y el texto ordinario alrededor permanece intacto. La selección no ofrece soporte universal. Se puede añadir cobertura agregando PNG con licencia y su clave de puntos de código.
+
+**PASS — pruebas y revisión visual sintética:** 21 pruebas de brochure y 4 pruebas públicas de características pasaron. La prueba generó un PDF sintético de 7 páginas y se inspeccionaron las páginas renderizadas; los pictogramas seleccionados aparecen a color, acentos y viñetas permanecen legibles, y no se observaron recortes ni solapamientos. La captura de una página con ejemplos está en `docs/evidence/property-brochure-emoji-render.png`. TypeScript, ESLint, build de producción, migración-validate y `git diff --check` pasaron.
+
+![Página sintética del PDF con la colección de emojis](evidence/property-brochure-emoji-render.png)
+
+**Pendiente de publicación:** esta corrección todavía no se ha publicado, fusionado ni desplegado. La generación de brochures de producción para Hacienda Monte Carmelo y Coto Laurel debe confirmarse después del despliegue. No se modificó ningún registro, descripción, medida estructurada ni marca de revisión. La verificación física administrativa del propietario sigue pendiente.
+
+## Evidencia y estado de cambios
+
+La rama `codex/property-brochure-symbol-compatibility` conserva los commits previos `f835d24` y `caae987`; el commit actual de cobertura ampliada aún está pendiente. El screenshot de evidencia usa una propiedad sintética y no contiene datos reales. Las pruebas de persistencia aisladas anteriores siguen siendo evidencia de la escritura funcional; una escritura real de producción continúa deliberadamente **NOT EXERCISED**.
 
 ## Archivos
 
