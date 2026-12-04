@@ -10,17 +10,17 @@ const allModules: ModuleKey[] = ["properties", "leads", "signatures", "testimoni
 export default async function AdminShellPreview({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string; access?: string }>;
+  searchParams: Promise<{ view?: string; access?: string; name?: string }>;
 }) {
   if (process.env.NODE_ENV !== "development") notFound();
 
-  const { view = "dashboard", access = "all" } = await searchParams;
+  const { view = "dashboard", access = "all", name } = await searchParams;
   const allowedModules: ModuleKey[] = access === "limited" ? ["properties", "leads"] : allModules;
 
   return (
     <div className="admin-app flex min-h-screen flex-col" data-admin-shell-preview>
       <AdminShell
-        displayName="Administración de prueba"
+        displayName={name === "long" ? "Alejandra María Santiago de la Cruz Hernández" : "Administración de prueba"}
         showTeam={access === "all"}
         allowedModules={allowedModules}
         logoutAction={logoutAdmin}

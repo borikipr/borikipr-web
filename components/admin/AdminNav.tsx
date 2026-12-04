@@ -1,26 +1,24 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3,
   Building2,
+  ChevronDown,
   ExternalLink,
   FileSignature,
   LayoutDashboard,
   LogOut,
   Menu,
   MessageSquareQuote,
-  PanelLeftClose,
-  PanelLeftOpen,
   UserRound,
   UsersRound,
   X,
   type LucideIcon,
 } from "lucide-react";
 import { createPortal } from "react-dom";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ModuleKey } from "@/lib/admin/access-types";
 import styles from "./AdminShell.module.css";
 
@@ -45,228 +43,244 @@ const teamNavItem: NavItem = { href: "/admin/equipo", label: "Equipo", icon: Use
 const profileNavItem: NavItem = { href: "/admin/profile", label: "Mi perfil", icon: UserRound, match: (path) => path.startsWith("/admin/profile") };
 const websiteNavItem: NavItem = { href: "/", label: "Ver website", icon: ExternalLink, match: () => false };
 
-function getNavItems(showTeam: boolean, allowedModules: ModuleKey[]) {
-  const visible = baseNavItems.filter((item) => !item.module || allowedModules.includes(item.module));
-  const dashboard = visible.filter((item) => item.href === "/admin");
-  const modules = visible.filter((item) => item.href !== "/admin");
-  return { dashboard, modules: showTeam ? [...modules, teamNavItem] : modules };
-}
-
+// Keep in sync with the desktop media query in AdminShell.module.css.
+const desktopQuery = "(min-width: 72rem)";
 type LogoutAction = () => Promise<void>;
 
-type AdminNavProps = {
-  collapsed: boolean;
-  displayName: string;
-  logoutAction: LogoutAction;
-  mobileOpen: boolean;
-  onMobileOpenChange: (open: boolean) => void;
-  onToggleCollapse: () => void;
-  showTeam?: boolean;
-  allowedModules?: ModuleKey[];
-  mobileTriggerRef: React.RefObject<HTMLButtonElement | null>;
-};
+function getNavItems(showTeam: boolean, allowedModules: ModuleKey[]) {
+  const visible = baseNavItems.filter((item) => !item.module || allowedModules.includes(item.module));
+  return showTeam ? [...visible, teamNavItem] : visible;
+}
 
-function AdminNavLink({
-  item,
-  active,
-  collapsed = false,
-  mobile = false,
-  onNavigate,
-  tooltipId,
-}: {
-  item: NavItem;
-  active: boolean;
-  collapsed?: boolean;
-  mobile?: boolean;
-  onNavigate?: () => void;
-  tooltipId?: string;
-}) {
+function Brand({ drawer = false, onNavigate }: { drawer?: boolean; onNavigate?: () => void }) {
+  return (
+    <Link
+      href="/admin"
+      prefetch={false}
+      className={drawer ? styles.drawerBrandLink : styles.brand}
+      aria-label="Borikí Admin, ir al Dashboard"
+      onNavigate={onNavigate}
+    >
+      <strong>Borikí Admin</strong>
+      <span>Panel interno</span>
+    </Link>
+  );
+}
+
+function NavLink({ item, pathname, onNavigate }: { item: NavItem; pathname: string; onNavigate?: () => void }) {
   const Icon = item.icon;
-  const [tooltip, setTooltip] = useState<{ left: number; top: number } | null>(null);
-
-  const showTooltip = useCallback((element: HTMLAnchorElement) => {
-    if (!collapsed || mobile) return;
-    const rect = element.getBoundingClientRect();
-    setTooltip({ left: rect.right + 12, top: rect.top + rect.height / 2 });
-  }, [collapsed, mobile]);
-
+  const active = item.match(pathname);
   return (
     <Link
       href={item.href}
       prefetch={false}
       aria-current={active ? "page" : undefined}
-      aria-label={collapsed ? item.label : undefined}
-      aria-describedby={tooltip ? tooltipId : undefined}
-      data-tooltip={item.label}
-      onClick={() => { if (onNavigate) window.setTimeout(onNavigate, 0); }}
-      onPointerEnter={(event) => showTooltip(event.currentTarget)}
-      onPointerLeave={() => setTooltip(null)}
-      onFocus={(event) => showTooltip(event.currentTarget)}
-      onBlur={() => setTooltip(null)}
-      className={`${styles.navLink} ${mobile ? styles.mobileNavLink : ""} ${active ? styles.navLinkActive : ""}`}
+      className={styles.navLink}
+      onNavigate={onNavigate}
     >
-      <span className={styles.navIcon} aria-hidden="true"><Icon size={21} strokeWidth={1.85} /></span>
-      <span className={styles.navLabel} data-nav-label aria-hidden={collapsed && !mobile}>{item.label}</span>
-      {tooltip && tooltipId && typeof document !== "undefined" && createPortal(
-        <span id={tooltipId} role="tooltip" className={styles.tooltip} style={{ left: tooltip.left, top: tooltip.top }}>
-          {item.label}
-        </span>,
-        document.body,
-      )}
+      <Icon className={styles.navIcon} size={20} strokeWidth={1.85} aria-hidden="true" />
+      <span>{item.label}</span>
     </Link>
   );
 }
 
-function UtilityLinks({
-  collapsed,
-  mobile = false,
-  onNavigate,
-  logoutAction,
-  tooltipId,
-}: {
-  collapsed: boolean;
-  mobile?: boolean;
-  onNavigate?: () => void;
-  logoutAction: LogoutAction;
-  tooltipId: string;
-}) {
-  const pathname = usePathname();
-
+function Logout({ action }: { action: LogoutAction }) {
   return (
-    <div className={`${styles.utilities} ${mobile ? styles.mobileUtilities : ""}`}>
-      <p className={styles.groupLabel} aria-hidden={collapsed && !mobile}>CUENTA</p>
-      {[profileNavItem, websiteNavItem].map((item) => (
-        <AdminNavLink
-          key={item.href}
-          item={item}
-          active={item.match(pathname)}
-          collapsed={collapsed}
-          mobile={mobile}
-          onNavigate={onNavigate}
-          tooltipId={tooltipId}
-        />
-      ))}
-      <form action={logoutAction} className={styles.logoutForm}>
-        <button
-          type="submit"
-          aria-label={collapsed && !mobile ? "Cerrar sesión" : undefined}
-          title={collapsed && !mobile ? "Cerrar sesión" : undefined}
-          className={`${styles.navLink} ${styles.logoutButton} ${mobile ? styles.mobileNavLink : ""}`}
-        >
-          <span className={styles.navIcon} aria-hidden="true"><LogOut size={21} strokeWidth={1.85} /></span>
-          <span className={styles.navLabel} data-nav-label aria-hidden={collapsed && !mobile}>Cerrar sesión</span>
-        </button>
-      </form>
-    </div>
+    <form action={action}>
+      <button type="submit" className={styles.navLink}>
+        <LogOut className={styles.navIcon} size={20} aria-hidden="true" />
+        <span>Cerrar sesión</span>
+      </button>
+    </form>
   );
 }
 
 export default function AdminNav({
-  collapsed,
   displayName,
   logoutAction,
-  mobileOpen,
-  onMobileOpenChange,
-  onToggleCollapse,
   showTeam = false,
   allowedModules = [],
-  mobileTriggerRef,
-}: AdminNavProps) {
+}: {
+  displayName: string;
+  logoutAction: LogoutAction;
+  showTeam?: boolean;
+  allowedModules?: ModuleKey[];
+}) {
   const pathname = usePathname();
+  const items = getNavItems(showTeam, allowedModules);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [drawer, setDrawer] = useState<"initial" | "open" | "closed">("initial");
+  const mobileOpen = drawer === "open";
+  const headerRef = useRef<HTMLElement>(null);
+  const desktopNavRef = useRef<HTMLDivElement>(null);
+  const mobileTriggerRef = useRef<HTMLButtonElement>(null);
+  const accountRef = useRef<HTMLDivElement>(null);
+  const accountTriggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const tooltipId = useId();
-  const { dashboard, modules } = getNavItems(showTeam, allowedModules);
+  const headerFocus = useRef<"desktop" | "mobile" | null>(null);
+
+  useEffect(() => {
+    const desktop = window.matchMedia(desktopQuery);
+    function onResize() {
+      const active = document.activeElement;
+      const previousControlHidden = active === document.body || headerRef.current?.contains(active);
+      if (desktop.matches) {
+        if (mobileOpen) setDrawer("closed");
+        if (!mobileOpen && previousControlHidden && headerFocus.current === "mobile") {
+          headerRef.current?.querySelector<HTMLAnchorElement>("a")?.focus();
+        }
+      } else {
+        setAccountOpen(false);
+        if (desktopNavRef.current?.contains(active) || (previousControlHidden && headerFocus.current === "desktop")) {
+          mobileTriggerRef.current?.focus();
+        }
+      }
+    }
+    desktop.addEventListener("change", onResize);
+    return () => desktop.removeEventListener("change", onResize);
+  }, [mobileOpen]);
+
+  useEffect(() => {
+    if (!accountOpen) return;
+    function onOutsidePointer(event: PointerEvent) {
+      if (event.target instanceof Node && !accountRef.current?.contains(event.target)) setAccountOpen(false);
+    }
+    function onBackOrForward() {
+      setAccountOpen(false);
+    }
+    document.addEventListener("pointerdown", onOutsidePointer);
+    window.addEventListener("popstate", onBackOrForward);
+    return () => {
+      document.removeEventListener("pointerdown", onOutsidePointer);
+      window.removeEventListener("popstate", onBackOrForward);
+    };
+  }, [accountOpen]);
 
   useEffect(() => {
     if (!mobileOpen) return;
     const trigger = mobileTriggerRef.current;
+    const header = headerRef.current;
+    const background = header?.closest<HTMLElement>("[data-admin-shell]");
     const previousOverflow = document.body.style.overflow;
+    const previousInert = background?.inert;
     document.body.style.overflow = "hidden";
+    if (background) background.inert = true;
     closeRef.current?.focus();
 
-    function keydown(event: KeyboardEvent) {
-      if (event.key === "Escape") onMobileOpenChange(false);
+    function closeDrawer() {
+      setDrawer("closed");
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeDrawer();
+      }
       if (event.key !== "Tab") return;
-      const drawer = closeRef.current?.closest("[role=dialog]");
-      const focusable = drawer ? [...drawer.querySelectorAll<HTMLElement>('a[href],button:not([disabled])')] : [];
-      if (!focusable.length) return;
+      const dialog = closeRef.current?.closest("[role=dialog]");
+      const focusable = dialog?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])');
+      if (!focusable?.length) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-      if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     }
 
-    document.addEventListener("keydown", keydown);
+    document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("popstate", closeDrawer);
     return () => {
       document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", keydown);
-      trigger?.focus();
+      if (background) background.inert = previousInert ?? false;
+      document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("popstate", closeDrawer);
+      if (trigger?.getClientRects().length) trigger.focus();
+      else header?.querySelector<HTMLAnchorElement>("a")?.focus();
     };
-  }, [mobileOpen, mobileTriggerRef, onMobileOpenChange]);
+  }, [mobileOpen]);
 
-  const mobileNavigation = (
-    <>
-      <div className={styles.mobileBrand}>
-        <Link href="/admin" className={styles.mobileBrandLink} aria-label="Borikí Admin, ir al Dashboard">
-          <span className={styles.mobileLogoViewport} data-mobile-brand-logo aria-hidden="true">
-            <Image src="/logo-erickson-admin.png" alt="" width={195} height={227} priority className={styles.mobileLogo} />
-          </span>
-          <span><strong>Borikí Admin</strong><small>Panel interno</small></span>
-        </Link>
-        <button ref={closeRef} aria-label="Cerrar menú de administración" className={styles.mobileClose} onClick={() => onMobileOpenChange(false)} type="button">
-          <X size={20} aria-hidden="true" />
-        </button>
-      </div>
-      <nav id="admin-primary-navigation-mobile" aria-label="Navegación admin móvil" className={styles.mobileScroller}>
-        <p className={styles.groupLabel}>INICIO</p>
-        {dashboard.map((item) => <AdminNavLink key={item.href} item={item} active={item.match(pathname)} mobile onNavigate={() => onMobileOpenChange(false)} />)}
-        {modules.length > 0 && <p className={`${styles.groupLabel} ${styles.moduleGroupLabel}`}>GESTIÓN</p>}
-        {modules.map((item) => <AdminNavLink key={item.href} item={item} active={item.match(pathname)} mobile onNavigate={() => onMobileOpenChange(false)} />)}
-      </nav>
-      <UtilityLinks collapsed={false} mobile onNavigate={() => onMobileOpenChange(false)} logoutAction={logoutAction} tooltipId={tooltipId} />
-      <p className={styles.mobileIdentity}>{displayName}</p>
-    </>
-  );
+  function closeAccountAndFocus() {
+    setAccountOpen(false);
+    accountTriggerRef.current?.focus();
+  }
+
+  const closeDrawer = () => setDrawer("closed");
 
   return (
     <>
-      <aside className={styles.desktopSidebar} aria-label="Navegación administrativa" data-admin-sidebar>
-        <div className={styles.sidebarBrand}>
-          <Link href="/admin" className={styles.brandLink} aria-label="Borikí Admin, ir al Dashboard">
-            <span className={styles.brandLogoViewport} data-brand-logo>
-              <Image src="/logo-erickson-admin.png" alt="" width={195} height={227} priority className={styles.brandLogo} />
-            </span>
-            <span className={styles.brandCopy} data-brand-copy aria-hidden={collapsed}>
-              <strong>Borikí Admin</strong>
-              <small>Panel interno</small>
-            </span>
-          </Link>
+      <header
+        ref={headerRef}
+        className={styles.header}
+        data-admin-header
+        onFocusCapture={(event) => {
+          headerFocus.current = desktopNavRef.current?.contains(event.target) ? "desktop"
+            : event.target === mobileTriggerRef.current ? "mobile" : null;
+        }}
+      >
+        <div className={styles.headerInner}>
           <button
+            ref={mobileTriggerRef}
+            aria-controls="admin-mobile-drawer"
+            aria-expanded={mobileOpen}
+            aria-label="Abrir menú de administración"
+            className={styles.mobileButton}
+            onClick={() => setDrawer("open")}
             type="button"
-            aria-controls="admin-primary-navigation"
-            aria-expanded={!collapsed}
-            aria-label={collapsed ? "Expandir barra lateral" : "Contraer barra lateral"}
-            title={collapsed ? "Expandir barra lateral" : "Contraer barra lateral"}
-            onClick={onToggleCollapse}
-            className={styles.collapseButton}
           >
-            {collapsed ? <PanelLeftOpen size={19} aria-hidden="true" /> : <PanelLeftClose size={19} aria-hidden="true" />}
+            <Menu size={21} aria-hidden="true" />
           </button>
+          <Brand />
+
+          <div ref={desktopNavRef} className={styles.desktopControls}>
+            <nav aria-label="Navegación admin" className={styles.desktopNav}>
+              {items.map((item) => <NavLink key={item.href} item={item} pathname={pathname} />)}
+            </nav>
+            <div className={styles.desktopUtilities}>
+              <NavLink item={websiteNavItem} pathname={pathname} />
+              <div
+                ref={accountRef}
+                className={styles.account}
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) setAccountOpen(false);
+                }}
+                onKeyDown={(event) => {
+                  if (accountOpen && event.key === "Escape") {
+                    event.preventDefault();
+                    closeAccountAndFocus();
+                  }
+                }}
+              >
+                <button
+                  ref={accountTriggerRef}
+                  type="button"
+                  aria-label={`Cuenta de ${displayName}`}
+                  aria-controls="admin-account-panel"
+                  aria-expanded={accountOpen}
+                  className={styles.accountTrigger}
+                  title={displayName}
+                  onClick={() => setAccountOpen((open) => !open)}
+                >
+                  <UserRound size={17} aria-hidden="true" />
+                  <span>{displayName}</span>
+                  <ChevronDown size={15} aria-hidden="true" />
+                </button>
+                <div id="admin-account-panel" className={styles.accountPanel} data-open={accountOpen} inert={!accountOpen}>
+                  <p className={styles.accountName}>{displayName}</p>
+                  <NavLink item={profileNavItem} pathname={pathname} onNavigate={closeAccountAndFocus} />
+                  <Logout action={logoutAction} />
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
+      </header>
 
-        <nav id="admin-primary-navigation" aria-label="Navegación admin" className={styles.desktopScroller}>
-          <p className={styles.groupLabel} aria-hidden={collapsed}>INICIO</p>
-          {dashboard.map((item) => <AdminNavLink key={item.href} item={item} active={item.match(pathname)} collapsed={collapsed} tooltipId={tooltipId} />)}
-          {modules.length > 0 && <p className={`${styles.groupLabel} ${styles.moduleGroupLabel}`} aria-hidden={collapsed}>GESTIÓN</p>}
-          {modules.map((item) => <AdminNavLink key={item.href} item={item} active={item.match(pathname)} collapsed={collapsed} tooltipId={tooltipId} />)}
-        </nav>
-
-        <UtilityLinks collapsed={collapsed} logoutAction={logoutAction} tooltipId={tooltipId} />
-      </aside>
-
-      {mobileOpen && typeof document !== "undefined" && createPortal(
-        <div className={styles.drawerOverlay} data-admin-drawer-overlay>
-          <button aria-label="Cerrar menú" className={styles.drawerBackdrop} data-admin-drawer-backdrop onClick={() => onMobileOpenChange(false)} type="button" />
+      {drawer !== "initial" && typeof document !== "undefined" && createPortal(
+        <div className={styles.drawerOverlay} data-admin-drawer-overlay data-open={mobileOpen} inert={!mobileOpen}>
+          <button aria-label="Cerrar menú" className={styles.drawerBackdrop} data-admin-drawer-backdrop tabIndex={-1} onClick={closeDrawer} type="button" />
           <aside
             id="admin-mobile-drawer"
             aria-label="Menú de administración"
@@ -275,35 +289,31 @@ export default function AdminNav({
             data-admin-mobile-drawer
             role="dialog"
           >
-            {mobileNavigation}
+            <div className={styles.drawerBrand}>
+              <Brand drawer onNavigate={closeDrawer} />
+              <button ref={closeRef} aria-label="Cerrar menú de administración" className={styles.mobileButton} onClick={closeDrawer} type="button">
+                <X size={21} aria-hidden="true" />
+              </button>
+            </div>
+            <div className={styles.drawerScroll} data-admin-drawer-scroll>
+              <nav aria-label="Navegación admin móvil" className={styles.drawerNav}>
+                <p className={styles.groupLabel}>INICIO</p>
+                <NavLink item={items[0]} pathname={pathname} onNavigate={closeDrawer} />
+                {items.length > 1 && <p className={styles.groupLabel}>GESTIÓN</p>}
+                {items.slice(1).map((item) => <NavLink key={item.href} item={item} pathname={pathname} onNavigate={closeDrawer} />)}
+              </nav>
+              <div className={styles.drawerUtilities}>
+                <p className={styles.groupLabel}>CUENTA</p>
+                <NavLink item={profileNavItem} pathname={pathname} onNavigate={closeDrawer} />
+                <NavLink item={websiteNavItem} pathname={pathname} onNavigate={closeDrawer} />
+                <Logout action={logoutAction} />
+                <p className={styles.drawerIdentity}>{displayName}</p>
+              </div>
+            </div>
           </aside>
         </div>,
         document.body,
       )}
     </>
-  );
-}
-
-export function AdminMobileMenuButton({
-  onClick,
-  expanded,
-  buttonRef,
-}: {
-  onClick: () => void;
-  expanded: boolean;
-  buttonRef: React.RefObject<HTMLButtonElement | null>;
-}) {
-  return (
-    <button
-      ref={buttonRef}
-      aria-controls="admin-mobile-drawer"
-      aria-expanded={expanded}
-      aria-label="Abrir menú de administración"
-      className={styles.mobileMenuButton}
-      onClick={onClick}
-      type="button"
-    >
-      <Menu size={21} aria-hidden="true" />
-    </button>
   );
 }

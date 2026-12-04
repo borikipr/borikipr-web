@@ -1,283 +1,291 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
-const evidenceDir = process.env.ADMIN_SHELL_EVIDENCE_DIR || path.join(process.env.TEMP || ".", "boriki-admin-shell-evidence");
+const evidenceDir = process.env.ADMIN_SHELL_EVIDENCE_DIR;
+const fixture = "/admin-shell-preview";
+const desktopNav = (page: Page) => page.getByRole("navigation", { name: "Navegación admin", exact: true });
+const account = (page: Page) => page.getByRole("button", { name: /^Cuenta de / });
+const drawerTrigger = (page: Page) => page.getByRole("button", { name: "Abrir menú de administración" });
+const drawer = (page: Page) => page.getByRole("dialog", { name: "Menú de administración" });
 
-async function shell(page: import("@playwright/test").Page, pathAndQuery = "/admin-shell-preview?view=dashboard") {
-  await page.goto(pathAndQuery);
-  await expect(page.locator("[data-admin-shell-preview]")).toBeVisible();
+const items = [
+  ["Dashboard", "/admin"],
+  ["Propiedades", "/admin/propiedades"],
+  ["Leads", "/admin/leads"],
+  ["Firmas", "/admin/signatures"],
+  ["Testimonios", "/admin/testimonios"],
+  ["Analytics", "/admin/analytics"],
+  ["Equipo", "/admin/equipo"],
+] as const;
+
+async function openFixture(page: Page, query = "?view=dashboard") {
+  await page.goto(fixture + query);
   await expect(page.getByText(/Fixture local del shell/)).toBeVisible();
   await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
 }
 
-test("desktop sidebar preserves navigation, collapses intentionally, persists preference, and updates active route", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop-chromium", "Desktop shell states run in the desktop Chromium project.");
+async function showRoute(page: Page, route: string) {
+  await page.evaluate((href) => window.history.pushState({}, "", href), route);
+}
+
+async function photo(page: Page, filename: string) {
+  if (!evidenceDir) return;
   await mkdir(evidenceDir, { recursive: true });
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await shell(page);
-  await page.evaluate(() => window.history.pushState({}, "", "/admin"));
+  await page.screenshot({ path: path.join(evidenceDir, filename), animations: "disabled" });
+}
 
-  const nav = page.getByRole("navigation", { name: "Navegación admin" });
-  for (const [label, href] of [
-    ["Dashboard", "/admin"],
-    ["Propiedades", "/admin/propiedades"],
-    ["Leads", "/admin/leads"],
-    ["Firmas", "/admin/signatures"],
-    ["Testimonios", "/admin/testimonios"],
-    ["Analytics", "/admin/analytics"],
-    ["Equipo", "/admin/equipo"],
-  ]) {
-    await expect(nav.getByRole("link", { name: label, exact: true })).toHaveAttribute("href", href);
-  }
-  await expect(page.getByRole("link", { name: "Mi perfil", exact: true })).toHaveAttribute("href", "/admin/profile");
-  await expect(page.getByRole("link", { name: "Ver website", exact: true })).toHaveAttribute("href", "/");
-  await expect(page.getByRole("button", { name: "Cerrar sesión", exact: true })).toBeVisible();
-  await expect(page.locator('[aria-label^="Sesión:"]')).toBeVisible();
-
-  const shellRoot = page.locator("[data-admin-shell]");
-  const sidebar = page.locator("[data-admin-sidebar]");
-  const propertyLink = page.getByRole("navigation", { name: "Navegación admin" }).getByRole("link", { name: "Propiedades", exact: true });
-  const header = page.locator("header").first();
-  const logo = sidebar.locator("[data-brand-logo]");
-  const footer = page.locator("[data-admin-shell] footer");
-  const desktopNavMetrics = await nav.evaluate((element) => ({ client: element.clientHeight, scroll: element.scrollHeight }));
-  expect(desktopNavMetrics.scroll).toBeLessThanOrEqual(desktopNavMetrics.client);
-  await expect(shellRoot).toHaveAttribute("data-collapsed", "false");
-  expect(await sidebar.evaluate((element) => Math.round(element.getBoundingClientRect().width))).toBe(264);
-  expect(await logo.evaluate((element) => Math.round(element.getBoundingClientRect().width))).toBe(80);
-  const desktopLogo = sidebar.locator("[data-brand-logo] img");
-  await expect(desktopLogo).toBeVisible();
-  expect(await desktopLogo.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBeTruthy();
-  expect(await desktopLogo.getAttribute("src")).toContain("logo-erickson-admin.png");
-  expect(await header.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(13, 27, 42)");
-  expect(await shellRoot.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(248, 248, 248)");
-  expect(await footer.evaluate((element) => getComputedStyle(element).borderRadius)).toBe("0px");
-  await page.screenshot({ path: path.join(evidenceDir, "01-dashboard-expanded-1440x900.png"), fullPage: true });
-  await expect(nav.getByRole("link", { name: "Dashboard", exact: true })).toHaveAttribute("aria-current", "page");
-
-  await page.getByRole("button", { name: "Contraer barra lateral" }).click();
-  await expect(shellRoot).toHaveAttribute("data-collapsed", "true");
-  await expect(page.getByRole("button", { name: "Expandir barra lateral" })).toHaveAttribute("aria-expanded", "false");
-  await expect.poll(() => sidebar.evaluate((element) => Math.round(element.getBoundingClientRect().width))).toBe(76);
-  expect(await logo.evaluate((element) => Math.round(element.getBoundingClientRect().width))).toBe(72);
-  await expect(sidebar.locator("[data-brand-copy]")).toBeHidden();
-  await expect(propertyLink.locator("[data-nav-label]")).toBeHidden();
-  await expect(sidebar.locator(".groupLabel").first()).toBeHidden();
-  await expect(propertyLink).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem("boriki-admin-sidebar-collapsed"))).toBe("true");
-  await propertyLink.hover();
-  await expect(page.getByRole("tooltip", { name: "Propiedades" })).toBeVisible();
-  await page.screenshot({ path: path.join(evidenceDir, "10-sidebar-hover-state.png"), fullPage: true });
-  await propertyLink.focus();
-  await expect(page.getByRole("tooltip", { name: "Propiedades" })).toBeVisible();
-  await page.screenshot({ path: path.join(evidenceDir, "09-collapsed-tooltip-focus.png"), fullPage: true });
-  await page.goto("/admin-shell-preview?view=dashboard");
-  await expect(shellRoot).toHaveAttribute("data-collapsed", "true");
-  await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
-  await expect(sidebar.locator(".groupLabel").first()).toBeHidden();
-  await page.screenshot({ path: path.join(evidenceDir, "02-dashboard-collapsed-1440x900.png"), fullPage: true });
-
-  await page.evaluate(() => window.history.pushState({}, "", "/admin/propiedades"));
-  await expect(nav.getByRole("link", { name: "Propiedades", exact: true })).toHaveAttribute("aria-current", "page");
-  await page.screenshot({ path: path.join(evidenceDir, "08-active-property-route-collapsed.png"), fullPage: true });
-  await page.getByRole("button", { name: "Expandir barra lateral" }).click();
-  await expect(shellRoot).toHaveAttribute("data-collapsed", "false");
-  await expect(propertyLink.locator("[data-nav-label]")).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem("boriki-admin-sidebar-collapsed"))).toBe("false");
-});
-
-test("property inventory widths remain usable on laptop in both sidebar states", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop-chromium", "Laptop shell states run in the desktop Chromium project.");
-  await mkdir(evidenceDir, { recursive: true });
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await shell(page, "/admin-shell-preview?view=properties");
-  const shellRoot = page.locator("[data-admin-shell]");
-  const inventory = page.getByRole("region", { name: "Tabla sintética de propiedades" });
-  await expect(inventory).toBeVisible();
-  await expect(inventory.getByText("Casa fixture A")).toBeVisible();
-  await page.screenshot({ path: path.join(evidenceDir, "03-inventory-expanded-1280x800.png"), fullPage: true });
-  await page.getByRole("button", { name: "Contraer barra lateral" }).click();
-  await expect(shellRoot).toHaveAttribute("data-collapsed", "true");
-  const layout = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, viewport: innerWidth }));
-  expect(layout.document).toBeLessThanOrEqual(layout.viewport);
-  await page.screenshot({ path: path.join(evidenceDir, "04-inventory-collapsed-1280x800.png"), fullPage: true });
-});
-
-test("dense Lead 360 fixture remains readable and fits the workspace", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop-chromium", "Dense workspace check runs in the desktop Chromium project.");
-  await mkdir(evidenceDir, { recursive: true });
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await shell(page, "/admin-shell-preview?view=leads");
-  await expect(page.getByRole("heading", { name: "Lead 360" })).toBeVisible();
-  await expect(page.getByText("Caso sintético 01")).toBeVisible();
-  const layout = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, viewport: innerWidth }));
-  expect(layout.document).toBeLessThanOrEqual(layout.viewport);
-  await page.screenshot({ path: path.join(evidenceDir, "05-dense-lead360-fixture-1440x900.png"), fullPage: true });
-});
-
-test("desktop breakpoints keep the shell within the viewport", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop-chromium", "Desktop width checks run in desktop Chromium.");
-  await shell(page);
-  for (const viewport of [{ width: 1920, height: 1080 }, { width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 1024, height: 768 }]) {
-    await page.setViewportSize(viewport);
-    const widths = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, viewport: innerWidth }));
-    expect(widths.document, `desktop width ${viewport.width}`).toBeLessThanOrEqual(widths.viewport);
-    await expect(page.locator("[data-admin-sidebar]")).toBeVisible();
-  }
-  for (const zoomEquivalent of [{ width: 1152, height: 720, sidebar: true }, { width: 960, height: 600, sidebar: false }]) {
-    await page.setViewportSize({ width: zoomEquivalent.width, height: zoomEquivalent.height });
-    const widths = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, viewport: innerWidth }));
-    expect(widths.document, `zoom-equivalent CSS viewport ${zoomEquivalent.width}`).toBeLessThanOrEqual(widths.viewport);
-    if (zoomEquivalent.sidebar) {
-      await expect(page.locator("[data-admin-sidebar]")).toBeVisible();
-    } else {
-      await expect(page.locator("[data-admin-sidebar]")).toBeHidden();
-      await expect(page.getByRole("button", { name: "Abrir menú de administración" })).toBeVisible();
-    }
-  }
-  await page.setViewportSize({ width: 1366, height: 768 });
-  await page.screenshot({ path: path.join(evidenceDir, "14-laptop-1366x768.png"), fullPage: true });
-  await page.setViewportSize({ width: 1366, height: 500 });
-  const shortDesktopNav = page.locator('[data-admin-sidebar] nav[aria-label="Navegación admin"]');
-  const shortDesktopMetrics = await shortDesktopNav.evaluate((element) => ({ client: element.clientHeight, scroll: element.scrollHeight }));
-  expect(shortDesktopMetrics.scroll).toBeGreaterThan(shortDesktopMetrics.client);
-  await shortDesktopNav.getByRole("link", { name: "Firmas", exact: true }).scrollIntoViewIfNeeded();
-  await expect(page.getByRole("button", { name: "Cerrar sesión", exact: true })).toBeVisible();
-  await page.screenshot({ path: path.join(evidenceDir, "15-desktop-short-window-sidebar-scroll.png"), fullPage: true });
-});
-
-test("mobile drawer is independent, traps focus, closes on Escape and restores focus", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile-chromium", "Mobile drawer behavior runs in the touch-capable project.");
-  await mkdir(evidenceDir, { recursive: true });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await shell(page);
-  const trigger = page.getByRole("button", { name: "Abrir menú de administración" });
-  await expect(trigger).toBeVisible();
-  await expect(page.locator("[data-admin-sidebar]")).toBeHidden();
-  await page.screenshot({ path: path.join(evidenceDir, "06-mobile-closed-390x844.png"), fullPage: true });
-
-  await trigger.click();
-  const drawer = page.getByRole("dialog", { name: "Menú de administración" });
-  await expect(drawer).toBeVisible();
-  await expect(drawer.getByRole("link", { name: "Firmas", exact: true })).toHaveAttribute("href", "/admin/signatures");
-  await expect(drawer.getByRole("link", { name: "Mi perfil", exact: true })).toBeVisible();
-  await expect(drawer.getByRole("button", { name: "Cerrar sesión", exact: true })).toBeVisible();
-  const mobileLogo = drawer.locator("[data-mobile-brand-logo] img");
-  await expect(mobileLogo).toBeVisible();
-  expect(await mobileLogo.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBeTruthy();
-  expect(await mobileLogo.getAttribute("src")).toContain("logo-erickson-admin.png");
-  expect(await page.evaluate(() => document.body.style.overflow)).toBe("hidden");
-  expect(await page.evaluate(() => localStorage.getItem("boriki-admin-sidebar-collapsed"))).toBe("false");
-  await page.screenshot({ path: path.join(evidenceDir, "07-mobile-drawer-open-390x844.png"), fullPage: true });
-  await page.setViewportSize({ width: 390, height: 500 });
-  await expect(drawer.getByRole("link", { name: "Mi perfil", exact: true })).toBeVisible();
-  await expect(drawer.getByRole("button", { name: "Cerrar sesión", exact: true })).toBeVisible();
-  await drawer.getByRole("link", { name: "Firmas", exact: true }).scrollIntoViewIfNeeded();
-  await expect(drawer.getByRole("link", { name: "Firmas", exact: true })).toBeVisible();
-  const shortDrawer = await drawer.evaluate((element) => ({
-    height: element.clientHeight,
-    navClientHeight: element.querySelector("nav")?.clientHeight ?? 0,
-    navScrollHeight: element.querySelector("nav")?.scrollHeight ?? 0,
-    logoWithinDrawer: element.querySelector("[data-mobile-brand-logo]")?.getBoundingClientRect().bottom ?? 0,
-  }));
-  expect(shortDrawer.logoWithinDrawer).toBeLessThanOrEqual(shortDrawer.height);
-  expect(shortDrawer.navScrollHeight).toBeGreaterThan(shortDrawer.navClientHeight);
-  await page.screenshot({ path: path.join(evidenceDir, "12-mobile-drawer-short-390x500.png"), fullPage: true });
-  await page.setViewportSize({ width: 844, height: 390 });
-  await expect(drawer.getByRole("link", { name: "Mi perfil", exact: true })).toBeVisible();
-  await expect(drawer.getByRole("button", { name: "Cerrar sesión", exact: true })).toBeVisible();
-  await drawer.getByRole("link", { name: "Dashboard", exact: true }).scrollIntoViewIfNeeded();
-  await page.screenshot({ path: path.join(evidenceDir, "13-mobile-drawer-landscape-844x390.png"), fullPage: true });
-  await page.keyboard.press("Escape");
-  await expect(drawer).toBeHidden();
-  await expect(trigger).toBeFocused();
-  expect(await page.evaluate(() => document.body.style.overflow)).toBe("");
-
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(page.locator("[data-admin-sidebar]")).toBeVisible();
-  expect(await page.locator("[data-admin-shell]").getAttribute("data-collapsed")).toBe("false");
-  for (const viewport of [{ width: 1023, height: 768 }, { width: 768, height: 1024 }, { width: 412, height: 915 }, { width: 390, height: 844 }, { width: 360, height: 800 }]) {
-    await page.setViewportSize(viewport);
-    await expect(page.locator("[data-admin-sidebar]")).toBeHidden();
-    await expect(page.getByRole("button", { name: "Abrir menú de administración" })).toBeVisible();
-    const widths = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, viewport: innerWidth }));
-    expect(widths.document, `mobile/tablet width ${viewport.width}`).toBeLessThanOrEqual(widths.viewport);
-  }
-});
-
-test("limited access and reduced-motion preferences remain respected", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop-chromium", "Navigation permission and reduced-motion checks run in desktop Chromium.");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await shell(page, "/admin-shell-preview?access=limited");
-  const nav = page.getByRole("navigation", { name: "Navegación admin" });
-  await expect(nav.getByRole("link", { name: "Propiedades" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Leads" })).toBeVisible();
-  for (const label of ["Firmas", "Testimonios", "Analytics", "Equipo"]) {
-    await expect(nav.getByRole("link", { name: label, exact: true })).toHaveCount(0);
-  }
-  const transitionDuration = await nav.getByRole("link", { name: "Propiedades" }).evaluate((element) => getComputedStyle(element).transitionDuration);
-  expect(transitionDuration.split(",").every((duration) => Number.parseFloat(duration) === 0)).toBeTruthy();
-});
-
-test("sidebar preference storage failures leave the navigation usable", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop-chromium", "Storage resilience runs in desktop Chromium.");
-  await page.addInitScript(() => {
-    const unavailable = () => { throw new DOMException("Storage unavailable", "SecurityError"); };
-    Object.defineProperty(Storage.prototype, "getItem", { value: unavailable });
-    Object.defineProperty(Storage.prototype, "setItem", { value: unavailable });
+async function expectFullWorkspace(page: Page) {
+  const dimensions = await page.evaluate(() => {
+    const content = document.querySelector("#admin-content")!.getBoundingClientRect();
+    const header = document.querySelector("[data-admin-header]")!.getBoundingClientRect();
+    const footer = document.querySelector("[data-admin-shell] footer")!.getBoundingClientRect();
+    const width = document.documentElement.clientWidth;
+    return { contentX: content.left, contentWidth: content.width, headerWidth: header.width,
+      footerWidth: footer.width, width, scrollWidth: document.documentElement.scrollWidth };
   });
-  await shell(page);
-  await page.getByRole("button", { name: "Contraer barra lateral" }).click();
-  await expect(page.getByRole("button", { name: "Expandir barra lateral" })).toBeVisible();
+  expect(dimensions.contentX).toBe(0);
+  expect(dimensions.contentWidth).toBe(dimensions.width);
+  expect(dimensions.headerWidth).toBe(dimensions.width);
+  expect(dimensions.footerWidth).toBe(dimensions.width);
+  expect(dimensions.scrollWidth).toBe(dimensions.width);
+}
+
+test("desktop fits every authorized destination on one line and restores the full workspace", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop-chromium", "Desktop layout matrix.");
+  await page.addInitScript(() => localStorage.setItem("boriki-admin-sidebar-collapsed", "true"));
+  await openFixture(page, "?view=properties");
+  await showRoute(page, "/admin/propiedades");
+  await expect(desktopNav(page).getByRole("link", { name: "Propiedades" })).toHaveAttribute("aria-current", "page");
+  for (const [width, height, filename] of [
+    [1920, 1080, "01-desktop-1920x1080.png"], [1536, 864, "02-desktop-1536x864.png"],
+    [1440, 900, "03-desktop-1440x900.png"], [1366, 768, "04-laptop-1366x768.png"],
+    [1280, 800, "05-laptop-1280x800.png"], [1152, 768, "06-breakpoint-1152x768.png"],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expect(desktopNav(page)).toBeVisible();
+    await expect(drawerTrigger(page)).toBeHidden();
+    await expectFullWorkspace(page);
+    for (const [name, href] of items) {
+      await expect(desktopNav(page).getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
+    }
+    const desktopFit = await desktopNav(page).evaluate((nav) => {
+      const links = [...nav.querySelectorAll("a")].map((link) => link.getBoundingClientRect());
+      const website = nav.nextElementSibling!.querySelector("a")!.getBoundingClientRect();
+      const identity = nav.nextElementSibling!.querySelector("button")!.getBoundingClientRect();
+      return links.every((link, index) => link.top === links[0].top &&
+        (index === 0 || link.left >= links[index - 1].right)) &&
+        links.at(-1)!.right <= website.left && website.right <= identity.left &&
+        identity.right <= document.documentElement.clientWidth;
+    });
+    expect(desktopFit, `${width}px header`).toBe(true);
+    await photo(page, filename);
+  }
+  await expect(page.locator("[data-admin-sidebar], [data-admin-header] img")).toHaveCount(0);
+  await page.setViewportSize({ width: 1151, height: 768 });
+  await expect(drawerTrigger(page)).toBeVisible();
+  await expect(desktopNav(page)).toBeHidden();
+  await photo(page, "07-breakpoint-1151x768.png");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const [route, label] of [
+    ["/admin/propiedades/ejemplo/editar", "Propiedades"], ["/admin/leads/casos", "Leads"],
+    ["/admin/signatures/gobernanza", "Firmas"], ["/admin", "Dashboard"],
+  ]) {
+    await showRoute(page, route);
+    await expect(desktopNav(page).getByRole("link", { name: label })).toHaveAttribute("aria-current", "page");
+    await expect(desktopNav(page).locator('[aria-current="page"]')).toHaveCount(1);
+  }
+  await page.locator("#admin-content").evaluate((content) => {
+    if (content instanceof HTMLElement) content.style.minHeight = "160vh";
+  });
+  await page.evaluate(() => window.scrollTo(0, 420));
+  await expect.poll(() => page.locator("[data-admin-header]").evaluate((header) => header.getBoundingClientRect().top)).toBe(0);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
 });
 
-test("records the desktop transition, tooltip, route active state, and mobile drawer", async ({ browser }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop-chromium", "One shell recording is sufficient.");
-  await mkdir(evidenceDir, { recursive: true });
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, recordVideo: { dir: evidenceDir, size: { width: 1440, height: 900 } } });
-  const page = await context.newPage();
-  await shell(page);
-  await page.waitForTimeout(250);
-  await page.getByRole("button", { name: "Contraer barra lateral" }).click();
-  await page.waitForTimeout(340);
-  const nav = page.getByRole("navigation", { name: "Navegación admin" });
-  await nav.getByRole("link", { name: "Propiedades", exact: true }).hover();
-  await expect(page.getByRole("tooltip", { name: "Propiedades" })).toBeVisible();
-  await page.waitForTimeout(450);
-  await page.evaluate(() => window.history.pushState({}, "", "/admin/leads"));
-  await expect(nav.getByRole("link", { name: "Leads", exact: true })).toHaveAttribute("aria-current", "page");
-  await page.waitForTimeout(300);
-  await page.getByRole("button", { name: "Expandir barra lateral" }).click();
-  await page.waitForTimeout(340);
-  await page.setViewportSize({ width: 390, height: 844 });
-  const trigger = page.getByRole("button", { name: "Abrir menú de administración" });
+test("account disclosure works by keyboard, stays in bounds with a long name, and uses the existing logout form", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop-chromium", "Desktop disclosure.");
+  await page.setViewportSize({ width: 1152, height: 768 });
+  await openFixture(page, "?name=long");
+  const trigger = account(page);
+  await expect(trigger).toHaveAccessibleName("Cuenta de Alejandra María Santiago de la Cruz Hernández");
+  await expect(page.getByRole("link", { name: "Ver website" })).toHaveAttribute("href", "/");
+  await expect(page.getByRole("link", { name: "Ver website" })).not.toHaveAttribute("target", "_blank");
+  const link = desktopNav(page).getByRole("link", { name: "Propiedades" });
+  await link.hover();
+  await expect(link).toBeVisible();
+  await photo(page, "08-desktop-hover.png");
+  await page.keyboard.press("Tab");
+  await link.focus();
+  expect(await link.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe("solid");
+  await photo(page, "09-desktop-keyboard-focus.png");
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  const profile = page.getByRole("link", { name: "Mi perfil" });
+  const logout = page.getByRole("button", { name: "Cerrar sesión" });
+  await expect(profile).toHaveAttribute("href", "/admin/profile");
+  await expect(logout.locator("xpath=..")).toHaveAttribute("method", "POST");
+  await page.keyboard.press("Tab");
+  await expect(profile).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(logout).toBeFocused();
+  await expectFullWorkspace(page);
+  const panel = await page.locator("#admin-account-panel").boundingBox();
+  expect(panel!.x).toBeGreaterThanOrEqual(0);
+  expect(panel!.x + panel!.width).toBeLessThanOrEqual(1152);
+  const nameFits = await page.locator("#admin-account-panel p").evaluate((name) => name.scrollWidth === name.clientWidth);
+  expect(nameFits).toBe(true);
+  await photo(page, "10-desktop-account-long-name.png");
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await expect(profile).toBeHidden();
   await trigger.click();
-  await expect(page.getByRole("dialog", { name: "Menú de administración" })).toBeVisible();
-  await page.waitForTimeout(300);
-  await page.keyboard.press("Escape");
-  const video = page.video();
-  await context.close();
-  if (video) await video.saveAs(path.join(evidenceDir, "11-admin-shell-interactions.webm"));
+  await page.getByRole("heading", { name: "Dashboard" }).click();
+  await expect(profile).toBeHidden();
+  await trigger.click();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(drawerTrigger(page)).toBeFocused();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("link", { name: /Borikí Admin, ir al Dashboard/ })).toBeFocused();
 });
 
-test("records mobile drawer opening, scrolling, and closing", async ({ browser }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop-chromium", "One mobile drawer recording is sufficient.");
-  await mkdir(evidenceDir, { recursive: true });
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, recordVideo: { dir: evidenceDir, size: { width: 390, height: 844 } } });
-  const page = await context.newPage();
-  await shell(page);
-  await page.getByRole("button", { name: "Abrir menú de administración" }).click();
-  const drawer = page.getByRole("dialog", { name: "Menú de administración" });
-  await expect(drawer).toBeVisible();
-  await page.waitForTimeout(300);
-  await page.setViewportSize({ width: 390, height: 480 });
-  await drawer.getByRole("link", { name: "Firmas", exact: true }).scrollIntoViewIfNeeded();
-  await page.waitForTimeout(250);
-  await page.setViewportSize({ width: 844, height: 390 });
-  await page.waitForTimeout(250);
+test("drawer keeps targets accessible with or without scrolling and restores focus and body scrolling", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop-chromium", "Explicit mobile/tablet viewport matrix.");
+  await page.setViewportSize({ width: 412, height: 915 });
+  await openFixture(page, "?view=leads");
+  await showRoute(page, "/admin/leads/casos");
+  await photo(page, "11-mobile-header-412x915.png");
+  await drawerTrigger(page).click();
+  const dialog = drawer(page);
+  const close = dialog.getByRole("button", { name: "Cerrar menú de administración" });
+  const signOut = dialog.getByRole("button", { name: "Cerrar sesión" });
+  await expect(close).toBeFocused();
+  await expect(page.locator("[data-admin-shell]")).toHaveJSProperty("inert", true);
+  await expect(dialog.locator("img")).toHaveCount(0);
+  await expect(dialog.getByText("Borikí Admin")).toBeVisible();
+  await expect(dialog.getByText("Panel interno")).toBeVisible();
+  for (const [name, href] of items) {
+    await expect(dialog.getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
+  }
+  await expect(dialog.getByRole("link", { name: "Leads" })).toHaveAttribute("aria-current", "page");
+  const scroll = dialog.locator("[data-admin-drawer-scroll]");
+  expect(await scroll.evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(0);
+  await photo(page, "12-mobile-drawer-412x915.png");
+  await page.keyboard.press("Shift+Tab");
+  await expect(dialog.getByRole("link", { name: /Borikí Admin, ir al Dashboard/ })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(signOut).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByRole("link", { name: /Borikí Admin, ir al Dashboard/ })).toBeFocused();
+
+  for (const [width, height, filename] of [
+    [390, 500, "13-mobile-short-390x500.png"], [844, 390, "14-mobile-landscape-844x390.png"],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    expect(await scroll.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeGreaterThan(0);
+    expect(await scroll.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+    const accountLinks = dialog.getByRole("link", { name: "Mi perfil" });
+    await accountLinks.scrollIntoViewIfNeeded();
+    await expect(accountLinks).toBeInViewport();
+    await signOut.scrollIntoViewIfNeeded();
+    await expect(signOut).toBeInViewport();
+    await expect(close).toBeInViewport();
+    await photo(page, filename);
+  }
   await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(drawerTrigger(page)).toBeFocused();
+  await expect(page.locator("[data-admin-shell]")).toHaveJSProperty("inert", false);
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe("");
+  await drawerTrigger(page).click();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("link", { name: /Borikí Admin, ir al Dashboard/ })).toBeFocused();
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe("");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(drawerTrigger(page)).toHaveAttribute("aria-expanded", "false");
+  await drawerTrigger(page).click();
+  await page.mouse.click(385, 220);
+  await expect(drawerTrigger(page)).toBeFocused();
+});
+
+test("restricted access and reduced motion apply in both layouts, including zoom-equivalent widths", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop-chromium", "Responsive permission matrix.");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openFixture(page, "?access=limited&name=long");
+  const expectedNames = ["Dashboard", "Propiedades", "Leads"];
+  await expect(desktopNav(page).getByRole("link")).toHaveText(expectedNames);
+  const box = await desktopNav(page).getByRole("link", { name: "Leads" }).evaluate((node) => getComputedStyle(node).transitionDuration);
+  expect(box).toBe("0s");
+
+  // Browser zoom at 125%, 150% and 200% on a 1440px viewport gives 1152, 960 and 720 CSS pixels.
+  for (const [width, height] of [[1152, 720], [1024, 768], [960, 600], [768, 1024], [720, 450], [412, 915], [390, 844], [360, 800]]) {
+    await page.setViewportSize({ width, height });
+    await expectFullWorkspace(page);
+    if (width >= 1152) {
+      await expect(desktopNav(page).getByRole("link")).toHaveText(expectedNames);
+      continue;
+    }
+    await drawerTrigger(page).click();
+    await expect(desktopNav(page)).toBeHidden();
+    await expect(drawer(page).getByRole("navigation").getByRole("link")).toHaveText(expectedNames);
+    expect(await drawer(page).evaluate((element) => getComputedStyle(element).transitionDuration)).toBe("0s");
+    await page.keyboard.press("Escape");
+    await expect(drawerTrigger(page)).toBeFocused();
+  }
+});
+
+test("a drawer link runs normal protected navigation and closes the drawer", async ({ page }, info) => {
+  test.skip(info.project.name !== "mobile-chromium", "Touch/mobile Chromium project.");
+  await openFixture(page);
+  await drawerTrigger(page).tap();
+  await drawer(page).getByRole("link", { name: "Dashboard", exact: true }).tap();
+  await expect(drawer(page)).toBeHidden();
+  await expect(page).toHaveURL(/\/admin(?:\/login)?(?:\?|$)/);
+  await expect(page.getByRole("heading", { name: "Bienvenido" })).toBeVisible();
+});
+
+test("records responsive navigation with isolated example content", async ({ browser }, info) => {
+  test.skip(info.project.name !== "desktop-chromium" || !evidenceDir, "Recording requires a local evidence path.");
+  const output = evidenceDir ?? tmpdir();
+  await mkdir(output, { recursive: true });
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    recordVideo: { dir: output, size: { width: 1440, height: 900 } },
+  });
+  const page = await context.newPage();
   const video = page.video();
-  await context.close();
-  if (video) await video.saveAs(path.join(evidenceDir, "16-mobile-drawer-scroll.webm"));
+  try {
+    await openFixture(page, "?view=leads");
+    for (const [label, route] of [["Dashboard", "/admin"], ["Propiedades", "/admin/propiedades"], ["Leads", "/admin/leads/casos"]]) {
+      await desktopNav(page).getByRole("link", { name: label, exact: true }).hover();
+      await page.waitForTimeout(450);
+      await showRoute(page, route);
+      await expect(desktopNav(page).getByRole("link", { name: label, exact: true })).toHaveAttribute("aria-current", "page");
+      await page.waitForTimeout(450);
+    }
+    await account(page).click();
+    await expect(page.getByRole("link", { name: "Mi perfil" })).toBeVisible();
+    await page.waitForTimeout(700);
+    await page.keyboard.press("Escape");
+    for (const [width, height] of [[1280, 800], [1152, 768], [1024, 768], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(500);
+    }
+    await drawerTrigger(page).click();
+    await expect(drawer(page)).toBeVisible();
+    await page.waitForTimeout(550);
+    await page.setViewportSize({ width: 390, height: 500 });
+    await drawer(page).getByRole("button", { name: "Cerrar sesión" }).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(650);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(450);
+  } finally {
+    await context.close();
+  }
+  await video?.saveAs(path.join(output, "adaptive-glass-interacciones.webm"));
 });
