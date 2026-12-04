@@ -147,6 +147,21 @@ test.describe("Galería del sistema de diseño", () => {
     expect(await loading.evaluate((item) => getComputedStyle(item).transitionDuration)).toBe("0s");
   });
 
+  test("el selector de PDF conserva el teclado y muestra el archivo en español", async ({ page }) => {
+    const input = page.getByLabel("Archivo local", { exact: true });
+    await expect(page.getByText("Ningún archivo seleccionado")).toBeVisible();
+    await expect(input).toHaveAttribute("accept", "application/pdf");
+    await input.focus();
+    await expect(input).toBeFocused();
+    const chooserPromise = page.waitForEvent("filechooser");
+    await page.keyboard.press("Space");
+    const chooser = await chooserPromise;
+    await chooser.setFiles({ name: "documento-ficticio.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n") });
+    await expect(page.getByText("documento-ficticio.pdf", { exact: true })).toBeVisible();
+    await input.setInputFiles([]);
+    await expect(page.getByText("Ningún archivo seleccionado")).toBeVisible();
+  });
+
   test("filtros, tablas y menú se contienen en once tamaños", async ({ page }) => {
     const sizes = [[1920, 1080], [1440, 900], [1366, 768], [1280, 800], [1024, 768], [844, 800], [768, 1024], [412, 915], [390, 844], [360, 800], [844, 390]];
     for (const [width, height] of sizes) {
@@ -178,6 +193,10 @@ test.describe("Galería del sistema de diseño", () => {
     expect(box!.y).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(844);
     expect(box!.y + box!.height).toBeLessThanOrEqual(390);
+    const menu = page.getByRole("menu", { name: "Acciones de Firmas" });
+    await expect(menu.getByRole("menuitem", { name: "Editar", exact: true })).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(menu.getByRole("menuitem", { name: "Eliminar definitivamente" })).toBeInViewport({ ratio: 1 });
   });
 
   test("axe en galería, menú y confirmación", async ({ page }) => {
@@ -193,6 +212,48 @@ test.describe("Galería del sistema de diseño", () => {
     await expect(page.getByRole("dialog", { name: "Eliminar registro de ejemplo" })).toBeVisible();
     expect((await scan()).violations).toEqual([]);
   });
+});
+
+test("inventario integrado reusa el shell y permite operar con la muestra", async ({ page }, testInfo) => {
+  test.skip(process.env.ADMIN_DESIGN_SYSTEM_PREVIEW !== "1" || testInfo.project.name !== "desktop-chromium", "Vista local y matriz de tamaños.");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${gallery}?vista=inventario`);
+  const inventory = page.getByRole("list", { name: "Propiedades de ejemplo" });
+  await expect(page.getByRole("heading", { name: "Inventario de propiedades", exact: true })).toBeVisible();
+  const nav = page.getByRole("navigation", { name: "Navegación admin", exact: true });
+  await expect(nav.getByRole("link", { name: "Propiedades", exact: true })).toHaveAttribute("href", "/admin/propiedades");
+  const apply = page.getByRole("button", { name: "Aplicar filtros" });
+  const trigger = page.getByRole("button", { name: "Acciones de Residencia Mirador" });
+  await expect(inventory.getByRole("listitem")).toHaveCount(3);
+  await page.getByRole("searchbox", { name: "Buscar" }).fill("Mirador");
+  await apply.click();
+  await expect(inventory.getByRole("listitem")).toHaveCount(1);
+  await page.getByRole("button", { name: "Limpiar" }).click();
+  await expect(inventory.getByRole("listitem")).toHaveCount(3);
+  const sizes = [[1440, 900], [1366, 768], [768, 1024], [1024, 768], [390, 844], [360, 800], [844, 390]];
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width}×${height}`).toBe(0);
+    for (const control of [trigger, apply, page.getByRole("button", { name: "Nueva propiedad" })]) {
+      const box = await control.boundingBox();
+      expect(box && box.x >= 0 && box.x + box.width <= width && box.height >= 44).toBe(true);
+    }
+  }
+  const drawerTrigger = page.getByRole("button", { name: "Abrir menú de administración" });
+  await drawerTrigger.click();
+  await expect(page.getByRole("dialog", { name: "Menú de administración" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(drawerTrigger).toBeFocused();
+  await trigger.press("ArrowDown");
+  const menu = page.getByRole("menu", { name: "Acciones de Residencia Mirador" });
+  await expect(menu.getByRole("menuitem", { name: "Ver detalle" })).toBeFocused();
+  await menu.getByRole("menuitem", { name: "Eliminar registro de ejemplo" }).click();
+  const dialog = page.getByRole("dialog", { name: "Eliminar registro de ejemplo" });
+  await expect(dialog.getByRole("button", { name: "Cancelar", exact: true })).toBeFocused();
+  expect((await new AxeBuilder({ page }).include("[data-admin-design]").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await expect(inventory.getByRole("listitem")).toHaveCount(3);
 });
 
 test("una compilación de producción responde 404 en la galería", async ({ request }) => {
@@ -211,4 +272,5 @@ test("el artefacto de producción contiene el 404 prerenderizado", async () => {
   expect(JSON.parse(metadata).status).toBe(404);
   expect(html).not.toContain("Sistema de diseño administrativo");
   expect(payload).not.toContain("Catálogo de las 14 acciones");
+  expect(payload).not.toContain("Vista integrada");
 });

@@ -1,14 +1,15 @@
-import { Building2, Check, ChevronRight, CircleAlert, ClipboardList, Clock3, FileText, FileUp, House, Layers3, Plus, Settings2, Trash2, UsersRound } from "lucide-react";
+import { Building2, Check, ChevronRight, CircleAlert, ClipboardList, FileUp, Plus, Settings2, Trash2, UsersRound } from "lucide-react";
 import AdminAlert from "@/components/admin/AdminAlert";
 import {
-  AdminButton, AdminDesignScope, AdminField, AdminIconButton, AdminMetricCard, AdminMetricGroup, AdminProgress,
+  AdminButton, AdminDesignScope, AdminField, AdminIconButton, AdminMetricCard, AdminProgress,
   AdminSectionNav, AdminStepper, AdminTableFrame, type AdminTone,
 } from "@/components/admin/AdminDesign";
 import { AdminPageHeader, AdminPageShell } from "@/components/admin/AdminPageShell";
 import { AdminCard, DetailSection, EmptyState, FormSection, SectionHeader } from "@/components/admin/AdminUI";
 import StatusBadge from "@/components/admin/StatusBadge";
 import { ActionExamples } from "./ActionExamples";
-import { Filters, FormExample } from "./InteractiveExamples";
+import { Filters, FormExample, PreviewDocumentInput } from "./InteractiveExamples";
+import { InventoryMetrics, PropertyRecords, records } from "./InventorySamples";
 import design from "@/components/admin/AdminDesign.module.css";
 import styles from "./Gallery.module.css";
 
@@ -31,49 +32,6 @@ const tones: readonly [AdminTone, string][] = [
   ["danger", "Acción irreversible"], ["disabled", "No disponible"],
 ];
 
-const records = [
-  { title: "Residencia Mirador", kind: "Casa", location: "San Juan", status: "Disponible", tone: "positive", price: "$315,000" },
-  { title: "Apartamento Vista Serena", kind: "Apartamento", location: "Caguas", status: "Bajo contrato", tone: "info", price: "$189,000" },
-  { title: "Local de muestra con nombre largo en el centro urbano", kind: "Comercial", location: "Arecibo", status: "Próximamente", tone: "pending", price: "$242,000" },
-] as const;
-
-function Metrics() {
-  return <AdminMetricGroup label="Resumen del inventario de ejemplo">
-    <AdminMetricCard label="Total" value="24" icon={<Layers3 />} detail="Propiedades en inventario" />
-    <AdminMetricCard label="Disponibles" value="18" icon={<House />} detail="Listadas para consulta" />
-    <AdminMetricCard label="Bajo contrato" value="4" icon={<FileText />} />
-    <AdminMetricCard label="Próximamente" value="2" icon={<Clock3 />} />
-  </AdminMetricGroup>;
-}
-
-function PropertyRecords() {
-  return (
-    <AdminCard className={styles.recordList}>
-      <div className={styles.listHeading} aria-hidden="true">
-        <span>Propiedad</span><span>Estado</span><span>Precio</span><span />
-      </div>
-      <ul aria-label="Propiedades de ejemplo">
-        {records.map((record) => (
-          <li className={styles.inventoryRow} key={record.title}>
-            <div className={styles.rowIdentity}>
-              <span className={styles.recordIcon} aria-hidden="true"><House /></span>
-              <div className="min-w-0">
-                <h3>{record.title}</h3>
-                <p className={styles.caption}>{record.kind} · {record.location}</p>
-              </div>
-            </div>
-            <div className={styles.recordStatus}><StatusBadge tone={record.tone}>{record.status}</StatusBadge></div>
-            <strong className={styles.recordPrice}><span className="sr-only">Precio </span>{record.price}</strong>
-            <div className={styles.rowAction}>
-              <ActionExamples compact label={`Acciones de ${record.title}`} />
-            </div>
-          </li>
-        ))}
-      </ul>
-    </AdminCard>
-  );
-}
-
 export default function Gallery({ followUps }: { followUps: boolean }) {
   return (
     <AdminDesignScope>
@@ -90,7 +48,7 @@ export default function Gallery({ followUps }: { followUps: boolean }) {
             description="Componentes de Borikí para gestionar inventario, casos y documentos."
             eyebrow="Galería de componentes"
             breadcrumbs={[{ label: "Administración", href: "#estructura" }, { label: "Sistema de diseño" }]}
-            actions={<a href="#inventario" className={`${design.button} no-underline`}>Ver inventario de ejemplo <ChevronRight aria-hidden="true" /></a>}
+            actions={<a href="?vista=inventario" className={`${design.button} no-underline`}>Ver inventario integrado <ChevronRight aria-hidden="true" /></a>}
           />
         </div>
         <div className={styles.jumps}>
@@ -134,7 +92,7 @@ export default function Gallery({ followUps }: { followUps: boolean }) {
 
         <section className={styles.section} data-evidence="metrics">
           <SectionHeader title="Tarjetas y métricas" description="Las métricas se pueden presentar como tarjetas o como un grupo de inventario." />
-          <Metrics />
+          <InventoryMetrics />
           <div className={styles.split}>
             <AdminCard><AdminMetricCard label="Por revisar" value="08" icon={<ClipboardList />} detail="Registros ficticios de esta semana" /></AdminCard>
             <DetailSection title="Información del inventario" description="Panel informativo plegable">Los totales corresponden únicamente a esta vista de demostración.</DetailSection>
@@ -222,7 +180,7 @@ export default function Gallery({ followUps }: { followUps: boolean }) {
 
         <section id="inventario" className={styles.section} data-evidence="inventory">
           <SectionHeader title="Inventario de propiedades" description="Composición de ejemplo basada en el inventario de Propiedades." />
-          <Metrics />
+          <InventoryMetrics />
           <Filters />
           <PropertyRecords />
         </section>
@@ -265,9 +223,7 @@ export default function Gallery({ followUps }: { followUps: boolean }) {
             </div>
             <FormSection title="Documento de ejemplo">
               <div className={styles.documentFields}>
-                <AdminField id="preview-document" label="Archivo local" help="El archivo seleccionado se mantiene en tu navegador.">
-                  {(control) => <input {...control} type="file" accept="application/pdf" />}
-                </AdminField>
+                <PreviewDocumentInput />
                 <AdminField id="preview-document-ref" label="Referencia" help="Identificador de solo lectura.">
                   {(control) => <input {...control} value="DEMO-001" readOnly />}
                 </AdminField>

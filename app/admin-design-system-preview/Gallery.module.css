@@ -44,9 +44,9 @@
   padding: var(--admin-space-3) var(--admin-card-pad);
 }
 .inventoryRow + .inventoryRow { border-block-start: var(--admin-border-width) solid var(--admin-border); }
-.inventoryRow:hover, .managementRow:hover { background: var(--admin-surface-secondary); }
+.inventoryRow:is(:hover, :focus-within), .managementRow:is(:hover, :focus-within) { background: var(--admin-surface-secondary); }
 .recordStatus { grid-area: status; }
-.recordPrice { grid-area: price; text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.recordPrice { grid-area: price; text-align: end; white-space: nowrap; font-weight: var(--admin-weight-semibold); font-variant-numeric: tabular-nums; }
 .rowAction { grid-area: action; justify-self: end; min-inline-size: 0; max-inline-size: 100%; }
 .rowIdentity { grid-area: identity; display: flex; align-items: center; min-inline-size: 0; gap: var(--admin-space-3); }
 .recordIcon { display: grid; place-items: center; flex: none; inline-size: 2.5rem; block-size: 2.5rem; background: var(--admin-selected); color: var(--admin-primary); border-radius: var(--admin-radius-control); }
@@ -56,7 +56,7 @@
 .managementRow .rowIdentity { flex: 1 1 11rem; }
 
 @container gallery-records (min-width: 40rem) {
-  .inventoryRow, .listHeading { grid-template-columns: minmax(0, 1fr) minmax(9rem, 19%) minmax(6rem, 13%) var(--admin-control-height); gap: var(--admin-space-3); }
+  .inventoryRow, .listHeading { grid-template-columns: minmax(0, 1.65fr) minmax(8.5rem, .68fr) minmax(6.25rem, .5fr) var(--admin-control-height); gap: var(--admin-space-3); }
   .inventoryRow { grid-template-areas: "identity status price action"; }
   .listHeading { display: grid; padding: var(--admin-space-2) var(--admin-card-pad); color: var(--admin-text-secondary); background: var(--admin-surface-secondary); border-block-end: var(--admin-border-width) solid var(--admin-border); border-radius: var(--admin-radius-card) var(--admin-radius-card) 0 0; font-size: var(--admin-metadata); font-weight: var(--admin-weight-semibold); }
   .listHeading > :nth-child(3) { text-align: end; }
@@ -79,6 +79,12 @@
 
 .documentFields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--admin-form-gap); }
 .workflowActions { justify-content: flex-end; padding-block-start: var(--admin-space-4); border-block-start: var(--admin-border-width) solid var(--admin-border); }
+.inventoryResults { display: grid; gap: var(--admin-space-3); }
+.inventoryResults > :global(.admin-section-header) { padding: 0; align-items: flex-start; }
+
+.gallery[data-integrated-preview] :global(.admin-page-header) { padding-block: clamp(1rem, 2vw, 1.625rem); }
+.gallery[data-integrated-preview] :global(.admin-page-actions) { flex-shrink: 0; max-width: 100%; }
+.gallery[data-integrated-preview] :global(.admin-page-actions) > * { width: auto; }
 
 @media (max-width: 36rem) {
   .workflowActions { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }

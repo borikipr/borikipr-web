@@ -1,13 +1,17 @@
 "use client";
 
 import { useId, useState } from "react";
-import { CircleCheck, Search } from "lucide-react";
+import { CircleCheck, FileUp, Search } from "lucide-react";
 import { AdminButton, AdminChoice, AdminField } from "@/components/admin/AdminDesign";
 import AdminAlert from "@/components/admin/AdminAlert";
 import { FilterBar, FormSection } from "@/components/admin/AdminUI";
 import design from "@/components/admin/AdminDesign.module.css";
 
-export function Filters({ management = false }: { management?: boolean }) {
+export function Filters({ management = false, onApply, resultCount }: {
+  management?: boolean;
+  onApply?: (filters: Record<string, string>) => void;
+  resultCount?: number;
+}) {
   const id = useId();
   const [active, setActive] = useState<string[]>([]);
   return (
@@ -15,19 +19,21 @@ export function Filters({ management = false }: { management?: boolean }) {
       className={design.filterForm}
       onSubmit={(event) => {
         event.preventDefault();
-        setActive(Array.from(new FormData(event.currentTarget).values(), String).map((value) => value.trim()).filter(Boolean));
+        const values = Object.fromEntries(Array.from(new FormData(event.currentTarget), ([key, value]) => [key, String(value).trim()]));
+        setActive(Object.values(values).filter(Boolean));
+        onApply?.(values);
       }}
-      onReset={() => setActive([])}
+      onReset={() => { setActive([]); onApply?.({}); }}
     >
       <FilterBar className={design.filterBar}>
         <AdminField id={`${id}-search`} label="Buscar" leading={<Search />}>
           {(control) => <input {...control} type="search" name="q" placeholder={management ? "Buscar por actividad o referencia" : "Buscar por título o municipio"} />}
         </AdminField>
         <AdminField id={`${id}-state`} label="Estado">
-          {(control) => <select {...control} name="estado"><option value="">Todos los estados</option><option>Disponible</option><option>Bajo contrato</option><option>En revisión</option></select>}
+          {(control) => <select {...control} name="estado"><option value="">Todos los estados</option><option>Disponible</option><option>Bajo contrato</option>{management ? <option>En revisión</option> : <option>Próximamente</option>}</select>}
         </AdminField>
         <AdminField id={`${id}-category`} label={management ? "Fuente" : "Tipo de propiedad"}>
-          {(control) => <select {...control} name="tipo"><option value="">{management ? "Todas las fuentes" : "Todos los tipos"}</option><option>{management ? "Consulta" : "Casa"}</option><option>{management ? "Seguimiento" : "Apartamento"}</option></select>}
+          {(control) => <select {...control} name="tipo"><option value="">{management ? "Todas las fuentes" : "Todos los tipos"}</option><option>{management ? "Consulta" : "Casa"}</option><option>{management ? "Seguimiento" : "Apartamento"}</option>{!management && <option>Comercial</option>}</select>}
         </AdminField>
         <AdminField id={`${id}-date`} label="Desde">
           {(control) => <input {...control} name="desde" type="date" />}
@@ -37,8 +43,30 @@ export function Filters({ management = false }: { management?: boolean }) {
           <AdminButton type="submit">Aplicar filtros</AdminButton>
         </div>
       </FilterBar>
-      <p className="mt-2 text-sm" role="status">{active.length ? `Filtros de ejemplo activos: ${active.join(" · ")}` : "Se muestran todos los resultados de ejemplo."}</p>
+      <p className={design.filterStatus} role="status">
+        {resultCount !== undefined
+          ? `${resultCount} ${resultCount === 1 ? "propiedad" : "propiedades"} de ejemplo`
+          : active.length ? `Filtros de ejemplo activos: ${active.join(" · ")}` : "Se muestran todos los resultados de ejemplo."}
+      </p>
     </form>
+  );
+}
+
+export function PreviewDocumentInput() {
+  const [filename, setFilename] = useState("");
+  return (
+    <AdminField id="preview-document" label="Archivo local" help="El archivo seleccionado se mantiene en tu navegador.">
+      {(control) => (
+        <div className={design.filePicker}>
+          <div className={design.fileTarget}>
+            <span aria-hidden="true"><FileUp />Seleccionar PDF</span>
+            <input {...control} className={design.fileInput} type="file" accept="application/pdf"
+              onChange={(event) => setFilename(event.target.files?.[0]?.name ?? "")} />
+          </div>
+          <span className={design.fileName} role="status">{filename || "Ningún archivo seleccionado"}</span>
+        </div>
+      )}
+    </AdminField>
   );
 }
 
