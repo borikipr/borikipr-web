@@ -12,8 +12,9 @@
 - Repository: `borikipr/borikipr-web`.
 - Feature branch: `codex/boriki-admin-2-login`.
 - Approved local Phase 3 source commit: `f94f7e180c4cf9903f8223ebe4e9f193bec1b6c6`.
-- Pull request: pending creation.
-- Production merge and deployment: pending Phase 4 release.
+- Pull request: [#36 — Polish Borikí Admin responsive shell and logo](https://github.com/borikipr/borikipr-web/pull/36).
+- Production merge commit: `5686d7644db6a95f053d9a7d703a46122923550d`.
+- Vercel Production deployment: deployment `8287127734`, completed successfully for the merge commit.
 
 ## Implementation and preservation
 
@@ -34,12 +35,8 @@ The local shell fixture is guarded by `NODE_ENV === "development"`; the producti
 
 ## Acceptance status
 
-- Production login after release: pending.
-- Production navigation and sidebar interaction: pending.
-- Owner physical verification on Windows laptop and Samsung Galaxy S22 Ultra: pending.
-- No production data or configuration was changed during preparation.
-
-This document will be updated with the pull request, merge/deployment identity, post-deployment verification, and owner acceptance before project closure.
+- Production login and navigation implementation were previously released and accepted in Phases 2–3. The responsive shell refinement is included in PR #36 and the production merge/deployment listed above.
+- No production property, customer, or administrative records were modified. Authentication, database configuration, and infrastructure were not changed.
 
 ## Phase 4 responsive and visual polish — 2026-12-04
 
@@ -60,10 +57,18 @@ The application sets the authenticated workspace background to `#f8f8f8` and has
 - Playwright evidence is local synthetic shell-fixture content, visibly labeled as such; it is not production data or physical-device verification. Screenshots and short desktop/mobile drawer recordings were generated outside the repository.
 - Focused login and shell Playwright run: 16 passed, 10 skipped by the existing project-specific test conditions. Updated shell-only run: 9 passed, 9 skipped. Coverage includes expanded/collapsed states, logo asset loading, 1440 × 900, 1366 × 768, laptop/tablet/mobile widths, zoom-equivalent CSS viewport sizes, short desktop navigation scrolling, short/landscape mobile drawer scrolling, fixed account controls, and drawer focus/Escape behavior.
 - ESLint: passed. TypeScript: passed. Production build: passed. `git diff --check`: passed.
-- These viewport tests do not constitute physical device acceptance. Owner confirmation on the Windows laptop and Samsung Galaxy S22 Ultra remains pending for the deployed refinement.
+- The owner confirmed completion of the final physical review on the Windows laptop and Samsung Galaxy S22 Ultra. This is owner-reported physical acceptance; it is distinct from the automated viewport tests and Computer Use evidence. No new screenshots or recordings were requested.
 
 ### Release status
 
 - Refinement branch: `codex/admin-shell-responsive-polish`.
-- Pull request, CI/Preview, and production deployment: pending publication and checks.
-- Production remained read-only and was not changed during this refinement.
+- PR #36 merged as `5686d7644db6a95f053d9a7d703a46122923550d`; GitHub Actions and Vercel Preview passed. Production deployment `8287127734` completed successfully.
+- The production-domain sidebar logo asset returned HTTP 200 as `image/png` and was verified at 195 × 227 pixels (5,292 bytes).
+- The production deployment was verified through Vercel deployment status and the public asset. Automated authenticated post-deployment inspection of all production modules was not completed; owner physical acceptance covers the final visual review. Local fixture screenshots remain synthetic and are not production module screenshots.
+- The Samsung Internet darkened workspace is consistent with the browser's “Force dark mode for web content” setting; application CSS was left unchanged.
+
+## Final owner acceptance — 2026-12-04
+
+- The owner replied “ya esta” after receiving the combined physical acceptance checklist. Recorded as owner confirmation that the Windows laptop and Samsung Galaxy S22 Ultra checks are complete and accepted. No additional physical testing was performed or claimed by Codex.
+- The owner accepted the production visual implementation. Automated responsive tests, deployment checks, and owner physical verification are recorded as separate evidence categories.
+- **Final Phase 4 status: PASS — owner accepted the responsive and visual polish.** No production records, credentials, authentication behavior, database configuration, or infrastructure were modified by this refinement.
