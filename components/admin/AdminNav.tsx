@@ -208,8 +208,8 @@ export default function AdminNav({
     <>
       <div className={styles.mobileBrand}>
         <Link href="/admin" className={styles.mobileBrandLink} aria-label="Borikí Admin, ir al Dashboard">
-          <span className={styles.mobileLogoViewport} aria-hidden="true">
-            <Image src="/logo-erickson-light.png" alt="" width={70} height={70} priority className={styles.mobileLogo} />
+          <span className={styles.mobileLogoViewport} data-mobile-brand-logo aria-hidden="true">
+            <Image src="/logo-erickson-admin.png" alt="" width={195} height={227} priority className={styles.mobileLogo} />
           </span>
           <span><strong>Borikí Admin</strong><small>Panel interno</small></span>
         </Link>
@@ -234,7 +234,7 @@ export default function AdminNav({
         <div className={styles.sidebarBrand}>
           <Link href="/admin" className={styles.brandLink} aria-label="Borikí Admin, ir al Dashboard">
             <span className={styles.brandLogoViewport} data-brand-logo>
-              <Image src="/logo-erickson-light.png" alt="" width={68} height={68} priority className={styles.brandLogo} />
+              <Image src="/logo-erickson-admin.png" alt="" width={195} height={227} priority className={styles.brandLogo} />
             </span>
             <span className={styles.brandCopy} data-brand-copy aria-hidden={collapsed}>
               <strong>Borikí Admin</strong>

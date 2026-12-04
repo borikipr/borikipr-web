@@ -41,9 +41,15 @@ test("desktop sidebar preserves navigation, collapses intentionally, persists pr
   const header = page.locator("header").first();
   const logo = sidebar.locator("[data-brand-logo]");
   const footer = page.locator("[data-admin-shell] footer");
+  const desktopNavMetrics = await nav.evaluate((element) => ({ client: element.clientHeight, scroll: element.scrollHeight }));
+  expect(desktopNavMetrics.scroll).toBeLessThanOrEqual(desktopNavMetrics.client);
   await expect(shellRoot).toHaveAttribute("data-collapsed", "false");
   expect(await sidebar.evaluate((element) => Math.round(element.getBoundingClientRect().width))).toBe(264);
-  expect(await logo.evaluate((element) => Math.round(element.getBoundingClientRect().width))).toBe(77);
+  expect(await logo.evaluate((element) => Math.round(element.getBoundingClientRect().width))).toBe(80);
+  const desktopLogo = sidebar.locator("[data-brand-logo] img");
+  await expect(desktopLogo).toBeVisible();
+  expect(await desktopLogo.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBeTruthy();
+  expect(await desktopLogo.getAttribute("src")).toContain("logo-erickson-admin.png");
   expect(await header.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(13, 27, 42)");
   expect(await shellRoot.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(248, 248, 248)");
   expect(await footer.evaluate((element) => getComputedStyle(element).borderRadius)).toBe("0px");
@@ -119,6 +125,26 @@ test("desktop breakpoints keep the shell within the viewport", async ({ page }, 
     expect(widths.document, `desktop width ${viewport.width}`).toBeLessThanOrEqual(widths.viewport);
     await expect(page.locator("[data-admin-sidebar]")).toBeVisible();
   }
+  for (const zoomEquivalent of [{ width: 1152, height: 720, sidebar: true }, { width: 960, height: 600, sidebar: false }]) {
+    await page.setViewportSize({ width: zoomEquivalent.width, height: zoomEquivalent.height });
+    const widths = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, viewport: innerWidth }));
+    expect(widths.document, `zoom-equivalent CSS viewport ${zoomEquivalent.width}`).toBeLessThanOrEqual(widths.viewport);
+    if (zoomEquivalent.sidebar) {
+      await expect(page.locator("[data-admin-sidebar]")).toBeVisible();
+    } else {
+      await expect(page.locator("[data-admin-sidebar]")).toBeHidden();
+      await expect(page.getByRole("button", { name: "Abrir menú de administración" })).toBeVisible();
+    }
+  }
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.screenshot({ path: path.join(evidenceDir, "14-laptop-1366x768.png"), fullPage: true });
+  await page.setViewportSize({ width: 1366, height: 500 });
+  const shortDesktopNav = page.locator('[data-admin-sidebar] nav[aria-label="Navegación admin"]');
+  const shortDesktopMetrics = await shortDesktopNav.evaluate((element) => ({ client: element.clientHeight, scroll: element.scrollHeight }));
+  expect(shortDesktopMetrics.scroll).toBeGreaterThan(shortDesktopMetrics.client);
+  await shortDesktopNav.getByRole("link", { name: "Firmas", exact: true }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole("button", { name: "Cerrar sesión", exact: true })).toBeVisible();
+  await page.screenshot({ path: path.join(evidenceDir, "15-desktop-short-window-sidebar-scroll.png"), fullPage: true });
 });
 
 test("mobile drawer is independent, traps focus, closes on Escape and restores focus", async ({ page }, testInfo) => {
@@ -137,9 +163,32 @@ test("mobile drawer is independent, traps focus, closes on Escape and restores f
   await expect(drawer.getByRole("link", { name: "Firmas", exact: true })).toHaveAttribute("href", "/admin/signatures");
   await expect(drawer.getByRole("link", { name: "Mi perfil", exact: true })).toBeVisible();
   await expect(drawer.getByRole("button", { name: "Cerrar sesión", exact: true })).toBeVisible();
+  const mobileLogo = drawer.locator("[data-mobile-brand-logo] img");
+  await expect(mobileLogo).toBeVisible();
+  expect(await mobileLogo.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBeTruthy();
+  expect(await mobileLogo.getAttribute("src")).toContain("logo-erickson-admin.png");
   expect(await page.evaluate(() => document.body.style.overflow)).toBe("hidden");
   expect(await page.evaluate(() => localStorage.getItem("boriki-admin-sidebar-collapsed"))).toBe("false");
   await page.screenshot({ path: path.join(evidenceDir, "07-mobile-drawer-open-390x844.png"), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 500 });
+  await expect(drawer.getByRole("link", { name: "Mi perfil", exact: true })).toBeVisible();
+  await expect(drawer.getByRole("button", { name: "Cerrar sesión", exact: true })).toBeVisible();
+  await drawer.getByRole("link", { name: "Firmas", exact: true }).scrollIntoViewIfNeeded();
+  await expect(drawer.getByRole("link", { name: "Firmas", exact: true })).toBeVisible();
+  const shortDrawer = await drawer.evaluate((element) => ({
+    height: element.clientHeight,
+    navClientHeight: element.querySelector("nav")?.clientHeight ?? 0,
+    navScrollHeight: element.querySelector("nav")?.scrollHeight ?? 0,
+    logoWithinDrawer: element.querySelector("[data-mobile-brand-logo]")?.getBoundingClientRect().bottom ?? 0,
+  }));
+  expect(shortDrawer.logoWithinDrawer).toBeLessThanOrEqual(shortDrawer.height);
+  expect(shortDrawer.navScrollHeight).toBeGreaterThan(shortDrawer.navClientHeight);
+  await page.screenshot({ path: path.join(evidenceDir, "12-mobile-drawer-short-390x500.png"), fullPage: true });
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(drawer.getByRole("link", { name: "Mi perfil", exact: true })).toBeVisible();
+  await expect(drawer.getByRole("button", { name: "Cerrar sesión", exact: true })).toBeVisible();
+  await drawer.getByRole("link", { name: "Dashboard", exact: true }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: path.join(evidenceDir, "13-mobile-drawer-landscape-844x390.png"), fullPage: true });
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();
   await expect(trigger).toBeFocused();
@@ -148,7 +197,7 @@ test("mobile drawer is independent, traps focus, closes on Escape and restores f
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(page.locator("[data-admin-sidebar]")).toBeVisible();
   expect(await page.locator("[data-admin-shell]").getAttribute("data-collapsed")).toBe("false");
-  for (const viewport of [{ width: 1023, height: 768 }, { width: 768, height: 1024 }, { width: 390, height: 844 }, { width: 360, height: 800 }]) {
+  for (const viewport of [{ width: 1023, height: 768 }, { width: 768, height: 1024 }, { width: 412, height: 915 }, { width: 390, height: 844 }, { width: 360, height: 800 }]) {
     await page.setViewportSize(viewport);
     await expect(page.locator("[data-admin-sidebar]")).toBeHidden();
     await expect(page.getByRole("button", { name: "Abrir menú de administración" })).toBeVisible();
@@ -210,4 +259,25 @@ test("records the desktop transition, tooltip, route active state, and mobile dr
   const video = page.video();
   await context.close();
   if (video) await video.saveAs(path.join(evidenceDir, "11-admin-shell-interactions.webm"));
+});
+
+test("records mobile drawer opening, scrolling, and closing", async ({ browser }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chromium", "One mobile drawer recording is sufficient.");
+  await mkdir(evidenceDir, { recursive: true });
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, recordVideo: { dir: evidenceDir, size: { width: 390, height: 844 } } });
+  const page = await context.newPage();
+  await shell(page);
+  await page.getByRole("button", { name: "Abrir menú de administración" }).click();
+  const drawer = page.getByRole("dialog", { name: "Menú de administración" });
+  await expect(drawer).toBeVisible();
+  await page.waitForTimeout(300);
+  await page.setViewportSize({ width: 390, height: 480 });
+  await drawer.getByRole("link", { name: "Firmas", exact: true }).scrollIntoViewIfNeeded();
+  await page.waitForTimeout(250);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForTimeout(250);
+  await page.keyboard.press("Escape");
+  const video = page.video();
+  await context.close();
+  if (video) await video.saveAs(path.join(evidenceDir, "16-mobile-drawer-scroll.webm"));
 });
