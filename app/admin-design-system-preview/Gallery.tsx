@@ -1,11 +1,11 @@
-import { Building2, Check, ChevronRight, CircleAlert, ClipboardList, FileUp, House, Plus, Settings2, Trash2, UsersRound } from "lucide-react";
+import { Building2, Check, ChevronRight, CircleAlert, ClipboardList, Clock3, FileText, FileUp, House, Layers3, Plus, Settings2, Trash2, UsersRound } from "lucide-react";
 import AdminAlert from "@/components/admin/AdminAlert";
 import {
-  AdminButton, AdminDesignScope, AdminField, AdminIconButton, AdminMetricGroup, AdminProgress,
+  AdminButton, AdminDesignScope, AdminField, AdminIconButton, AdminMetricCard, AdminMetricGroup, AdminProgress,
   AdminSectionNav, AdminStepper, AdminTableFrame, type AdminTone,
 } from "@/components/admin/AdminDesign";
 import { AdminPageHeader, AdminPageShell } from "@/components/admin/AdminPageShell";
-import { AdminCard, DetailSection, EmptyState, FormSection, SectionHeader, SummaryCard } from "@/components/admin/AdminUI";
+import { AdminCard, DetailSection, EmptyState, FormSection, SectionHeader } from "@/components/admin/AdminUI";
 import StatusBadge from "@/components/admin/StatusBadge";
 import { ActionExamples } from "./ActionExamples";
 import { Filters, FormExample } from "./InteractiveExamples";
@@ -39,29 +39,32 @@ const records = [
 
 function Metrics() {
   return <AdminMetricGroup label="Resumen del inventario de ejemplo">
-    <SummaryCard label="Total" value="24" />
-    <SummaryCard label="Disponibles" value="18" />
-    <SummaryCard label="Bajo contrato" value="4" />
-    <SummaryCard label="Próximamente" value="2" />
+    <AdminMetricCard label="Total" value="24" icon={<Layers3 />} detail="Propiedades en inventario" />
+    <AdminMetricCard label="Disponibles" value="18" icon={<House />} detail="Listadas para consulta" />
+    <AdminMetricCard label="Bajo contrato" value="4" icon={<FileText />} />
+    <AdminMetricCard label="Próximamente" value="2" icon={<Clock3 />} />
   </AdminMetricGroup>;
 }
 
 function PropertyRecords() {
   return (
-    <AdminCard className={styles.panel}>
+    <AdminCard className={styles.recordList}>
+      <div className={styles.listHeading} aria-hidden="true">
+        <span>Propiedad</span><span>Estado</span><span>Precio</span><span />
+      </div>
       <ul aria-label="Propiedades de ejemplo">
         {records.map((record) => (
-          <li className={`${styles.row} py-3`} key={record.title}>
+          <li className={styles.inventoryRow} key={record.title}>
             <div className={styles.rowIdentity}>
               <span className={styles.recordIcon} aria-hidden="true"><House /></span>
               <div className="min-w-0">
                 <h3>{record.title}</h3>
                 <p className={styles.caption}>{record.kind} · {record.location}</p>
-                <StatusBadge tone={record.tone}>{record.status}</StatusBadge>
               </div>
             </div>
-            <div className={design.actions}>
-              <strong>{record.price}</strong>
+            <div className={styles.recordStatus}><StatusBadge tone={record.tone}>{record.status}</StatusBadge></div>
+            <strong className={styles.recordPrice}><span className="sr-only">Precio </span>{record.price}</strong>
+            <div className={styles.rowAction}>
               <ActionExamples compact label={`Acciones de ${record.title}`} />
             </div>
           </li>
@@ -80,19 +83,21 @@ export default function Gallery({ followUps }: { followUps: boolean }) {
           <p>Vista local · Datos ficticios</p>
         </div>
       </header>
-      <AdminPageShell>
+      <div className={styles.gallery}><AdminPageShell>
         <div id="estructura" data-evidence="header">
           <AdminPageHeader
             title="Sistema de diseño administrativo"
-            description="Componentes compartidos para inventarios, gestión y preparación de documentos."
+            description="Componentes de Borikí para gestionar inventario, casos y documentos."
             eyebrow="Galería de componentes"
             breadcrumbs={[{ label: "Administración", href: "#estructura" }, { label: "Sistema de diseño" }]}
             actions={<a href="#inventario" className={`${design.button} no-underline`}>Ver inventario de ejemplo <ChevronRight aria-hidden="true" /></a>}
           />
         </div>
-        <AdminSectionNav label="Secciones de la galería">
-          {anchors.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
-        </AdminSectionNav>
+        <div className={styles.jumps}>
+          <AdminSectionNav label="Secciones de la galería">
+            {anchors.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
+          </AdminSectionNav>
+        </div>
 
         <section id="base" className={styles.section} data-evidence="foundation">
           <SectionHeader title="Fundamentos" description="Azul corporativo para acciones y oro para acentos sobre superficies claras." />
@@ -131,7 +136,7 @@ export default function Gallery({ followUps }: { followUps: boolean }) {
           <SectionHeader title="Tarjetas y métricas" description="Las métricas se pueden presentar como tarjetas o como un grupo de inventario." />
           <Metrics />
           <div className={styles.split}>
-            <SummaryCard label="Por revisar" value="08" detail="Registros ficticios de esta semana" />
+            <AdminCard><AdminMetricCard label="Por revisar" value="08" icon={<ClipboardList />} detail="Registros ficticios de esta semana" /></AdminCard>
             <DetailSection title="Información del inventario" description="Panel informativo plegable">Los totales corresponden únicamente a esta vista de demostración.</DetailSection>
           </div>
         </section>
@@ -205,10 +210,10 @@ export default function Gallery({ followUps }: { followUps: boolean }) {
             <AdminTableFrame label="Tabla de inventario ficticio">
               <table className={design.table}>
                 <caption className="sr-only">Inventario ficticio</caption>
-                <thead><tr><th scope="col">Referencia</th><th scope="col">Municipio</th><th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col">Precio</th></tr></thead>
+                <thead><tr><th scope="col">Referencia</th><th scope="col">Municipio</th><th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col" data-numeric>Precio</th></tr></thead>
                 <tbody>{records.map((record) => <tr key={record.title}>
                   <th scope="row">{record.title}</th><td>{record.location}</td><td>{record.kind}</td>
-                  <td><StatusBadge tone={record.tone}>{record.status}</StatusBadge></td><td>{record.price}</td>
+                  <td><StatusBadge tone={record.tone}>{record.status}</StatusBadge></td><td data-numeric>{record.price}</td>
                 </tr>)}</tbody>
               </table>
             </AdminTableFrame>
@@ -230,8 +235,8 @@ export default function Gallery({ followUps }: { followUps: boolean }) {
             <span role="link" aria-disabled="true">Archivo</span>
           </AdminSectionNav>
           <Filters management />
-          <AdminCard className={styles.panel}>
-            <div className={styles.row}>
+          <AdminCard className={styles.recordList}>
+            <div className={styles.managementRow}>
               <div className={styles.rowIdentity}>
                 <span className={styles.recordIcon} aria-hidden="true"><UsersRound /></span>
                 <div><h3>{followUps ? "Seguimiento de ejemplo" : "Caso de muestra"}</h3><p className={styles.caption}>Referencia DEMO-001</p></div>
@@ -253,22 +258,30 @@ export default function Gallery({ followUps }: { followUps: boolean }) {
                 { id: "revisar", label: "Revisar", state: "invalid" },
                 { id: "enviar", label: "Enviar", state: "disabled" },
               ]} current="campos" />
-              <div className="mt-3"><AdminProgress label="Pasos completados" value={2} max={5} /></div>
+              <div className={styles.progressSummary}>
+                <span aria-hidden="true">2 de 5 pasos completados</span>
+                <AdminProgress label="Pasos completados" value={2} max={5} />
+              </div>
             </div>
             <FormSection title="Documento de ejemplo">
-              <AdminField id="preview-document" label="Archivo local" help="El selector se utiliza para mostrar el control. El archivo no se carga a un servidor.">
-                {(control) => <input {...control} type="file" accept="application/pdf" />}
-              </AdminField>
+              <div className={styles.documentFields}>
+                <AdminField id="preview-document" label="Archivo local" help="El archivo seleccionado se mantiene en tu navegador.">
+                  {(control) => <input {...control} type="file" accept="application/pdf" />}
+                </AdminField>
+                <AdminField id="preview-document-ref" label="Referencia" help="Identificador de solo lectura.">
+                  {(control) => <input {...control} value="DEMO-001" readOnly />}
+                </AdminField>
+              </div>
             </FormSection>
             <AdminAlert tone="warning"><span className={design.actions}><CircleAlert size={18} aria-hidden="true" />Falta revisar un campo requerido.</span></AdminAlert>
-            <div className={design.actions}>
-              <a href="#formularios" className={design.button} data-variant="outline">Volver a los formularios</a>
+            <div className={`${design.actions} ${styles.workflowActions}`}>
+              <a href="#formularios" className={design.button} data-variant="outline">Ver formularios</a>
               <AdminButton icon={<FileUp />} disabled>Enviar</AdminButton>
               <AdminIconButton icon={<Trash2 />} variant="danger" disabled aria-label="Eliminar archivo no disponible" />
             </div>
           </AdminCard>
         </section>
-      </AdminPageShell>
+      </AdminPageShell></div>
     </AdminDesignScope>
   );
 }

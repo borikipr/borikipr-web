@@ -134,6 +134,9 @@ test.describe("Galería del sistema de diseño", () => {
     const steps = page.getByRole("list", { name: "Progreso de preparación" });
     await expect(steps.getByRole("listitem")).toHaveCount(5);
     await expect(steps.locator("[aria-current='step']")).toContainText("Campos");
+    await expect(steps.getByText("En curso", { exact: true })).toBeVisible();
+    await expect(steps.getByText("Requiere revisión", { exact: true })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Referencia", exact: true })).toHaveAttribute("readonly", "");
     await expect(steps.getByRole("button")).toHaveCount(0);
     await expect(page.getByRole("progressbar", { name: "Pasos completados" })).toHaveAttribute("value", "2");
     await expect(page.getByText("Error de entrega", { exact: true })).toBeVisible();
@@ -152,6 +155,20 @@ test.describe("Galería del sistema de diseño", () => {
       if (width <= 412) {
         const frame = page.getByRole("region", { name: "Tabla de inventario ficticio" });
         expect(await frame.evaluate((item) => item.scrollWidth > item.clientWidth)).toBe(true);
+      }
+      if (width === 768 || width === 1440) {
+        const filters = page.locator("#inventario form");
+        const search = await filters.getByRole("searchbox").boundingBox();
+        const date = await filters.getByLabel("Desde").boundingBox();
+        const apply = await filters.getByRole("button", { name: "Aplicar filtros" }).boundingBox();
+        expect(search && date && apply).toBeTruthy();
+        if (width === 768) {
+          expect(Math.abs(search!.width - date!.width)).toBeLessThan(2);
+          expect(apply!.y).toBeGreaterThanOrEqual(date!.y + date!.height);
+        } else {
+          expect(search!.width).toBeGreaterThan(date!.width);
+          expect(Math.abs(apply!.y - date!.y)).toBeLessThan(2);
+        }
       }
     }
     await page.getByRole("button", { name: "Acciones de Firmas" }).press("ArrowDown");

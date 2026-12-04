@@ -49,24 +49,26 @@ type FieldControl = {
   "aria-invalid"?: true;
 };
 
-export function AdminField({ id, label, help, error, required, children }: {
+export function AdminField({ id, label, help, error, required, leading, children }: {
   id: string;
   label: string;
   help?: string;
   error?: string;
   required?: boolean;
+  leading?: ReactNode;
   children: (control: FieldControl) => ReactNode;
 }) {
   const helpId = help ? `${id}-help` : undefined;
   const errorId = error ? `${id}-error` : undefined;
+  const control = children({
+    id, className: styles.control, required,
+    "aria-describedby": [helpId, errorId].filter(Boolean).join(" ") || undefined,
+    "aria-invalid": error ? true : undefined,
+  });
   return (
     <div className={styles.field}>
       <label htmlFor={id}>{label}{required && <span data-required aria-hidden="true"> *</span>}</label>
-      {children({
-        id, className: styles.control, required,
-        "aria-describedby": [helpId, errorId].filter(Boolean).join(" ") || undefined,
-        "aria-invalid": error ? true : undefined,
-      })}
+      {leading ? <div className={styles.controlLeading}><span aria-hidden="true">{leading}</span>{control}</div> : control}
       {help && <small id={helpId}>{help}</small>}
       {error && <small id={errorId} data-field-error>{error}</small>}
     </div>
@@ -82,6 +84,20 @@ export function AdminChoice({ children, type = "checkbox", ...props }: Omit<Comp
 
 export function AdminMetricGroup({ label, children }: { label: string; children: ReactNode }) {
   return <div className={styles.metricGroup} role="group" aria-label={label}>{children}</div>;
+}
+
+export function AdminMetricCard({ label, value, icon, detail }: {
+  label: string;
+  value: ReactNode;
+  icon: ReactNode;
+  detail?: string;
+}) {
+  return (
+    <dl className={styles.metricCard}>
+      <dt>{label}<span className={styles.metricIcon} aria-hidden="true">{icon}</span></dt>
+      <dd>{value}{detail && <span>{detail}</span>}</dd>
+    </dl>
+  );
 }
 
 export function AdminSectionNav({ label, variant = "underline", children }: {
@@ -107,16 +123,21 @@ export function AdminStepper({ label, steps, current }: {
   current: string;
 }) {
   return (
-    <ol aria-label={label} className={styles.stepper} role="list">
-      {steps.map((step, index) => (
-        <li key={step.id} aria-current={step.id === current ? "step" : undefined} data-state={step.state}>
-          <span className={styles.stepIndicator} aria-hidden="true">
-            {step.state === "complete" ? <Check size={14} /> : step.state === "invalid" ? <AlertCircle size={14} /> : index + 1}
-          </span>
-          <span>{step.label}<span className="sr-only">. {stepDescription[step.state]}.</span></span>
-        </li>
-      ))}
-    </ol>
+    <div className={styles.stepFrame}>
+      <ol aria-label={label} className={styles.stepper} role="list">
+        {steps.map((step, index) => (
+          <li key={step.id} aria-current={step.id === current ? "step" : undefined} data-state={step.state}>
+            <span className={styles.stepIndicator} aria-hidden="true">
+              {step.state === "complete" ? <Check size={14} /> : step.state === "invalid" ? <AlertCircle size={14} /> : index + 1}
+            </span>
+            <span className={styles.stepLabel}>
+              <strong>{step.label}</strong>
+              <span>{step.id === current && step.state === "pending" ? "En curso" : stepDescription[step.state]}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
