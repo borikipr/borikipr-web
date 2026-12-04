@@ -56,9 +56,9 @@ test("governance mobile styles contain direct support status at 360, 390 and 412
   assert.match(page, /flex flex-col gap-3/);
   assert.match(page, /sm:grid-cols-2/);
   assert.match(layout, /<AdminShell[\s\S]*\{children\}[\s\S]*<\/AdminShell>/);
-  assert.match(shell, /\.shell\s*\{[\s\S]*min-width:\s*0;[\s\S]*grid-template-columns:\s*minmax\(0,\s*var\(--sidebar-expanded\)\)\s+minmax\(0,\s*1fr\)/);
-  assert.match(shell, /\.workspace\s*\{[\s\S]*min-width:\s*0;/);
-  assert.match(shell, /@media\s*\(max-width:\s*1023px\)[\s\S]*\.content\s*\{[\s\S]*width:\s*100%/);
+  assert.match(shell, /\.shell\s*\{[^}]*display:\s*flex;[^}]*min-width:\s*0;[^}]*flex-direction:\s*column/);
+  assert.match(shell, /\.content\s*\{[^}]*min-width:\s*0;[^}]*flex:\s*1 0 auto/);
+  assert.match(shell, /\.drawerScroll\s*\{[^}]*min-height:\s*0;[^}]*overflow-y:\s*auto/);
   assert.match(nav, /className=\{`fixed inset-y-0 left-0 h-dvh \$\{styles\.mobileDrawer\}`\}/);
   assert.match(shell, /\.mobileDrawer\s*\{[\s\S]*width:\s*min\(87vw,\s*22rem\)/);
   assert.match(nav, /createPortal[\s\S]*document\.body/);
