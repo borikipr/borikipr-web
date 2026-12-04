@@ -1,0 +1,135 @@
+# Borikí Admin 2.2 — Sistema de diseño
+
+## Alcance de Fase 2
+
+La base compartida parte de Dashboard y Propiedades. Mantiene superficies claras, cabeceras con acción principal, métricas compactas, filas operativas y controles de 44 px. Los ejemplos de Firmas usan la secuencia, la validación y las acciones de documento como referencia para las partes reutilizables. La galería utiliza datos ficticios y operaciones en memoria.
+
+La referencia de producción es Admin 2.1 Adaptive Glass, PR #38, `c67ab476eb214d93eae10f3b1e28a7a010f5eb30`. El login Glass Ejecutivo, la navegación horizontal, el menú de cuenta, el cajón móvil y sus breakpoints, el pie, los logos, la autenticación y los permisos quedan fuera del alcance de la migración visual. [Auditoría de Fase 1](boriki-admin-2-2-design-system-audit.md)
+
+### Referencias visuales del propietario
+
+- **Grabación 114733, 3:01.** El recorrido muestra el inventario y la ficha de Propiedades, las listas y el diálogo de exportación de Leads, edición de Testimonios, GA4 y Equipo. Se conservaron la lectura rápida de métricas, la acción primaria separada y los filtros agrupados de Propiedades. Las tablas analíticas y las listas operativas de Leads siguen requiriendo composiciones diferentes.
+- **Grabación 124234, 1:30.** Muestra Documento, carga y avance, Destinatarios, Campos, herramientas y propiedades del campo junto al lienzo, y revisión. Sirvió de referencia para el stepper, los mensajes de validación y la barra de acciones. Las verificaciones de la geometría del editor proceden de la prueba aislada de Fase 1. El inventario de Acciones proviene de la auditoría y la política del servidor.
+
+## Galería local
+
+Abrir [la galería local](http://127.0.0.1:3122/admin-design-system-preview). Para iniciarla desde el repositorio, usar un proceso de PowerShell dedicado:
+
+```powershell
+$env:ADMIN_DESIGN_SYSTEM_PREVIEW = '1'
+$env:DATABASE_URL = 'postgresql://test:test@127.0.0.1:65432/test'
+$env:NEXT_PUBLIC_SITE_URL = 'http://127.0.0.1:3122'
+$env:NEXT_DIST_DIR = '.next-admin22-preview'
+npm run dev -- --hostname 127.0.0.1 --port 3122
+```
+
+`page.tsx` devuelve 404 fuera de desarrollo y carga el contenido después del guard. El indicador de entorno habilita únicamente esta página de demostración. La galería vive fuera de las rutas protegidas, carece de acciones de servidor y usa un formulario, enlaces y controles nativos con respuestas locales. El selector de PDF permite escoger un archivo para ver el control. El navegador conserva el archivo localmente sin enviarlo.
+
+## Tokens y anatomía
+
+`AdminDesignScope` activa el módulo CSS en el espacio de trabajo. Las propiedades personalizadas se heredan en el menú portado dentro de ese alcance y en el diálogo modal. Las páginas actuales carecen de ese envoltorio. La tipografía sigue la familia existente del documento. Los títulos largos y los controles se ajustan mediante pistas de mínimo flexible. Las tablas amplias usan una región de scroll local con nombre accesible.
+
+| Familia | Valores y propósito |
+|---|---|
+| Marca | Azul `#11518b`, azul oscuro `#0d406d`, oro `#d4af37`, navy `#0d1b2a`, blanco, negro y grises `#cccccc` y `#4d4d4d`. Dorado de texto `#765f12`. |
+| Superficie y texto | Fondo `#f8f8f8`, blanco, secundaria `#f8fafc`, atenuada `#f1f5f9`. Texto `#0f172a`, secundario `#475569`, metadato `#5b6b80`. Borde decorativo `#e2e8f0` y borde de control `#8190a2`. |
+| Interacción | Azul corporativo para acción primaria, azul oscuro en hover y foco azul de 2 px con separación. Fondo de selección `#e7f0fa`, hover suave `#eef4fa`, peligro `#991b1b` y estado deshabilitado con base `#e8edf3`. |
+| Tipografía y escala | Título de página 24–28 px, sección 18 px, tarjeta 16 px, texto y etiqueta 14 px, ayuda 13 px, metadato 12 px y métrica 24 px. Pesos 400–700 con interlineado de lectura 1,5. |
+| Espacio, forma y elevación | Escala 4, 8, 12, 16, 20, 24 y 32 px. Separación elástica de página y variantes de tarjeta y formulario. Bordes de 1 px, radios 8/12/16 px y sombras de tarjeta, menú y diálogo. |
+| Controles y movimiento | Altura mínima 44 px en campos y acciones. Iconos 16/18/22 px. Transición de 150 ms y giro de carga desactivado con movimiento reducido. |
+
+## Propiedad de componentes y migración
+
+| Familia y fuente | Consumidores actuales | Base de Fase 2 y variantes | Excepciones y riesgo de adoptarla |
+|---|---|---|---|
+| `AdminPageShell.tsx` · estructura | Dashboard, Propiedades, Leads, Firmas, Testimonios, Equipo, Perfil y otras vistas que comparten cabecera | El mismo shell interno, migas y cabecera. El alcance aplica escala, borde y espaciado a la estructura existente. Acciones de primera fila envuelven. | Cabecera especializada de Analytics conserva su contenido y navegación. Bajo. |
+| `AdminUI.tsx` · AdminCard, SectionHeader, SummaryCard, FilterBar, FormSection, EmptyState, DetailSection | Usos repartidos entre inventarios, altas, ajustes y vistas de detalle | Reuso directo. `AdminMetricGroup` acomoda SummaryCard como banda. El filtro flexible y los estilos de tarjeta se aplican por alcance. Vacío y panel informativo conservan su composición. | Indicadores y CTA de Dashboard, tarjetas de Analytics, multimedia y paneles del editor siguen en sus módulos. Bajo. |
+| `AdminDesign.tsx` y `AdminDesign.module.css` · alcance, acciones, formularios y navegación | Los consumidores previos usan `btn-*`, `input-premium` y estilos locales | Botón primario, secundario, contorno, discreto, peligro, icono, ocupado y deshabilitado. AdminField aporta atributos nativos. AdminChoice conserva checkbox/radio y admite switch explícito. AdminSectionNav estiliza enlaces y estados de sección. | Date picker, combobox, upload avanzado y lógica de filtro siguen en el módulo. Bajo para controles, medio para composición. |
+| `StatusBadge.tsx` y `AdminAlert.tsx` · opt-in `tone` | Propiedades, Testimonios, Perfil, Equipo y gobernanza de Firmas según componente | Nueve tonos con señal textual e icono opcional. Alertas estáticas u opción de anuncio cortés/asertivo. Las variantes actuales conservan clases y valores por defecto. | Políticas de estado siguen en cada dominio. Bajo. |
+| `AdminActionsMenu.tsx` · opt-in `appearance="workspace"` | Menús de inventario de Propiedades, multimedia, Leads y Testimonios. Diálogo anterior también en Equipo y Perfil. Firmas tiene su componente independiente. | Mismo motor de portal, anclaje y teclado. Modo nuevo añade altura de viewport, acciones largas, scroll interno, deshabilitado enfocable y foco al disparador. Admite enlace o botón, separador, icono y variante de peligro. | El select de estado de Propiedades se separará de la semántica de menú al migrar. Firmas conserva su política y diálogo hasta validar variantes. Medio–alto. |
+| `AdminDialog.tsx` · modal nativo | Uso actual exclusivo en galería. Legacy sigue en `AdminActionDialog` y `SignatureActionDialog`. | HTML dialog con fondo inerte, tabulación contenida, Escape, cancelación por backdrop y foco inicial/retorno explícitos. Variantes normal y destructiva. Retorno útil después de desmontar el elemento del menú. | Los formularios de negocio retienen sus handlers, pendiente, validación y resultado. Medio. |
+| `AdminDesign.tsx` · AdminStepper, AdminProgress, AdminTableFrame | Stepper especializado de Firmas y tablas propias de Analytics | Lista de progreso sin navegación implícita, `aria-current="step"`, estados textuales, barra nativa y reflujo móvil. Región de tabla enfocada con scroll local. | Se conservan controles de avance, gates, gráficos y columnas de dominio. Medio. |
+
+**Consumidores de producción.** Ninguna página de producción opta por los estilos o las APIs de esta fase. Badge, aviso y menú mantienen compatibilidad con sus llamadas anteriores. El menú anterior, el diálogo legacy, el shell, las rutas, las consultas y las acciones de servidor conservan su integración.
+
+### Ejemplos de uso
+
+```tsx
+<AdminDesignScope>
+  <AdminCard>
+    <AdminField id="municipio" label="Municipio" help="Busca por nombre.">
+      {(control) => <input {...control} type="search" name="municipio" />}
+    </AdminField>
+    <AdminButton type="submit" variant="primary">Aplicar filtros</AdminButton>
+    <StatusBadge tone="info">Bajo contrato</StatusBadge>
+  </AdminCard>
+</AdminDesignScope>
+```
+
+Colocar el botón de envío dentro del formulario de la ruta. Usar `type="button"` por defecto, `submit` para envío y `reset` donde ya tiene sentido. Un botón ocupado queda deshabilitado con `aria-busy`. AdminIconButton requiere nombre accesible. Mantener los IDs, nombres, valores, atributos de autocomplete y errores del módulo. AdminField es una receta con render prop y se usa del lado donde se renderiza su callback. La carga o la vista previa especializada mantienen sus dependencias.
+
+Compartir una ref de botón entre `AdminActionsMenu.triggerRef` y `AdminDialog.returnFocus`. En confirmaciones irreversibles, apuntar `initialFocus` a Cancelar. Para feedback estático usar un aviso sin rol de anuncio. Reservar `announce="polite"` para cambios relevantes y `assertive` para errores urgentes. Usar `aria-current="page"` en navegación por enlace. Los pasos no navegables son elementos de lista.
+
+### Estados de dominio
+
+Cada módulo mantiene sus etiquetas, condiciones y estados de datos. Mapear el tono al lado del consumidor y conservar el texto de estado.
+
+| Dominio | Mapeo de presentación para evaluar en la migración |
+|---|---|
+| Propiedades | Disponible positivo, Bajo contrato informativo, Próximamente pendiente y cierre histórico neutro. Destacado conserva estrella y color editorial. |
+| Leads | Nuevo informativo, activo positivo, pausa advertencia, cerrado/archivado neutro, no contactar peligro. Procedencia y caso conservan metadatos independientes de actividad o vencimiento. |
+| Firmas | Borrador pendiente, Enviado/Visto/Firmado parcialmente informativo, Completado éxito, Cancelado/Expirado/Archivado neutro. Entrega fallida usa error en su propio indicador. Cancelar o eliminar es una acción de peligro. |
+| Testimonios | Publicado positivo y Oculto neutro. Destacado y el tipo permanecen como atributos editoriales. |
+| Equipo | Activo positivo, Pendiente de configuración pendiente, Desactivado neutro. Aplicar disabled a controles no disponibles, preservando rol y visibilidad profesional como dimensiones distintas. |
+
+## Compatibilidad con las 14 acciones de Borikí Sign
+
+**Gestión** representa administración base o `signatures:manage` en el inventario y los guards de servidor y de documento correspondientes. Con lectura sola, las acciones de gestión se omiten. El componente permite distinguir oculto, deshabilitado enfocable y acción pendiente. En el flujo real, los diálogos y formularios conservan su condición de pendiente y sus controles deshabilitados. El catálogo de la galería agrupa las 14 representaciones para inspección y el selector muestra ejemplos sintéticos por estado. La disponibilidad real seguirá evaluándose exclusivamente con la política existente. [Inventario y pruebas de Fase 1](boriki-admin-2-2-design-system-audit.md#e-borikí-sign--inventario-de-acciones-y-editor)
+
+| Acción e icono de galería | Condición del inventario actual | Acceso y destino del flujo real | Representación en la base |
+|---|---|---|---|
+| Editar · lápiz | `draft` | Gestión → detalle `#preparacion` | Enlace con icono |
+| Ver · ojo | Distinto de `draft` | Gestión → `#resumen` | Enlace con icono |
+| Reenviar o recordar · flecha circular | `sent`, `viewed`, `partially_signed` | Gestión → `#destinatarios`. El enlace solo navega. | Enlace con icono |
+| Descargar PDF original · descarga | `sourceAvailable` | Gestión → endpoint `source`, con guard documental | Enlace de archivo especializado |
+| Descargar PDF firmado · descarga | `completed` | Gestión → `final`, con guard documental | Enlace de archivo especializado |
+| Descargar certificado · descarga | `completed` | Gestión → `certificate`, con guard documental | Enlace de archivo especializado |
+| Ver historial · reloj | Distinto de `draft` | Gestión → `#historial` | Enlace con icono |
+| Detalles avanzados · engranaje | `completed` | Gestión → `#detalles-avanzados`. Evidencia según condición. | Enlace con icono |
+| Guardar como plantilla · copia | `sourceAvailable` | Gestión → diálogo con nombre obligatorio y descripción opcional | Diálogo normal, campo, validación y botón ocupado |
+| Corregir · lápiz | `sent`, `viewed`, `partially_signed` | Gestión → diálogo de fecha y borrador vinculado | Diálogo normal, fecha y pendiente |
+| Archivar · archivo | Sin ocultación operativa, en `draft`, `sent`, `viewed`, `partially_signed`, `completed`, `voided` o `expired` | Gestión → diálogo con nota opcional | Diálogo normal con pendiente |
+| Desarchivar · restaurar | `operationallyHidden`, incluido historial elegible | Gestión → diálogo de restauración | Diálogo normal con pendiente |
+| Cancelar solicitud · prohibición | `sent`, `viewed`, `partially_signed` | Gestión → confirmación con nota opcional y revocación según reglas | Separador, peligro y foco inicial en Cancelar |
+| Eliminar definitivamente · papelera | Elegibilidad de servidor, independiente del tab visible | Gestión → confirmación irreversible. Aviso adicional en `completed`. | Separador, peligro, foco inicial en Cancelar y botón ocupado |
+
+Verificar lectura, gestión y denegación, disponibilidad de PDF y modos cerrados/archivados antes de sustituir el menú. Probar borrador, activo, completado, cancelado, expirado, restauración y elegibilidad de eliminación con fixtures autorizados. Las invitaciones, integridad, almacenamiento, identidad, tokens, fechas, evidencia y transiciones siguen a cargo del flujo actual.
+
+## Fase 3 propuesta · cobertura de las 37 páginas
+
+Los prefijos de cada fila se aplican a las variantes de la misma fila. La secuencia prioriza estilos y estados de bajo riesgo. Antes de un cambio que toque comportamiento o permisos, reproducir las variantes pendientes en aislamiento o presentar el resultado de la inspección de fuente que permita cerrarlas.
+
+| Grupo y rutas | Componentes existentes → adaptación visual | Criterios antes de migrar y riesgo |
+|---|---|---|
+| **Dashboard (1)** · `/admin` | Bienvenida, MetricTile y accesos → alcance, cabecera, tarjetas, avisos y escalas. Mantener accesos y traducción especializados. | Comparar usuarios con/sin acceso a inventario y traducción, vacío y nombres largos. Prueba visual desktop/móvil y consultas estables. Bajo. |
+| **Propiedades (3)** · `/admin/propiedades`, `/nueva`, `/[id]/editar` | Inventario, PropiedadRowActions, PropertyCharacteristicsFields y media → filtros flexibles, banda de métricas, campos, badges y diálogo. | Lectura/gestión. Disponible, bajo contrato, cierre, publicación, borrado, vacío y enlace privado. Mantener query y campos condicionales. Probar documento a 768/844 con filas largas, reordenamiento, carga y foco. Medio. |
+| **Testimonios (3)** · `/admin/testimonios`, `/nuevo`, `/[id]/editar` | AdminUI, TestimonioRowActions y editor → controles, semántica de visibilidad y nuevo modal con retorno. | Gestión frente a lectura, publicado/oculto/destacado, cancelación sin borrar, móvil y permisos de medios. Prueba explícita de menú → cancelar y del formulario. Medio. |
+| **Equipo (5)** · `/admin/equipo`, `/nuevo`, `/[userId]`, `/[userId]/editar`, `/[userId]/perfil-profesional` | TeamMemberMeta, TeamMemberActions y edición profesional → cabecera, estados y campos. Mantener roles y edición del perfil especializados. | Superadministración y denegación, autoedición vs ajena, activo/pendiente/desactivado, confirmación y enlaces de compatibilidad. Verificar edición ajena antes de migrar. Medio–alto. |
+| **Perfil (1)** · `/admin/profile` | ProfileForms y PublicProfileStatusBadge → campos, feedback y estados. Mantener foto, combobox, seguridad y datos profesionales. | Perfil permitido, solicitud de visibilidad, requisitos de licencia, pendiente/error y usabilidad en móvil. Probar foco, textos largos y mutaciones solo con fixture. Medio. |
+| **Leads (7)** · `/admin/leads`, `/seguimientos`, `/[id]`, `/casos/[id]`, `/[id]/fusionar/[candidateId]`, alias `/admin/lead-groups` y `/[id]` del alias | Directorio, LeadsPagination, expediente, cronología y diálogos → encabezados, filtros, badges, campos y marco de tabla cuando corresponda. Mantener tarjetas persona/caso y fusión. | Lectura/gestión (incluye exportación), ambas clases de expediente, cerrado/no contactar, notas, pendientes y fusión con comparación. Probar alias, paginación, acciones y ancho de identificadores largos. Alto para fusión. |
+| **Analytics (4)** · `/admin/analytics`, `/ga4`, `/clarity`, `/vercel` | AnalyticsChartCard, rangos, fuentes y tabla → cabecera, sección, feedback y contenedor desplazable. Mantener gráficos, leyendas, series y cálculos. | Acceso permitido/denegado, proveedor listo/sin datos/error, rango y scroll GA4 sin ensanchar a 768. Medio. |
+| **Firmas (9)** · `/admin/signatures`, `/nuevo`, `/[id]`, `/plantillas`, `/plantillas/[id]/usar`, `/gobernanza`, `/gobernanza/gestion`, `/configuracion`, `/isolated-delivery` | Preparación, SignatureDocumentActions, SignatureStepProgress y SignatureDraftEditor → primero estructura, filtros y estados, luego menú y stepper. Mantener detalle, autorización, plantillas y clasificación especializados. El alias y la entrega aislada conservan sus guards. | Matriz de acciones, estados y permisos anterior. Verificar uso de plantillas, configuración y clasificación. Probar stepper Documento → Destinatarios → Campos → Revisar → Enviar sin invitar. Editor: reflujo, rotación/paisaje, escala, drag/resize y equivalencia de coordenadas; overflow interno al 150 % y espacio de paleta de ~239 px a 1440 px son incidencias documentadas de Fase 1. Alto. |
+| **Acceso y fallback (4)** · `/admin/login`, `/forgot-password`, `/reset-password`, `/sin-acceso` | Login y recuperación aprobados. Mantener en alcance de regresión. Solo evaluar presentación de acceso denegado tras confirmar permisos. | Sesión, redirects, expiración, denegación y ausencia de estilos de la galería en login. Usar fixture y conservar autenticación. Bajo en presentación de fallback, alto en contratos protegidos. |
+
+El plan de Fase 3 cubre las vistas y su composición. La corrección del contenedor del editor, la validación física y ajustes de accesibilidad que requieran una auditoría especializada se reservan para aprobación y la fase correspondiente.
+
+## Pruebas, evidencia y límites
+
+- **Responsive.** 11 tamaños entre 1920 × 1080 y 360 × 800, incluidos 844 × 390 de paisaje y 768 × 1024. La galería conservó el ancho del documento. En Chromium, el zoom nativo de 100, 125, 150 y 200 % produjo anchos CSS de 1422, 1138, 948 y 711 px sin desbordamiento. El último elemento del menú de Firmas quedó visible tras pulsar Fin en los cuatro niveles.
+- **Accesibilidad.** Los 14 casos de galería pasaron en los perfiles Chromium de escritorio y móvil. Incluyen asociación de ayuda/error, controles nativos, menú con teclado, cancelación y retorno de foco, catálogo de acciones, enlaces de sección, stepper y movimiento reducido. axe pasó en galería, menú abierto y confirmación. Se toma [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/) como objetivo y se usan los patrones [menu button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/) y [diálogo modal](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/).
+- **Exclusión de producción.** `next build` con la bandera habilitada generó metadatos de prerender con estado 404. El HTML y payload RSC carecen de contenido de galería y el marcador del catálogo tampoco aparece en los chunks de servidor ni navegador. La política de ejecución bloqueó el arranque local con `next start`. El caso HTTP queda pendiente y el caso del artefacto pasó.
+- **Regresión de Admin 2.1.** Pasaron siete casos de login y cinco de navegación. El caso de cierre del cajón y retorno de foco mostró un fallo intermitente en la corrida conjunta y pasó al repetirlo en aislamiento. Los archivos de dicho caso y su shell coinciden con el baseline. En las pruebas de módulos pasaron 27 de 28. La única aserción fallida exige una llamada literal a `getAdminSession()` en Dashboard. El test y `app/admin/page.tsx` coinciden byte por byte con `c67ab476`.
+- **Evidencia.** Las 21 capturas y el vídeo de aproximadamente 34 s proceden de la galería real en localhost. Se guardan fuera del repositorio. Las referencias originales del propietario permanecen en su ubicación. [Lámina de capturas](C:/Users/csan3/.codex/visualizations/2026/11/29/01a22825-b840-7251-80d2-e0c5ec4016d4/boriki-admin-2-2-phase2/capturas.png) · [Grabación de interacciones](C:/Users/csan3/.codex/visualizations/2026/11/29/01a22825-b840-7251-80d2-e0c5ec4016d4/boriki-admin-2-2-phase2/interacciones-admin22.mp4)
+- En Fase 1 siguen pendientes permisos restringidos, variantes cerradas/archivadas de Firmas, fusión de Leads, uso de plantillas, edición profesional ajena, pantalla de acceso denegado, PDF rotados y en paisaje, arrastre táctil y validación con lector de pantalla y dispositivos físicos. El catálogo de demostración documenta alcance visual. La validación de estas variantes se hace antes de migrar su componente real.
+
+La revisión de esta fase habilita la evaluación visual de la base. La migración requiere autorización expresa.
