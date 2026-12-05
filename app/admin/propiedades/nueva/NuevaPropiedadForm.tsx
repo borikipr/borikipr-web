@@ -1,5 +1,7 @@
 "use client";
 
+import { AdminButton } from "@/components/admin/AdminDesign";
+import design from "@/components/admin/AdminDesign.module.css";
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import { ArrowLeft } from "lucide-react";
@@ -138,7 +140,7 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
           eyebrow="Inventario · Nueva propiedad"
           title="Crear propiedad"
           description="Prepara la información comercial, la publicación y la galería del nuevo listado."
-          actions={<Link href="/admin/propiedades" className="btn-secondary"><ArrowLeft aria-hidden="true" size={16} /> Volver</Link>}
+          actions={<Link href="/admin/propiedades" className={design.button} data-variant="outline"><ArrowLeft aria-hidden="true" size={16} /> Volver</Link>}
         />
 
         <div className="space-y-6">
@@ -174,7 +176,7 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
                     placeholder="Residencia moderna con piscina"
                     value={titulo}
                     onChange={(e) => setTitulo(e.target.value)}
-                    className="input-premium"
+                    className={design.control}
                     required
                   />
                 </div>
@@ -199,7 +201,7 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
                         setSectorComunidad("");
                       }
                     }}
-                    className="input-premium"
+                    className={design.control}
                     required
                   >
                     <option value="">Selecciona municipio</option>
@@ -224,7 +226,7 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
                       name="sector_comunidad"
                       value={sectorComunidad}
                       onChange={(e) => setSectorComunidad(e.target.value)}
-                      className="input-premium"
+                      className={design.control}
                     >
                       <option value="">Opcional</option>
                       {sectoresDisponibles.map((sector) => (
@@ -250,7 +252,7 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
                     min="0"
                     step="0.01"
                     placeholder="350000"
-                    className="input-premium"
+                    className={design.control}
                   />
                   <p className="text-xs text-[#4d4d4d]">
                     Ej: 350000 (sin comas ni símbolos).
@@ -269,7 +271,7 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
                     name="tipo_negocio"
                     value={tipoNegocio}
                     onChange={(e) => setTipoNegocio(e.target.value)}
-                    className="input-premium"
+                    className={design.control}
                     required
                   >
                     <option value="">Selecciona</option>
@@ -290,7 +292,7 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
                     name="tipo_propiedad"
                     value={tipoPropiedad}
                     onChange={(e) => setTipoPropiedad(e.target.value)}
-                    className="input-premium"
+                    className={design.control}
                     required
                   >
                     <option value="">Selecciona</option>
@@ -314,7 +316,7 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
                     name="estado"
                     value={estado}
                     onChange={(e) => setEstado(e.target.value)}
-                    className="input-premium"
+                    className={design.control}
                     required
                   >
                     <option value="disponible">Disponible</option>
@@ -394,7 +396,7 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
                   name="origen_listado"
                   value={origenListado}
                   onChange={(e) => setOrigenListado(e.target.value as "propio" | "co_broke" | "externo")}
-                  className="input-premium"
+                  className={design.control}
                   required
                 >
                   <option value="propio">Listado propio</option>
@@ -409,7 +411,7 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
                 <select
                   id="listing_responsible_user_id"
                   name="listing_responsible_user_id"
-                  className="input-premium"
+                  className={design.control}
                   required={origenListado === "propio"}
                   aria-describedby={state.listingResponsibleError ? "listing-responsible-error" : undefined}
                   aria-invalid={Boolean(state.listingResponsibleError)}
@@ -452,7 +454,7 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
                         name="corredor_colaborador_nombre"
                         type="text"
                         placeholder="Ej: Carlos Rodríguez"
-                        className="input-premium"
+                        className={design.control}
                         required={origenListado === "co_broke"}
                       />
                     </div>
@@ -469,7 +471,7 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
                         name="corredor_colaborador_empresa"
                         type="text"
                         placeholder="Ej: Realty Group PR"
-                        className="input-premium"
+                        className={design.control}
                       />
                     </div>
 
@@ -485,7 +487,7 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
                         name="corredor_colaborador_contacto"
                         type="text"
                         placeholder="Ej: carlos@realty.com o +1-787-555-0123"
-                        className="input-premium"
+                        className={design.control}
                       />
                     </div>
 
@@ -501,7 +503,7 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
                         name="enlace_original"
                         type="url"
                         placeholder="https://..."
-                        className="input-premium"
+                        className={design.control}
                       />
                     </div>
                   </div>
@@ -548,7 +550,7 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
                       name="notas_internas"
                       rows={3}
                       placeholder="Información adicional, acuerdos especiales, etc. (no se mostrará públicamente)"
-                      className="input-premium"
+                      className={design.control}
                     />
                   </div>
                 </div>
@@ -589,7 +591,7 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
                           id="fecha_showing_fecha"
                           name="fecha_showing_fecha"
                           type="date"
-                          className="input-premium"
+                          className={design.control}
                         />
                       </div>
 
@@ -601,7 +603,7 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
                           id="fecha_showing_hora"
                           name="fecha_showing_hora"
                           type="time"
-                          className="input-premium"
+                          className={design.control}
                         />
                       </div>
 
@@ -650,7 +652,7 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
                           id="notas_compradores"
                           name="notas_compradores"
                           rows={3}
-                          className="input-premium"
+                          className={design.control}
                         />
                       </div>
                     </div>
@@ -682,7 +684,7 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
                   placeholder="Describe la propiedad con claridad y enfoque comercial..."
                   value={descripcion}
                   onChange={(e) => setDescripcion(e.target.value)}
-                  className="input-premium"
+                  className={design.control}
                   required
                 />
               </div>
@@ -696,15 +698,9 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
               )}
 
               <div className="property-save-bar">
-                <button
-                  type="submit"
-                  disabled={pending}
-                  className="btn-primary disabled:opacity-60"
-                >
-                  {pending ? "Guardando..." : "Crear propiedad"}
-                </button>
+                <AdminButton type="submit" busy={pending} busyLabel="Guardando…">Crear propiedad</AdminButton>
 
-                <Link href="/admin/propiedades" className="btn-secondary">
+                <Link href="/admin/propiedades" className={design.button} data-variant="outline">
                   Cancelar
                 </Link>
               </div>

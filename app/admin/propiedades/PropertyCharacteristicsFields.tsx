@@ -1,5 +1,6 @@
 "use client";
 
+import design from "@/components/admin/AdminDesign.module.css";
 import { useId, useState, type FormEvent } from "react";
 import {
   bedroomTransition, bedroomsApply, characteristicFields, constructionUnits,
@@ -49,7 +50,7 @@ function AreaFields({ kind, draft, onChange }: {
       <legend className={labelClass}>{copy[kind]} <span className="font-normal">(opcional)</span></legend>
       <label className="sr-only" htmlFor={id}>Medida de {copy[kind].toLowerCase()}</label>
       <input
-        id={id} className="input-premium" name={`${field}_valor`} inputMode="decimal"
+        id={id} className={design.control} name={`${field}_valor`} inputMode="decimal"
         aria-describedby={`${id}-precision`}
         value={value} onChange={({ target }) => onChange(target.value.trim()
           ? { ...draft, value: target.value }
@@ -60,7 +61,7 @@ function AreaFields({ kind, draft, onChange }: {
       </p>
       <label className="sr-only" htmlFor={`${id}-unit`}>Unidad de {copy[kind].toLowerCase()}</label>
       <select
-        id={`${id}-unit`} className="input-premium" name={`${field}_unidad`}
+        id={`${id}-unit`} className={design.control} name={`${field}_unidad`}
         value={unit} onChange={(event) => onChange({ ...draft, unit: event.target.value })}
       >
         <option value="">Selecciona la unidad</option>
@@ -104,7 +105,7 @@ export default function PropertyCharacteristicsFields({ type, existing, error }:
         {copy[key]} <span className="font-normal">(opcional)</span>
       </label>
       <input
-        id={characteristicFields[key]} name={characteristicFields[key]} className="input-premium"
+        id={characteristicFields[key]} name={characteristicFields[key]} className={design.control}
         inputMode="numeric" value={value} onChange={(event) => setValue(event.target.value)}
       />
     </div>

@@ -1,3 +1,4 @@
+import design from "@/components/admin/AdminDesign.module.css";
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/admin/auth";
 import { getAdminPropiedadById } from "@/lib/admin/queries";
@@ -49,12 +50,12 @@ export default async function EditarPropiedadPage({
               href={`/listados/${propiedad.slug}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-secondary"
+              className={design.button} data-variant="outline"
             >
               <ExternalLink aria-hidden="true" size={16} /> Ver en sitio
             </Link>
 
-            <Link href="/admin/propiedades" className="btn-secondary">
+            <Link href="/admin/propiedades" className={design.button} data-variant="outline">
               <ArrowLeft aria-hidden="true" size={16} /> Volver
             </Link>
           </div>}

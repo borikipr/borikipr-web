@@ -182,3 +182,56 @@ La referencia visual autorizada es el commit local `3c27fc78`. La valoración pr
 | Pestañas, menú de acciones, confirmación con retorno de foco, stepper y progreso | Mantener los estados, destinos y condiciones del dominio. Ajustar solo el contenedor o la composición que lo requiera. |
 
 Los límites entre presentación y comportamiento se comprueban con la misma ruta, identidad, datos ficticios y tamaño de ventana antes y después. Probar los controles especializados por separado antes de extender un patrón a otro módulo.
+
+## Fase 3.1 · piloto de Propiedades
+
+El piloto aplica la base congelada en `c72706e` a las tres páginas existentes de Propiedades. La rama local es `codex/boriki-admin-2-2-design-system`. El commit intermedio `464343a` añadió seis líneas de evidencia sobre la galería. Los tokens, el shell, las acciones de servidor y las consultas conservaron su implementación.
+
+| Ruta y permiso | Diseño adoptado | Contrato preservado y verificación |
+|---|---|---|
+| `/admin/propiedades` · lectura, acciones de gestión según permiso | Encabezado, migas, cuatro métricas, campos, filtros GET, registros con miniatura, menú de fila, diálogos, vacío, carga y error con reintento. | Las métricas usan el inventario completo. La búsqueda, los filtros de estado, tipo y destacado, los enlaces y el orden de creación existente conservan su significado. El inventario carece de paginador y selector de orden. Se probaron los filtros combinados y los permisos de lectura, gestión y acceso denegado. |
+| `/admin/propiedades/nueva` · gestión | Encabezado, secciones, campos, etiquetas y acciones del formulario existente. | Alta y recarga en PGlite. Se verificaron el cambio de tipo, los campos condicionales y la distinción entre vacío y cero confirmado. La unidad depende del valor de medida. El selector multimedia admite varios archivos. |
+| `/admin/propiedades/[id]/editar` · gestión | Formulario, secciones, controles e indicadores multimedia con los mismos criterios de alta. | Edición, conservación de información histórica y rechazo de guardados obsoletos. Se probó el orden de imágenes y la portada mediante carga simulada y una sesión nueva. |
+
+**Componentes y excepciones.** El layout limita `AdminDesignScope` y la hoja de estilos del piloto al módulo. Se reutilizan `AdminPageHeader`, `AdminMetricGroup`, `AdminMetricCard`, `AdminField`, `AdminButton`, `AdminActionsMenu` y `AdminDialog`. La confirmación de borrado enfoca **Cancelar** y devuelve el foco a las acciones de la fila. El cambio de estado usa un selector nativo en su propio diálogo. Las características dinámicas, el orden de imágenes, la selección de portada y los flujos de publicación conservan sus componentes de dominio. Los enlaces a la ficha pública, contactos, brochure y visita privada se revisaron en código. Sus flujos externos quedan fuera de esta ejecución.
+
+**Corrección compartida.** En `MediaDropZone` el selector nativo de archivos tenía un control interactivo como ancestro. Se separó el input del disparador y se le dio nombre accesible. La prueba de teclado abre el selector, verifica selección múltiple en Propiedades y simple en Testimonios y comprueba el foco al cancelar. Es la única corrección compartida fuera del módulo. El icono que distingue imagen y vídeo tiene rol de imagen y nombre accesible.
+
+### Resultados y alcance de las pruebas
+
+| Comprobación | Evidencia |
+|---|---|
+| Aislamiento y persistencia | Rutas reales con sesiones de prueba y PGlite local. Inventarios vacío, con un registro y con 53 registros ficticios, títulos largos, los cinco estados y fotos presentes o ausentes. Alta, edición, estado, destacado y borrado confirmado persistieron al volver a consultar. La subida multimedia interceptó la petición y devolvió recursos locales. |
+| Pruebas enfocadas | 33 pruebas de contratos y 7 casos distintos de Playwright de Propiedades pasaron. La galería registró 21 casos aprobados y uno omitido por diseño. Un intento inicial de navegador agotó el tiempo durante el arranque en frío y pasó al repetirlo con el servidor listo. |
+| Accesibilidad | axe no detectó infracciones en el ámbito analizado de inventario, alta, edición y diálogo de borrado. Se verificaron selección de archivos por teclado, apertura del menú, tecla Fin, Escape y retorno del foco. |
+| Reflujo y navegación | Inventario, alta y edición conservaron el ancho del documento en 1920 × 1080, 1440 × 900, 1366 × 768, 1024 × 768, 768 × 1024, 390 × 844, 360 × 800 y 844 × 390. En tableta los filtros forman dos columnas. En móvil siguen visibles y las filas redistribuyen precio y acciones. La ruta real marca Propiedades como sección activa. El inventario pasó con zoom Chromium de 100, 125, 150 y 200 %. |
+| Recuperación | Se observó el indicador de carga. Un fallo de lectura inducido en el entorno aislado mostró el estado de error y **Reintentar** recuperó los registros. |
+| Herramientas y exclusión | TypeScript y compilación de producción correctos, 65/65 páginas generadas. ESLint sin errores y con tres advertencias previas ajenas al piloto. El servidor local del build devolvió HTTP 404 tanto para `/admin-design-system-preview` como para `?vista=inventario`, con la bandera de galería habilitada. Esta comprobación completa la verificación HTTP pendiente del informe anterior. |
+
+**Revisión visual.** Abrir el [inventario local](http://127.0.0.1:3131/admin/propiedades) en la sesión de revisión del fixture. Las capturas muestran la aplicación con datos ficticios. En la comparación, ambas vistas tienen 53 registros y el indicador de disponibles difiere en uno entre tomas. [Comparación antes/después](C:/Users/csan3/.codex/visualizations/2026/11/29/01a22825-b840-7251-80d2-e0c5ec4016d4/boriki-admin-2-2-pilot31/comparacion.jpg) · [Lámina de inventario, diálogo, edición y multimedia](C:/Users/csan3/.codex/visualizations/2026/11/29/01a22825-b840-7251-80d2-e0c5ec4016d4/boriki-admin-2-2-pilot31/revision.jpg).
+
+**Límites.** Quedan pendientes la aceptación visual y funcional del propietario, la validación física y el lector de pantalla. Continúan registrados la aserción previa de Dashboard y el comportamiento intermitente del cajón móvil. La cobertura de medios alcanza el selector, la presentación y la persistencia local del orden y la portada. El servicio real de almacenamiento y el envío de notificaciones quedaron sin ejercitar.
+
+### Secuencia aprobada y lista de migración
+
+La tabla histórica de módulos describe cobertura. El orden de ejecución aprobado es el siguiente.
+
+| Fase | Alcance |
+|---|---|
+| 3.0 | Congelación provisional del sistema de diseño |
+| 3.1 | Propiedades |
+| 3.2 | Dashboard |
+| 3.3 | Lead 360 |
+| 3.4 | Borikí Sign |
+| 3.5 | Testimonios |
+| 3.6 | Analytics |
+| 3.7 | Equipo, Mi perfil y páginas administrativas restantes |
+| 3.8 | Auditoría integral y verificación de regresiones |
+| 3.9 | Aprobación final y preparación de la publicación en producción |
+
+Al migrar cada módulo autorizado se seguirá esta lista.
+
+1. Registrar rutas reales, permisos, estados, destinos y controles especializados. Capturar la línea base con datos ficticios.
+2. Aplicar los componentes congelados dentro del módulo. Mantener el contrato de cada campo, acción y consulta.
+3. Verificar persistencia con una lectura nueva, permisos de lectura y gestión, teclado y foco, estados de error y reflujo. Comprobar los demás consumidores de cualquier componente compartido que cambie.
+4. Comparar la misma ruta y resolución, identificar diferencias de los datos de prueba, documentar lo pendiente y entregar el commit local para revisión del propietario.

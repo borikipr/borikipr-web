@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   Building2,
+  House, Layers3, FileText,
   MapPin,
   MousePointerClick,
   Plus,
@@ -10,6 +11,10 @@ import {
   Star,
   UsersRound,
 } from "lucide-react";
+import { AdminButton, AdminField, AdminMetricCard, AdminMetricGroup } from "@/components/admin/AdminDesign";
+import { EmptyState, FilterBar, SectionHeader } from "@/components/admin/AdminUI";
+import design from "@/components/admin/AdminDesign.module.css";
+import styles from "./PropertyWorkspace.module.css";
 import AdminAlert from "@/components/admin/AdminAlert";
 import { AdminPageHeader, AdminPageShell } from "@/components/admin/AdminPageShell";
 import StatusBadge from "@/components/admin/StatusBadge";
@@ -26,10 +31,11 @@ function formatoPrecio(precio: number, tipo: "venta" | "renta") {
     : `$${precio.toLocaleString("en-US")}`;
 }
 
-function estadoVariant(estado: PropertyStatus) {
-  if (estado === "disponible") return "green";
-  if (estado === "coming_soon" || estado === "bajo_contrato") return "amber";
-  return "gray";
+function estadoTone(estado: PropertyStatus) {
+  if (estado === "disponible") return "positive";
+  if (estado === "coming_soon") return "pending";
+  if (estado === "bajo_contrato") return "info";
+  return "neutral";
 }
 
 function estadoLabel(estado: PropertyStatus) {
@@ -86,88 +92,89 @@ export default async function AdminPropiedadesPage({
           title="Propiedades"
           description="Consulta el inventario, actualiza su publicación y administra cada listado desde un solo lugar."
           actions={canManage ? (
-            <Link href="/admin/propiedades/nueva" className="btn-primary">
+            <Link href="/admin/propiedades/nueva" className={design.button}>
               <Plus aria-hidden="true" size={17} /> Nueva propiedad
             </Link>
           ) : null}
         />
 
         {params.ok && (
-          <AdminAlert variant="success">
+          <AdminAlert tone="success" announce="polite">
             {params.ok === "created" && "Propiedad creada correctamente."}
             {params.ok === "updated" && "Cambios guardados correctamente."}
             {params.ok === "deleted" && "Propiedad eliminada correctamente."}
           </AdminAlert>
         )}
 
-        <section className="property-inventory-overview" aria-label="Resumen del inventario">
-          <div><span>Total</span><strong>{allProperties.length}</strong></div>
-          <div><span>Disponibles</span><strong>{allProperties.filter((item) => item.estado === "disponible").length}</strong></div>
-          <div><span>Bajo contrato</span><strong>{allProperties.filter((item) => item.estado === "bajo_contrato").length}</strong></div>
-          <div><span>Destacadas</span><strong>{allProperties.filter((item) => item.destacado).length}</strong></div>
+        <section aria-label="Resumen del inventario">
+          <AdminMetricGroup label="Indicadores">
+            <AdminMetricCard label="Total" value={allProperties.length} icon={<Layers3 />} />
+            <AdminMetricCard label="Disponibles" value={allProperties.filter((item) => item.estado === "disponible").length} icon={<House />} />
+            <AdminMetricCard label="Bajo contrato" value={allProperties.filter((item) => item.estado === "bajo_contrato").length} icon={<FileText />} />
+            <AdminMetricCard label="Destacadas" value={allProperties.filter((item) => item.destacado).length} icon={<Star />} />
+          </AdminMetricGroup>
         </section>
 
-        <form method="get" className="property-filter-bar" aria-label="Filtrar propiedades">
-          <label className="property-search-field">
-            <span className="sr-only">Buscar propiedad</span>
-            <Search aria-hidden="true" size={18} />
-            <input name="q" defaultValue={query} placeholder="Buscar por título, municipio o sector" />
-          </label>
-          <label>
-            <span>Estado</span>
-            <select name="estado" defaultValue={params.estado ?? ""}>
-              <option value="">Todos</option>
-              <option value="disponible">Disponible</option>
-              <option value="coming_soon">Próximamente</option>
-              <option value="bajo_contrato">Bajo contrato</option>
-              <option value="vendida">Vendida</option>
-              <option value="rentada">Alquilada</option>
-            </select>
-          </label>
-          <label>
-            <span>Tipo</span>
-            <select name="tipo" defaultValue={params.tipo ?? ""}>
-              <option value="">Todos</option>
-              <option value="Casa">Casa</option>
-              <option value="Apartamento">Apartamento</option>
-              <option value="Condominio">Condominio</option>
-              <option value="Terreno">Terreno</option>
-              <option value="Comercial">Comercial</option>
-            </select>
-          </label>
-          <label>
-            <span>Destacada</span>
-            <select name="destacado" defaultValue={params.destacado ?? ""}>
-              <option value="">Todas</option>
-              <option value="si">Sí</option>
-              <option value="no">No</option>
-            </select>
-          </label>
-          <button type="submit" className="btn-secondary">Aplicar filtros</button>
-          {hasFilters && <Link href="/admin/propiedades" className="property-filter-reset">Limpiar</Link>}
+        <form method="get" className={design.filterForm} aria-label="Filtrar propiedades">
+          <FilterBar className={`${design.filterBar} ${styles.filters}`}>
+            <AdminField id="inventory-query" label="Buscar propiedad" leading={<Search />}>
+              {(control) => <input {...control} type="search" name="q" defaultValue={query} placeholder="Título, municipio o sector" />}
+            </AdminField>
+            <AdminField id="inventory-estado" label="Estado">
+              {(control) => (
+                <select {...control} name="estado" defaultValue={params.estado ?? ""}>
+                  <option value="">Todos</option>
+                  <option value="disponible">Disponible</option>
+                  <option value="coming_soon">Próximamente</option>
+                  <option value="bajo_contrato">Bajo contrato</option>
+                  <option value="vendida">Vendida</option>
+                  <option value="rentada">Alquilada</option>
+                </select>
+              )}
+            </AdminField>
+            <AdminField id="inventory-tipo" label="Tipo">
+              {(control) => (
+                <select {...control} name="tipo" defaultValue={params.tipo ?? ""}>
+                  <option value="">Todos</option>
+                  <option value="Casa">Casa</option>
+                  <option value="Apartamento">Apartamento</option>
+                  <option value="Condominio">Condominio</option>
+                  <option value="Terreno">Terreno</option>
+                  <option value="Comercial">Comercial</option>
+                </select>
+              )}
+            </AdminField>
+            <AdminField id="inventory-destacado" label="Destacada">
+              {(control) => (
+                <select {...control} name="destacado" defaultValue={params.destacado ?? ""}>
+                  <option value="">Todas</option>
+                  <option value="si">Sí</option>
+                  <option value="no">No</option>
+                </select>
+              )}
+            </AdminField>
+            <div className={design.filterActions}>
+              <AdminButton type="submit" variant="outline">Aplicar filtros</AdminButton>
+              {hasFilters && <Link href="/admin/propiedades" className={design.button} data-variant="subtle">Limpiar</Link>}
+            </div>
+          </FilterBar>
         </form>
 
-        <div className="property-inventory-heading">
-          <div>
-            <h2>Inventario</h2>
-            <p>{properties.length} {properties.length === 1 ? "propiedad visible" : "propiedades visibles"}</p>
-          </div>
-        </div>
+        <SectionHeader title="Inventario" description={`${properties.length} ${properties.length === 1 ? "propiedad visible" : "propiedades visibles"}`} />
 
         {properties.length === 0 ? (
-          <section className="property-empty-state">
-            <span aria-hidden="true"><Building2 size={24} /></span>
-            <h2>{hasFilters ? "No encontramos propiedades" : "No hay propiedades todavía"}</h2>
-            <p>{hasFilters ? "Ajusta los filtros para ver otros resultados." : "Crea la primera propiedad para comenzar a publicar inventario."}</p>
-            {hasFilters ? <Link href="/admin/propiedades" className="btn-primary">Limpiar filtros</Link> : canManage ? <Link href="/admin/propiedades/nueva" className="btn-primary">Nueva propiedad</Link> : null}
-          </section>
+          <EmptyState
+            title={hasFilters ? "No encontramos propiedades" : "No hay propiedades todavía"}
+            description={hasFilters ? "Ajusta los filtros para ver otros resultados." : canManage ? "Crea la primera propiedad para comenzar a publicar inventario." : "Las propiedades aparecerán aquí cuando se añadan al inventario."}
+            action={hasFilters ? <Link href="/admin/propiedades" className={design.button}>Limpiar filtros</Link> : canManage ? <Link href="/admin/propiedades/nueva" className={design.button}>Nueva propiedad</Link> : null}
+          />
         ) : (
-          <section className="property-inventory-list" aria-label="Listado de propiedades">
+          <section className={styles.records} aria-label="Listado de propiedades">
             {properties.map((item) => (
-              <article key={item.id} className={`property-inventory-row ${params.id === item.id ? "is-highlighted" : ""}`}>
+              <article key={item.id} className={`property-inventory-row ${styles.record} ${params.id === item.id ? "is-highlighted" : ""}`}>
                 <div className="property-thumbnail">
                   {item.cover_image_url ? (
-                    <Image src={item.cover_image_url} alt="" fill sizes="(max-width: 640px) 104px, 132px" className="object-cover" />
+                    <Image src={item.cover_image_url} alt="" fill sizes="(max-width: 640px) 80px, 96px" className="object-cover" />
                   ) : (
                     <Building2 aria-hidden="true" size={26} />
                   )}
@@ -177,7 +184,7 @@ export default async function AdminPropiedadesPage({
                 <div className="property-primary-info">
                   <div className="property-title-line">
                     <h3>{item.titulo}</h3>
-                    <StatusBadge variant={estadoVariant(item.estado)}>{estadoLabel(item.estado)}</StatusBadge>
+                    <StatusBadge tone={estadoTone(item.estado)}>{estadoLabel(item.estado)}</StatusBadge>
                   </div>
                   <p className="property-location"><MapPin aria-hidden="true" size={15} /> {item.sector_comunidad ? `${item.sector_comunidad}, ` : ""}{item.municipio}</p>
                   <div className="property-compact-meta">

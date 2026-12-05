@@ -63,7 +63,7 @@ export default function PropertyMediaManager({ items, onChange }: Props) {
                 ) : (
                   <Image src={url} alt={`Imagen ${index + 1} de la propiedad${index === 0 ? ", portada" : ""}`} fill sizes="(max-width: 640px) 50vw, 25vw" className="object-cover" />
                 )}
-                <span className="property-media-type" aria-label={video ? "Video" : "Imagen"}>
+                <span className="property-media-type" role="img" aria-label={video ? "Video" : "Imagen"}>
                   {video ? <Video aria-hidden="true" size={15} /> : <ImageIcon aria-hidden="true" size={15} />}
                 </span>
                 {index === 0 && <span className="property-cover-badge"><Star aria-hidden="true" size={12} fill="currentColor" /> Portada</span>}
@@ -73,11 +73,11 @@ export default function PropertyMediaManager({ items, onChange }: Props) {
               </div>
               <div className="property-media-footer">
                 <span>Posición {index + 1}</span>
-                <AdminActionsMenu compact label={`Acciones del archivo ${index + 1}`}>
+                <AdminActionsMenu appearance="workspace" compact label={`Acciones del archivo ${index + 1}`}>
                   {index > 0 && <AdminMenuItem icon={<Star size={16} />} onSelect={() => move(index, 0)}>Usar como portada</AdminMenuItem>}
                   {index > 0 && <AdminMenuItem icon={<ArrowLeft size={16} />} onSelect={() => move(index, index - 1)}>Mover imagen antes</AdminMenuItem>}
                   {index < items.length - 1 && <AdminMenuItem icon={<ArrowRight size={16} />} onSelect={() => move(index, index + 1)}>Mover imagen después</AdminMenuItem>}
-                  <div className="admin-actions-separator" />
+                  <div role="separator" />
                   <AdminMenuItem danger icon={<Trash2 size={16} />} onSelect={() => onChange(items.filter((_, itemIndex) => itemIndex !== index))}>Quitar archivo</AdminMenuItem>
                 </AdminActionsMenu>
               </div>

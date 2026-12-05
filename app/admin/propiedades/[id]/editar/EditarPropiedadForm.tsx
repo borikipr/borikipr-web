@@ -1,5 +1,7 @@
 "use client";
 
+import { AdminButton } from "@/components/admin/AdminDesign";
+import design from "@/components/admin/AdminDesign.module.css";
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import { municipiosPR } from "@/data/municipios";
@@ -187,7 +189,7 @@ export default function EditarPropiedadForm({
         name="titulo"
         type="text"
         defaultValue={propiedad.titulo}
-        className="input-premium"
+        className={design.control}
         required
        />
       </div>
@@ -209,7 +211,7 @@ export default function EditarPropiedadForm({
           setSectorComunidad("");
          }
         }}
-        className="input-premium"
+        className={design.control}
         required
        >
         <option value="">Selecciona municipio</option>
@@ -231,7 +233,7 @@ export default function EditarPropiedadForm({
          name="sector_comunidad"
          value={sectorComunidad}
          onChange={(e) => setSectorComunidad(e.target.value)}
-         className="input-premium"
+         className={design.control}
         >
          <option value="">Opcional</option>
          {sectoresDisponibles.map((sector) => (
@@ -254,7 +256,7 @@ export default function EditarPropiedadForm({
         min="0"
         step="0.01"
         defaultValue={Number(propiedad.precio) > 0 ? Number(propiedad.precio) : ""}
-        className="input-premium"
+        className={design.control}
        />
        <p className="text-xs text-[#4d4d4d]">
         Ej: 350000 (sin comas ni símbolos).
@@ -273,7 +275,7 @@ export default function EditarPropiedadForm({
         name="tipo_negocio"
         value={tipoNegocio}
         onChange={(e) => setTipoNegocio(e.target.value as "venta" | "renta")}
-        className="input-premium"
+        className={design.control}
         required
        >
         <option value="venta">Venta</option>
@@ -293,7 +295,7 @@ export default function EditarPropiedadForm({
         name="tipo_propiedad"
         value={tipoPropiedad}
         onChange={(e) => setTipoPropiedad(e.target.value as typeof tipoPropiedad)}
-        className="input-premium"
+        className={design.control}
         required
        >
         {propertyTypes.map((type) => <option key={type} value={type}>{type}</option>)}
@@ -313,7 +315,7 @@ export default function EditarPropiedadForm({
         name="estado"
         value={estado}
         onChange={(e) => setEstado(e.target.value as typeof estado)}
-        className="input-premium"
+        className={design.control}
         required
        >
         <option value="disponible">Disponible</option>
@@ -397,7 +399,7 @@ export default function EditarPropiedadForm({
        name={origenListado === "externo" ? undefined : "origen_listado"}
        value={origenListado}
        onChange={(e) => setOrigenListado(e.target.value as "propio" | "co_broke")}
-       className="input-premium"
+       className={design.control}
        disabled={origenListado === "externo"}
        required
       >
@@ -428,7 +430,7 @@ export default function EditarPropiedadForm({
       <select
        id="listing_responsible_user_id"
        name="listing_responsible_user_id"
-       className="input-premium"
+       className={design.control}
        required={origenListado === "propio"}
        defaultValue={currentResponsible?.eligible ? currentResponsible.id : ""}
        aria-describedby={state.listingResponsibleError ? "listing-responsible-error" : undefined}
@@ -469,7 +471,7 @@ export default function EditarPropiedadForm({
           type="text"
           defaultValue={propiedad.corredor_colaborador_nombre || ""}
           placeholder="Ej: Carlos Rodríguez"
-          className="input-premium"
+          className={design.control}
           required={origenListado === "co_broke"}
          />
         </div>
@@ -487,7 +489,7 @@ export default function EditarPropiedadForm({
           type="text"
           defaultValue={propiedad.corredor_colaborador_empresa || ""}
           placeholder="Ej: Realty Group PR"
-          className="input-premium"
+          className={design.control}
          />
         </div>
 
@@ -504,7 +506,7 @@ export default function EditarPropiedadForm({
           type="text"
           defaultValue={propiedad.corredor_colaborador_contacto || ""}
           placeholder="Ej: carlos@realty.com o +1-787-555-0123"
-          className="input-premium"
+          className={design.control}
          />
         </div>
 
@@ -521,7 +523,7 @@ export default function EditarPropiedadForm({
           type="url"
           defaultValue={propiedad.enlace_original || ""}
           placeholder="https://..."
-          className="input-premium"
+          className={design.control}
          />
         </div>
        </div>
@@ -571,7 +573,7 @@ export default function EditarPropiedadForm({
          rows={3}
          defaultValue={propiedad.notas_internas || ""}
          placeholder="Información adicional, acuerdos especiales, etc. (no se mostrará públicamente)"
-         className="input-premium"
+         className={design.control}
         />
        </div>
       </div>
@@ -611,7 +613,7 @@ export default function EditarPropiedadForm({
          name="fecha_showing_fecha"
          type="date"
          defaultValue={fechaShowingValue}
-         className="input-premium"
+         className={design.control}
         />
        </div>
 
@@ -624,7 +626,7 @@ export default function EditarPropiedadForm({
          name="fecha_showing_hora"
          type="time"
          defaultValue={horaShowingValue}
-         className="input-premium"
+         className={design.control}
         />
        </div>
 
@@ -676,7 +678,7 @@ export default function EditarPropiedadForm({
          name="notas_compradores"
          rows={3}
          defaultValue={notasCompradores}
-         className="input-premium"
+         className={design.control}
         />
        </div>
       </div>
@@ -702,7 +704,7 @@ export default function EditarPropiedadForm({
        rows={6}
        value={descripcion}
        onChange={(e) => setDescripcion(e.target.value)}
-       className="input-premium"
+       className={design.control}
        required
       />
      </div>
@@ -714,15 +716,9 @@ export default function EditarPropiedadForm({
      {state.error && <p className="text-sm text-red-600" role="alert">{state.error}</p>}
 
      <div className="property-save-bar">
-      <button
-       type="submit"
-       disabled={pending}
-       className="btn-primary disabled:opacity-60"
-      >
-       {pending ? "Guardando..." : "Guardar cambios"}
-      </button>
+      <AdminButton type="submit" busy={pending} busyLabel="Guardando…">Guardar cambios</AdminButton>
 
-      <Link href="/admin/propiedades" className="btn-secondary">
+      <Link href="/admin/propiedades" className={design.button} data-variant="outline">
        Cancelar
       </Link>
      </div>
