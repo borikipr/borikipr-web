@@ -164,3 +164,15 @@ El plan de Fase 3 cubre las vistas y su composición. La corrección del contene
 - En Fase 1 siguen pendientes permisos restringidos, variantes cerradas/archivadas de Firmas, fusión de Leads, uso de plantillas, edición profesional ajena, pantalla de acceso denegado, PDF rotados y en paisaje, arrastre táctil y validación con lector de pantalla y dispositivos físicos. El catálogo de demostración documenta alcance visual. La validación de estas variantes se hace antes de migrar su componente real.
 
 La revisión de esta fase habilita la evaluación visual de la base. La migración requiere autorización expresa.
+
+## Fase 3.0 · congelación provisional
+
+La referencia visual autorizada es el commit local `3c27fc78`. La valoración preliminar del propietario fue 9,5/10. La congelación establece la base del piloto de Propiedades. La siguiente migración requiere otra aprobación.
+
+| Estable para adopción | Ajuste permitido durante la integración |
+|---|---|
+| Paleta azul, marino y oro, tonos semánticos, texto, escala tipográfica y de espacios, radios, superficies, sombras, iconos Lucide, foco y movimiento reducido en AdminDesign.module.css | Ajustar la composición local al ancho y al contenido real. Un cambio de token compartido exige un defecto reproducible, revisión de los demás consumidores y prueba de galería. |
+| Botones y campos nativos, búsqueda, filtros GET, métricas agrupadas, estados con etiqueta, alertas, tablas y listas adaptables | Conservar nombres, valores, permisos, unidades y semántica del módulo. Elegir filas adaptables cuando el registro incluye imagen y acciones. |
+| Pestañas, menú de acciones, confirmación con retorno de foco, stepper y progreso | Mantener los estados, destinos y condiciones del dominio. Ajustar solo el contenedor o la composición que lo requiera. |
+
+Los límites entre presentación y comportamiento se comprueban con la misma ruta, identidad, datos ficticios y tamaño de ventana antes y después. Probar los controles especializados por separado antes de extender un patrón a otro módulo.
