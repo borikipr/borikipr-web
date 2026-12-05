@@ -56,6 +56,12 @@ La revisión usa la rúbrica acordada. Apariencia (15 %), tipografía (12 %), je
 
 Se conservan las limitaciones anteriores de dispositivos físicos, lector de pantalla, la aserción de Dashboard y la intermitencia del cajón. Este candidato conserva los componentes y rutas de las 37 páginas, incluidas las excepciones para el editor PDF, Analytics y Lead 360.
 
+### Verificación posterior de la galería · 5 de diciembre de 2026
+
+La galería de desarrollo respondió HTTP 200 en el puerto local 3122. En una compilación local ejecutada con `next start` y la bandera de galería habilitada, tanto la ruta base como `?vista=inventario` devolvieron HTTP 404. Los metadatos de prerender, HTML y RSC también pasaron la prueba de exclusión. Esta comprobación completa la evidencia HTTP que había quedado pendiente en las corridas anteriores.
+
+La suite de galería en Chromium terminó con 21 casos aprobados y uno omitido. La composición integrada recorre siete tamaños en el proyecto de escritorio y omite su duplicado en el proyecto móvil. Se verificaron los controles, las asociaciones de error, el selector nativo, el menú de 14 acciones, el retorno de foco, el reflujo, el movimiento reducido y los análisis automatizados de accesibilidad. La revisión física y con lector de pantalla sigue pendiente.
+
 ## Tokens y anatomía
 
 `AdminDesignScope` activa el módulo CSS en el espacio de trabajo. Las propiedades personalizadas se heredan en el menú portado dentro de ese alcance y en el diálogo modal. La galería usa la tipografía del sistema operativo dentro de ese ámbito. Los títulos largos y los controles se ajustan mediante pistas de mínimo flexible. Las tablas amplias usan una región de scroll local con nombre accesible.
