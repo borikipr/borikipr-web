@@ -235,3 +235,7 @@ Al migrar cada módulo autorizado se seguirá esta lista.
 2. Aplicar los componentes congelados dentro del módulo. Mantener el contrato de cada campo, acción y consulta.
 3. Verificar persistencia con una lectura nueva, permisos de lectura y gestión, teclado y foco, estados de error y reflujo. Comprobar los demás consumidores de cualquier componente compartido que cambie.
 4. Comparar la misma ruta y resolución, identificar diferencias de los datos de prueba, documentar lo pendiente y entregar el commit local para revisión del propietario.
+
+### Aceptación de 3.0 y ajuste final de 3.1
+
+El propietario aprobó la congelación y la migración de Propiedades con un ajuste en «Destacada». En la miniatura móvil de 80 px, el icono, el texto y el relleno dejaban la última letra en una segunda línea. Se redujeron el relleno horizontal y el espacio entre icono y texto del distintivo superpuesto, manteniendo la tipografía y la estrella de 12 px. En el inventario real con datos ficticios, el distintivo mide 74,125 px y ocupa una línea dentro de la miniatura a 360, 390, 412, 768 y 1440 px, sin desbordamiento del documento. [Captura móvil](C:/Users/csan3/.codex/visualizations/2026/11/29/01a22825-b840-7251-80d2-e0c5ec4016d4/boriki-admin-2-2-dashboard32/destacada.png).

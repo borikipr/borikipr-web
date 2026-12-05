@@ -26,7 +26,13 @@
 .records .record:hover { background: var(--admin-surface-secondary); }
 .records .record:global(.is-highlighted) { background: #effaf4; box-shadow: inset 3px 0 #218253; }
 .record :global(.property-thumbnail) { height: 4.75rem; border-radius: var(--admin-radius-control); }
-.record :global(.property-thumbnail) > span { inset-inline-start: .2rem; bottom: .2rem; }
+.record :global(.property-thumbnail) > span {
+  inset-inline-start: .2rem;
+  bottom: .2rem;
+  padding-inline: .3rem;
+  gap: .15rem;
+  white-space: nowrap;
+}
 .record :global(.property-title-line) h3 { overflow-wrap: anywhere; }
 .record :global(.property-price-block) strong { font-variant-numeric: tabular-nums; }
 .record :global(.property-compact-meta) { color: var(--admin-text-muted); }
