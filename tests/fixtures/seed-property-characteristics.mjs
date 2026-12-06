@@ -130,6 +130,23 @@ try {
         'Fixture con URL superior a la capacidad del QR', 'Prueba de error', 'Ponce', 100000, 'venta', 'Casa', 'rentada');
     `);
   }
+  if (process.argv.includes("--dashboard")) {
+    // This fixture owns a freshly created PGlite directory. Keep the inventory
+    // empty to exercise the actual zero-count query with different access levels.
+    await db.exec(`
+      DELETE FROM propiedades;
+      INSERT INTO admin_users (id, username, display_name, system_role) VALUES
+        ('10000000-0000-4000-8000-000000000003', 'dashboard-super', 'Administración de prueba', 'super_admin'),
+        ('10000000-0000-4000-8000-000000000004', 'dashboard-view', 'Colaborador con nombre profesional de prueba para verificar el ajuste en pantallas estrechas', 'member'),
+        ('10000000-0000-4000-8000-000000000005', 'dashboard-member', 'Colaborador de prueba', 'member');
+      INSERT INTO admin_module_access VALUES ('10000000-0000-4000-8000-000000000004', 'properties', 'view');
+      CREATE TABLE translation_provider_usage_buckets (
+        period_kind text, period_start date, attempted_characters integer, provider_attempts integer
+      );
+      INSERT INTO translation_provider_usage_buckets VALUES
+        ('month', date_trunc('month', now() AT TIME ZONE 'UTC')::date, 250000, 100);
+    `);
+  }
 } finally {
   await db.close();
 }

@@ -17,7 +17,9 @@ import {
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
-import { AdminPageShell } from "@/components/admin/AdminPageShell";
+import { AdminButton, AdminDesignScope, AdminMetricCard } from "@/components/admin/AdminDesign";
+import design from "@/components/admin/AdminDesign.module.css";
+import { AdminPageHeader, AdminPageShell } from "@/components/admin/AdminPageShell";
 import TranslationUsageStatusPanel from "@/components/admin/TranslationUsageStatus";
 import { getAdminAccessContext } from "@/lib/admin/access-context";
 import { getAdminDashboardStats } from "@/lib/admin/queries";
@@ -25,22 +27,10 @@ import { sql } from "@/lib/db";
 import { createPostgresTranslationDatabase } from "@/lib/i18n/translations/repository";
 import { getTranslationUsageStatus } from "@/lib/i18n/translations/usage-budget";
 import { logoutAdmin } from "./actions";
+import styles from "./Dashboard.module.css";
 
 type Metric = { description: string; icon: LucideIcon; label: string; value: number };
 type DashboardTool = { description: string; href: string; icon: LucideIcon; label: string };
-
-function MetricTile({ description, icon: Icon, label, value }: Metric) {
-  return (
-    <article className="dashboard-metric-tile">
-      <span className="dashboard-metric-icon" aria-hidden="true"><Icon size={18} strokeWidth={1.9} /></span>
-      <div className="min-w-0">
-        <p className="text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-slate-500">{label}</p>
-        <p className="mt-1 text-2xl font-bold tracking-[-0.03em] text-slate-950">{value}</p>
-        <p className="mt-0.5 text-xs leading-snug text-slate-500">{description}</p>
-      </div>
-    </article>
-  );
-}
 
 function ToolLink({ description, href, icon: Icon, label }: DashboardTool) {
   return (
@@ -90,37 +80,39 @@ export default async function AdminPage() {
   ];
 
   return (
-    <AdminPageShell>
-      <div className="dashboard-page space-y-4 md:space-y-5">
-        <header className="dashboard-welcome surface-card">
-          <div className="min-w-0">
-            <p className="eyebrow">Resumen operativo</p>
-            <h1 className="mt-2 text-2xl font-bold tracking-[-0.03em] text-slate-950 md:text-[1.75rem]">Bienvenido, {user.displayName}</h1>
-            <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-600 md:text-[0.95rem]">Revisa el estado del negocio y entra directamente a las herramientas de trabajo.</p>
-          </div>
-          <div className="dashboard-welcome-actions">
-            {canManage("properties") && <Link href="/admin/propiedades/nueva" className="btn-primary gap-2"><Plus size={17} aria-hidden="true" />Nueva propiedad</Link>}
-            <form action={logoutAdmin}><button type="submit" className="btn-secondary gap-2"><LogOut size={16} aria-hidden="true" />Cerrar sesión</button></form>
-          </div>
-        </header>
+    <AdminDesignScope>
+      <AdminPageShell>
+        <div className={styles.page}>
+          <AdminPageHeader
+            eyebrow="Resumen operativo"
+            title={`Bienvenido, ${user.displayName}`}
+            description="Revisa el estado del negocio y entra directamente a las herramientas de trabajo."
+            actions={<>
+              {canManage("properties") && <Link href="/admin/propiedades/nueva" className={design.button} data-variant="primary"><Plus size={17} aria-hidden="true" />Nueva propiedad</Link>}
+              <form action={logoutAdmin}><AdminButton type="submit" variant="outline" icon={<LogOut size={16} />}>Cerrar sesión</AdminButton></form>
+            </>}
+          />
 
-        {stats && <section className="dashboard-metrics-panel surface-card" aria-labelledby="dashboard-inventory-title">
-          <div className="dashboard-section-heading">
-            <div><p className="eyebrow">Estado del negocio</p><h2 id="dashboard-inventory-title" className="mt-1 text-lg font-semibold tracking-[-0.02em] text-slate-950">Inventario de propiedades</h2></div>
-            <Link href="/admin/propiedades" className="dashboard-section-link">Ver inventario <ArrowUpRight size={15} aria-hidden="true" /></Link>
-          </div>
-          <div className="dashboard-metric-grid">{metrics.map((metric) => <MetricTile key={metric.label} {...metric} />)}</div>
-        </section>}
+          {stats && <section className="dashboard-metrics-panel surface-card" aria-labelledby="dashboard-inventory-title">
+            <div className="dashboard-section-heading">
+              <div><p className="eyebrow">Estado del negocio</p><h2 id="dashboard-inventory-title" className="mt-1 text-lg font-semibold tracking-[-0.02em] text-slate-950">Inventario de propiedades</h2></div>
+              <Link href="/admin/propiedades" className="dashboard-section-link">Ver inventario <ArrowUpRight size={15} aria-hidden="true" /></Link>
+            </div>
+            <div className={styles.metrics}>{metrics.map(({ label, value, description, icon: Icon }) => (
+              <AdminMetricCard key={label} label={label} value={value} detail={description} icon={<Icon size={18} />} />
+            ))}</div>
+          </section>}
 
-        <div className="dashboard-workspace-grid">
-          <section className="surface-card overflow-hidden" aria-labelledby="dashboard-tools-title">
-            <div className="dashboard-section-heading"><div><p className="eyebrow">Navegación directa</p><h2 id="dashboard-tools-title" className="mt-1 text-lg font-semibold tracking-[-0.02em] text-slate-950">Accesos rápidos</h2></div></div>
-            {tools.some((tool) => !tool.module || canAccess(tool.module)) ? <div className="dashboard-tools-grid">{tools.filter((tool) => !tool.module || canAccess(tool.module)).map((tool) => <ToolLink key={tool.label} {...tool} />)}</div> : <p className="px-5 pb-5 text-sm text-slate-600">No tienes módulos asignados todavía. Tu perfil sigue disponible.</p>}
-          </section>
-          {translationUsage ? <TranslationUsageStatusPanel status={translationUsage} workerEnabled={process.env.TRANSLATION_WORKER_ENABLED === "true"} provider={process.env.TRANSLATION_PROVIDER?.trim() || null} /> : null}
+          <div className={translationUsage ? "dashboard-workspace-grid" : undefined}>
+            <section className="surface-card overflow-hidden" aria-labelledby="dashboard-tools-title">
+              <div className="dashboard-section-heading"><div><p className="eyebrow">Navegación directa</p><h2 id="dashboard-tools-title" className="mt-1 text-lg font-semibold tracking-[-0.02em] text-slate-950">Accesos rápidos</h2></div></div>
+              {tools.some((tool) => !tool.module || canAccess(tool.module)) ? <div className="dashboard-tools-grid">{tools.filter((tool) => !tool.module || canAccess(tool.module)).map((tool) => <ToolLink key={tool.label} {...tool} />)}</div> : <p className="px-5 pb-5 text-sm text-slate-600">No tienes módulos asignados todavía. Tu perfil sigue disponible.</p>}
+            </section>
+            {translationUsage ? <TranslationUsageStatusPanel status={translationUsage} workerEnabled={process.env.TRANSLATION_WORKER_ENABLED === "true"} provider={process.env.TRANSLATION_PROVIDER?.trim() || null} /> : null}
+          </div>
+
         </div>
-
-      </div>
-    </AdminPageShell>
+      </AdminPageShell>
+    </AdminDesignScope>
   );
 }
