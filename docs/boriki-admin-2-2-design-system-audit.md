@@ -226,3 +226,7 @@ La [lámina local de producción](C:/Users/csan3/.codex/visualizations/2026/11/2
 **Estado de Fase 1 — PARTIAL.** Informe y plan disponibles para revisión. Las verificaciones restantes quedan identificadas arriba. La implementación de Admin 2.2 queda pendiente de aprobación expresa.
 
 **Continuación aprobada.** La base, la galería local y el plan detallado de la futura migración se documentan en [Borikí Admin 2.2 — Sistema de diseño](boriki-admin-2-2-design-system.md). Los resultados y las verificaciones pendientes de la auditoría conservan su estado histórico.
+
+## Seguimiento de la auditoría · Lead 360
+
+La fase 3.3 contrastó los hallazgos iniciales con cinco páginas reales, dos alias históricos y tres niveles de acceso en PGlite. La comparación de fusión, la escritura de notas, el seguimiento y la exportación filtrada se comprobaron en rutas reales. Los resultados por acción, los estados semánticos, la evidencia de recarga y las limitaciones están en el [registro de migración de Lead 360](./boriki-admin-2-2-design-system.md#fase-33--lead-360). Se conserva el inventario histórico de esta auditoría.
