@@ -1,3 +1,5 @@
+import design from "@/components/admin/AdminDesign.module.css";
+import { LeadStatus } from "@/app/admin/leads/LeadBadges";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
@@ -331,7 +333,7 @@ export default async function AdminLead360Page({
         description="Contacto, interés y seguimiento en un solo espacio de trabajo."
         eyebrow="Lead 360"
         title={detail.identity.name}
-        actions={<><Link className="btn-primary" href="/admin/leads/seguimientos">Seguimientos</Link><Link className="btn-secondary" href="/admin/leads">Volver al directorio</Link></>}
+        actions={<><Link className={design.button} data-variant="primary" href="/admin/leads/seguimientos">Seguimientos</Link><Link className={design.button} data-variant="outline" href="/admin/leads">Volver al directorio</Link></>}
       />
 
       {successMessage && (
@@ -401,12 +403,12 @@ export default async function AdminLead360Page({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-lg font-semibold text-slate-950" id="lead-overview-heading">Resumen del lead</h2>
-            <span className="inline-flex rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-800">{LEAD_STATUS_LABELS[detail.identity.status]}</span>
+            <LeadStatus status={detail.identity.status} label={LEAD_STATUS_LABELS[detail.identity.status]} />
             {detail.identity.nextFollowUpAt && <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900"><CalendarClock aria-hidden="true" size={14} />Seguimiento {formatDate(detail.identity.nextFollowUpAt)}</span>}
           </div>
           <p className="mt-2 text-sm text-slate-600">Última actividad: {formatDate(detail.identity.lastActivityAt)}</p>
         </div>
-        <div className="lead-detail-contact-actions" aria-label="Acciones de contacto">
+        <div className="lead-detail-contact-actions" role="group" aria-label="Acciones de contacto">
           {detail.identity.email && <a href={`mailto:${detail.identity.email}`}><Mail aria-hidden="true" size={16} />Correo</a>}
           {detail.identity.phone && <a href={`tel:${detail.identity.phone.replace(/[^+\d]/g, "")}`}><Phone aria-hidden="true" size={16} />Llamar</a>}
         </div>
@@ -452,7 +454,7 @@ export default async function AdminLead360Page({
                             <input name="lead_id" type="hidden" value={detail.identity.id} />
                             <input name="compared_lead_id" type="hidden" value={contact.id} />
                             <input name="operation_key" type="hidden" value={randomUUID()} />
-                            <button className="btn-secondary px-4 py-2 text-xs" type="submit">Mantener separadas</button>
+                            <button className={design.button} data-variant="outline" type="submit">Mantener separadas</button>
                           </form>
                         )}
                         <Link className="rounded-full border border-[#11518b] px-4 py-2 text-xs font-semibold text-[#11518b] hover:bg-[#11518b] hover:text-white" href={`/admin/leads/${detail.identity.id}/fusionar/${contact.id}`}>{confirmedRelationship ? "Revisar identidad por separado" : "Confirmar que es la misma persona"}</Link>
@@ -481,7 +483,7 @@ export default async function AdminLead360Page({
               <div><dt className="flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#6b7280]"><Phone className="h-3.5 w-3.5" />Teléfono</dt><dd className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">{detail.identity.phone ? <><span>{detail.identity.phone}</span><CopyLeadValueButton label="Copiar" value={detail.identity.phone} /></> : "—"}</dd></div>
               <div><dt className="text-xs font-semibold uppercase tracking-[0.12em] text-[#6b7280]">Creado</dt><dd className="mt-1 text-sm">{formatDate(detail.identity.createdAt)}</dd></div>
               <div><dt className="text-xs font-semibold uppercase tracking-[0.12em] text-[#6b7280]">Última actividad</dt><dd className="mt-1 text-sm">{formatDate(detail.identity.lastActivityAt)}</dd></div>
-              <div><dt className="text-xs font-semibold uppercase tracking-[0.12em] text-[#6b7280]">Estado</dt><dd className="mt-1"><span className="inline-flex rounded-full bg-[#11518b]/10 px-3 py-1 text-xs font-semibold text-[#11518b]">{LEAD_STATUS_LABELS[detail.identity.status]}</span></dd></div>
+              <div><dt className="text-xs font-semibold uppercase tracking-[0.12em] text-[#6b7280]">Estado</dt><dd className="mt-1"><LeadStatus status={detail.identity.status} label={LEAD_STATUS_LABELS[detail.identity.status]} /></dd></div>
             </dl>
           </section>
 
@@ -563,18 +565,18 @@ export default async function AdminLead360Page({
               <input name="lead_id" type="hidden" value={detail.identity.id} />
               <input name="operation_key" type="hidden" value={randomUUID()} />
               <label className="text-sm font-semibold" htmlFor="status">Estado</label>
-              <select className="input-field mt-2 w-full" defaultValue={detail.identity.status} id="status" name="status">
+              <select className={`${design.control} mt-2 w-full`} defaultValue={detail.identity.status} id="status" name="status">
                 {Object.entries(LEAD_STATUS_LABELS).filter(([value]) => value !== "merged").map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
-              <button className="btn-primary mt-3 w-full" type="submit">Guardar estado</button>
+              <button className={`${design.button} mt-3 w-full`} data-variant="primary" type="submit">Guardar estado</button>
             </form>
 
             <form action={updateLeadFollowUpAction} className="mt-6 border-t border-[#eeeeee] pt-5">
               <input name="lead_id" type="hidden" value={detail.identity.id} />
               <input name="operation_key" type="hidden" value={randomUUID()} />
               <label className="flex items-center gap-2 text-sm font-semibold" htmlFor="next_follow_up_at"><CalendarClock className="h-4 w-4 text-[#11518b]" />Próximo seguimiento</label>
-              <input className="input-field mt-2 w-full" defaultValue={dateTimeLocal(detail.identity.nextFollowUpAt)} id="next_follow_up_at" name="next_follow_up_at" type="datetime-local" />
-              <button className="btn-secondary mt-3 w-full" type="submit">Guardar seguimiento</button>
+              <input className={`${design.control} mt-2 w-full`} defaultValue={dateTimeLocal(detail.identity.nextFollowUpAt)} id="next_follow_up_at" name="next_follow_up_at" type="datetime-local" />
+              <button className={`${design.button} mt-3 w-full`} data-variant="outline" type="submit">Guardar seguimiento</button>
             </form>
           </section>
 
@@ -584,8 +586,8 @@ export default async function AdminLead360Page({
               <input name="lead_id" type="hidden" value={detail.identity.id} />
               <input name="operation_key" type="hidden" value={randomUUID()} />
               <label className="sr-only" htmlFor="body">Nueva nota</label>
-              <textarea className="input-field min-h-28 w-full" id="body" maxLength={5000} name="body" placeholder="Añadir contexto para seguimiento…" required />
-              <button className="btn-primary mt-3 w-full" type="submit">Guardar nota</button>
+              <textarea className={`${design.control} min-h-28 w-full`} id="body" maxLength={5000} name="body" placeholder="Añadir contexto para seguimiento…" required />
+              <button className={`${design.button} mt-3 w-full`} data-variant="primary" type="submit">Guardar nota</button>
             </form>
             {detail.notes.length > 0 && <p className="mt-4 text-xs text-[#6b7280]">{detail.notes.length} nota{detail.notes.length === 1 ? "" : "s"} registrada{detail.notes.length === 1 ? "" : "s"}</p>}
           </section>
@@ -605,10 +607,10 @@ export default async function AdminLead360Page({
                       <input name="relationship_id" type="hidden" value={relationship.id} />
                       <input name="operation_key" type="hidden" value={randomUUID()} />
                       <label className="text-xs font-semibold text-emerald-950" htmlFor={`existing-relationship-${relationship.id}`}>Cambiar tipo explícitamente</label>
-                      <select className="input-field mt-2 w-full" defaultValue={relationship.type} id={`existing-relationship-${relationship.id}`} name="relationship_type" required>
+                      <select className={`${design.control} mt-2 w-full`} defaultValue={relationship.type} id={`existing-relationship-${relationship.id}`} name="relationship_type" required>
                         {Object.entries(LEAD_RELATIONSHIP_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                       </select>
-                      <button className="btn-secondary mt-3 w-full" type="submit">Actualizar relación</button>
+                      <button className={`${design.button} mt-3 w-full`} data-variant="outline" type="submit">Actualizar relación</button>
                     </form>
                   </li>
                 ))}
@@ -620,8 +622,8 @@ export default async function AdminLead360Page({
                 <label className="text-sm font-semibold" htmlFor="related_q">Buscar cualquier persona</label>
                 <p className="mt-1 text-xs leading-5 text-[#6b7280]">Busca por nombre, correo o teléfono. No es necesario que compartan datos de contacto.</p>
                 <div className="mt-3 flex min-w-0 flex-col gap-2 sm:flex-row">
-                  <input className="input-field min-w-0 flex-1" defaultValue={relatedSearch} id="related_q" minLength={2} name="related_q" placeholder="Nombre, correo o teléfono" required />
-                  <button className="btn-secondary shrink-0" type="submit">Buscar</button>
+                  <input className={`${design.control} min-w-0 flex-1`} defaultValue={relatedSearch} id="related_q" minLength={2} name="related_q" placeholder="Nombre, correo o teléfono" required />
+                  <button className={`${design.button} shrink-0`} data-variant="outline" type="submit">Buscar</button>
                 </div>
               </form>
 
@@ -641,11 +643,11 @@ export default async function AdminLead360Page({
                       <p className="mt-1 break-words text-xs text-[#6b7280]">{person.phone ?? "Sin teléfono"}</p>
                       {(person.emailExactMatch || person.phoneExactMatch) && <p className="mt-2 text-xs font-semibold text-amber-800">Contacto normalizado coincidente</p>}
                       <label className="mt-3 block text-sm font-semibold" htmlFor={`relationship-${person.id}`}>Relación</label>
-                      <select className="input-field mt-2 w-full" id={`relationship-${person.id}`} name="relationship_type" required>
+                      <select className={`${design.control} mt-2 w-full`} id={`relationship-${person.id}`} name="relationship_type" required>
                         {Object.entries(LEAD_RELATIONSHIP_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                       </select>
                       <div className="mt-3 grid min-w-0 gap-2">
-                        <button className="btn-secondary w-full" type="submit">Relacionar personas</button>
+                        <button className={`${design.button} w-full`} data-variant="outline" type="submit">Relacionar personas</button>
                         <Link className="inline-flex min-h-11 items-center justify-center rounded-full px-4 text-center text-sm font-semibold text-[#11518b] hover:bg-[#11518b]/5" href={`/admin/leads/${detail.identity.id}/fusionar/${person.id}`}>Revisar posible duplicado</Link>
                       </div>
                     </form>
@@ -661,9 +663,9 @@ export default async function AdminLead360Page({
                 <form action={createLeadGroupAction} className="mt-4 grid min-w-0 gap-4">
                   <input name="source_lead_id" type="hidden" value={detail.identity.id} />
                   <input name="operation_key" type="hidden" value={randomUUID()} />
-                  <label><span className="text-sm font-semibold">Título del caso</span><input className="input-field mt-2 w-full" defaultValue={detail.interactions.find((interaction) => interaction.propertyTitle)?.propertyTitle ? `Compra — ${detail.interactions.find((interaction) => interaction.propertyTitle)?.propertyTitle}` : `Caso compartido — ${detail.identity.name}`} maxLength={200} name="title" required /></label>
-                  <label><span className="text-sm font-semibold">Propiedad principal</span><select className="input-field mt-2 w-full" name="primary_property_id"><option value="">Sin propiedad principal</option>{[...new Map(detail.interactions.filter((interaction) => interaction.propertyId && interaction.propertyTitle).map((interaction) => [interaction.propertyId, { id: interaction.propertyId as string, title: interaction.propertyTitle as string }])).values()].map((property) => <option key={property.id} value={property.id}>{property.title}</option>)}</select></label>
-                  <div className="grid gap-4 sm:grid-cols-2"><label><span className="text-sm font-semibold">Estado inicial</span><select className="input-field mt-2 w-full" defaultValue="new" name="status"><option value="new">Nuevo</option><option value="active">Activo</option><option value="on_hold">En pausa</option><option value="closed">Cerrado</option></select></label><label><span className="text-sm font-semibold">Próximo seguimiento (opcional)</span><input className="input-field mt-2 w-full" name="next_follow_up_at" type="datetime-local" /></label></div>
+                  <label><span className="text-sm font-semibold">Título del caso</span><input className={`${design.control} mt-2 w-full`} defaultValue={detail.interactions.find((interaction) => interaction.propertyTitle)?.propertyTitle ? `Compra — ${detail.interactions.find((interaction) => interaction.propertyTitle)?.propertyTitle}` : `Caso compartido — ${detail.identity.name}`} maxLength={200} name="title" required /></label>
+                  <label><span className="text-sm font-semibold">Propiedad principal</span><select className={`${design.control} mt-2 w-full`} name="primary_property_id"><option value="">Sin propiedad principal</option>{[...new Map(detail.interactions.filter((interaction) => interaction.propertyId && interaction.propertyTitle).map((interaction) => [interaction.propertyId, { id: interaction.propertyId as string, title: interaction.propertyTitle as string }])).values()].map((property) => <option key={property.id} value={property.id}>{property.title}</option>)}</select></label>
+                  <div className="grid gap-4 sm:grid-cols-2"><label><span className="text-sm font-semibold">Estado inicial</span><select className={`${design.control} mt-2 w-full`} defaultValue="new" name="status"><option value="new">Nuevo</option><option value="active">Activo</option><option value="on_hold">En pausa</option><option value="closed">Cerrado</option></select></label><label><span className="text-sm font-semibold">Próximo seguimiento (opcional)</span><input className={`${design.control} mt-2 w-full`} name="next_follow_up_at" type="datetime-local" /></label></div>
                   {[{ leadId: detail.identity.id, name: detail.identity.name, defaultRole: "buyer" as LeadGroupRole }, ...detail.relationships.map((relationship) => ({
                     leadId: relationship.relatedLeadId,
                     name: relationship.relatedLeadName,
@@ -671,11 +673,11 @@ export default async function AdminLead360Page({
                   }))].map((person, index) => (
                     <div className="rounded-2xl border border-[#e8e8e8] p-4" key={person.leadId}>
                       <label className="flex items-start gap-3"><input defaultChecked className="mt-1" name="member_id" type="checkbox" value={person.leadId} /><span className="min-w-0 break-words text-sm font-semibold">{person.name}</span></label>
-                      <select className="input-field mt-3 w-full" defaultValue={person.defaultRole} name={`role_${person.leadId}`}>{Object.entries(LEAD_GROUP_ROLE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+                      <select className={`${design.control} mt-3 w-full`} defaultValue={person.defaultRole} aria-label={`Función de ${person.name}`} name={`role_${person.leadId}`}>{Object.entries(LEAD_GROUP_ROLE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
                       <label className="mt-3 flex items-center gap-2 text-xs font-semibold"><input defaultChecked={index === 0} name="primary_contact_lead_id" type="radio" value={person.leadId} />Contacto principal</label>
                     </div>
                   ))}
-                  <button className="btn-primary w-full" type="submit">Crear caso compartido</button>
+                  <button className={`${design.button} w-full`} data-variant="primary" type="submit">Crear caso compartido</button>
                 </form>
               </div>
             )}
@@ -686,9 +688,10 @@ export default async function AdminLead360Page({
             {detail.emailSummary.length > 0 ? (
               <dl className="mt-4 grid gap-3">
                 {detail.emailSummary.map((summary) => (
-                  <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#f8f8f8] p-4" key={summary.status}>
-                    <div><dt className="text-sm font-semibold capitalize">{summary.status}</dt><dd className="mt-1 text-xs text-[#6b7280]">{summary.lastSentAt ? `Último envío ${formatDate(summary.lastSentAt)}` : `Actualizado ${formatDate(summary.lastUpdatedAt)}`}</dd></div>
-                    <span className="rounded-full bg-white px-3 py-1 text-sm font-semibold">{summary.count}</span>
+                  <div className="grid grid-cols-[1fr_auto] items-center gap-x-3 rounded-2xl bg-[#f8f8f8] p-4" key={summary.status}>
+                    <dt className="text-sm font-semibold capitalize">{summary.status}</dt>
+                    <dd className="mt-1 text-xs text-slate-600">{summary.lastSentAt ? `Último envío ${formatDate(summary.lastSentAt)}` : `Actualizado ${formatDate(summary.lastUpdatedAt)}`}</dd>
+                    <dd className="col-start-2 row-start-1 row-span-2 rounded-full bg-white px-3 py-1 text-sm font-semibold">{summary.count}</dd>
                   </div>
                 ))}
               </dl>

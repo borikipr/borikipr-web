@@ -1,3 +1,5 @@
+import design from "@/components/admin/AdminDesign.module.css";
+import { LeadStatus } from "@/app/admin/leads/LeadBadges";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
@@ -44,7 +46,7 @@ function ComparisonCard({ detail }: { detail: Lead360Detail }) {
         <div><dt className="text-xs font-semibold uppercase tracking-[0.1em] text-[#6b7280]">Teléfono</dt><dd className="mt-1 break-words">{detail.identity.phone ?? "Sin teléfono"}</dd></div>
         <div><dt className="text-xs font-semibold uppercase tracking-[0.1em] text-[#6b7280]">Creado</dt><dd className="mt-1">{formatDate(detail.identity.createdAt)}</dd></div>
         <div><dt className="text-xs font-semibold uppercase tracking-[0.1em] text-[#6b7280]">Última actividad</dt><dd className="mt-1">{formatDate(detail.identity.lastActivityAt)}</dd></div>
-        <div><dt className="text-xs font-semibold uppercase tracking-[0.1em] text-[#6b7280]">Estado</dt><dd className="mt-1">{LEAD_STATUS_LABELS[detail.identity.status]}</dd></div>
+        <div><dt className="text-xs font-semibold uppercase tracking-[0.1em] text-[#6b7280]">Estado</dt><dd className="mt-1"><LeadStatus status={detail.identity.status} label={LEAD_STATUS_LABELS[detail.identity.status]} /></dd></div>
         <div><dt className="text-xs font-semibold uppercase tracking-[0.1em] text-[#6b7280]">Próximo seguimiento</dt><dd className="mt-1">{formatDate(detail.identity.nextFollowUpAt)}</dd></div>
       </dl>
 
@@ -124,7 +126,7 @@ export default async function LeadMergeReviewPage({
   return (
     <AdminPageShell>
       <AdminPageHeader
-        actions={<Link className="btn-secondary" href={`/admin/leads/${id}`}><ArrowLeft className="h-4 w-4" />Volver</Link>}
+        actions={<Link className={design.button} data-variant="outline" href={`/admin/leads/${id}`}><ArrowLeft className="h-4 w-4" />Volver</Link>}
         breadcrumbs={[
           { href: "/admin", label: "Admin" },
           { href: "/admin/leads", label: "Leads" },

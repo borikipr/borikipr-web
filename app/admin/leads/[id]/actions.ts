@@ -104,7 +104,7 @@ export async function updateLeadStatusAction(formData: FormData) {
       ) VALUES (
         $1::uuid,
         'status_changed',
-        jsonb_build_object('previousStatus', $2, 'newStatus', $3),
+        jsonb_build_object('previousStatus', $2::text, 'newStatus', $3::text),
         $4,
         $5::uuid
       )`,
@@ -169,7 +169,7 @@ export async function addLeadNoteAction(formData: FormData) {
       ) VALUES (
         $1::uuid,
         'note_added',
-        jsonb_build_object('noteId', $2),
+        jsonb_build_object('noteId', $2::uuid),
         $3,
         $4::uuid
       )`,

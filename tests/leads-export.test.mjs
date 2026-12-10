@@ -35,5 +35,8 @@ test('route authorizes first and provides controlled errors and private headers'
 });
 test('dialog uses native modal keyboard behavior, warnings and filtered download',async()=>{
  const source=await readFile(new URL('../components/admin/LeadsExportControl.tsx',import.meta.url),'utf8');
- assert.match(source,/<dialog/); assert.match(source,/showModal/); assert.match(source,/aria-labelledby/); assert.match(source,/trigger.current\?\.focus/); assert.match(source,/no sólo esta página/); assert.match(source,/información de clientes/); assert.match(source,/URL.revokeObjectURL/);
+ const modal=await readFile(new URL('../components/admin/AdminDialog.tsx',import.meta.url),'utf8');
+ assert.match(source,/<AdminDialog .*initialFocus=\{cancel\} returnFocus=\{trigger\}/);
+ assert.match(modal,/<dialog/); assert.match(modal,/showModal/); assert.match(modal,/aria-labelledby/); assert.match(modal,/target\.focus/);
+ assert.match(source,/no sólo esta página/); assert.match(source,/información de clientes/); assert.match(source,/URL.revokeObjectURL/);
 });

@@ -14,7 +14,7 @@ test("lead directory uses a compact operational layout with accessible actions",
     source("app/globals.css"),
   ]);
 
-  assert.match(page, /lead-directory-summary/);
+  assert.match(page, /AdminMetricCard/);
   assert.match(page, /lead-directory-row/);
   assert.match(page, /lead-directory-actions/);
   assert.match(page, /AdminActionsMenu compact/);
