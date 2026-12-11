@@ -1,3 +1,5 @@
+import design from "@/components/admin/AdminDesign.module.css";
+import styles from "./SignWorkspace.module.css";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { connection } from "next/server";
@@ -33,7 +35,7 @@ export default async function SignatureAdminLayout({
   }
 
   return (
-    <div className="min-w-0">
+    <div data-admin-design className={`${design.workspace} ${styles.workspace}`}>
       {!publicLaunchAllowed ? <SignatureOperationalAlert /> : null}
       {children}
     </div>

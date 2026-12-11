@@ -10,16 +10,18 @@ const root=path.dirname(fileURLToPath(new URL("../package.json",import.meta.url)
 const source=(name)=>readFile(path.join(root,name),"utf8");
 
 test("Signing actions use one canonical eligibility result in list and detail",async()=>{
-  const [menu,actions,list,detailPage,styles]=await Promise.all([source("components/admin/signatures/SignatureActionsMenu.tsx"),source("components/admin/signatures/SignatureDocumentActions.tsx"),source("app/admin/signatures/page.tsx"),source("app/admin/signatures/[id]/page.tsx"),source("app/globals.css")]);
+  const [menu,actions,list,detailPage,styles]=await Promise.all([source("components/admin/AdminActionsMenu.tsx"),source("components/admin/signatures/SignatureDocumentActions.tsx"),source("app/admin/signatures/page.tsx"),source("app/admin/signatures/[id]/page.tsx"),source("components/admin/AdminDesign.module.css")]);
   assert.match(menu,/createPortal/);assert.match(menu,/role="menu"/);assert.match(menu,/ArrowDown/);assert.match(menu,/Escape/);assert.match(menu,/pointerdown/);
-  assert.match(menu,/below \+ menuHeight > window\.innerHeight/);assert.match(styles,/max-height: calc\(100vh - 24px\)/);
+  assert.match(actions, /<AdminActionsMenu appearance="workspace"/);
+  assert.ok(menu.includes("below >= fullHeight || below >= above"));
+  assert.ok(menu.includes("Math.min(fullHeight, maxHeight)"));
   assert.doesNotMatch(actions,/<details className="signature-actions"/);
   assert.match(list,/inspectSignatureDeletionEligibility/);assert.match(list,/SignatureDocumentActions/);
   assert.doesNotMatch(detailPage,/inspectSignatureDeletionEligibility/);assert.match(list,/inspectSignatureDeletionEligibility/);
   assert.match(actions,/detailHref/);assert.match(list,/detailHref=\{`\/admin\/signatures\/\$\{row\.id\}`\}/);
   assert.match(actions,/actions\.has\("delete"\) &&/);
   assert.match(actions,/deletionEligible/);
-  assert.match(styles,/\.signature-actions-item:disabled/);
+  assert.ok(styles.includes('[role="menuitem"]:is(:disabled, [aria-disabled="true"])'));
   assert.deepEqual(signatureActionPolicy({status:"completed",operationallyHidden:false,sourceAvailable:true,deletionEligible:true}).filter((item)=>["archive","history","advanced","delete"].includes(item)),["archive","delete","history","advanced"]);
   assert.ok(!signatureActionPolicy({status:"completed",operationallyHidden:false,sourceAvailable:true,deletionEligible:false}).includes("delete"));
   for(const status of ["draft","sent","viewed","partially_signed","completed","voided","expired","archived"]){assert.ok(signatureActionPolicy({status,operationallyHidden:status==="archived",sourceAvailable:true,deletionEligible:true}).includes("delete"),status);}

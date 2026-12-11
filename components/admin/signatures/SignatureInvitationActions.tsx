@@ -1,4 +1,5 @@
 "use client";
+import design from "@/components/admin/AdminDesign.module.css";
 
 import { useActionState } from "react";
 import {
@@ -27,7 +28,7 @@ export default function SignatureInvitationActions({
       <form action={action}>
         <input name="documentId" type="hidden" value={documentId} />
         <input name="participantId" type="hidden" value={participantId} />
-        <button className="btn-secondary" disabled={pending} type="submit">
+        <button data-variant="outline" className={design.button} disabled={pending} type="submit">
           {pending
             ? "Procesando invitación..."
             : deliveryStatus === "pending"

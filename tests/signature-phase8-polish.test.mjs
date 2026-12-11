@@ -10,7 +10,7 @@ test("Firmas keeps operational actions while condensing duplicate governance det
     source("app/admin/signatures/page.tsx"),
     source("app/admin/signatures/[id]/page.tsx"),
     source("components/admin/signatures/SignatureDocumentActions.tsx"),
-    source("components/admin/signatures/SignatureActionsMenu.tsx"),
+    source("components/admin/AdminActionsMenu.tsx"),
     source("app/admin/signatures/configuracion/page.tsx"),
     source("app/admin/signatures/gobernanza/page.tsx"),
   ]);
@@ -18,7 +18,10 @@ test("Firmas keeps operational actions while condensing duplicate governance det
   assert.match(directory, /signature-lifecycle-mobile-menu/);
   assert.match(directory, /Descargar documento firmado/);
   assert.match(directory, /Descargar certificado/);
-  assert.match(detail, /signature-activity-panel/);
+  assert.doesNotMatch(detail, /className="signature-activity-panel/);
+  assert.match(detail, /id="destinatarios"/);
+  assert.match(detail, /"historial" : undefined/);
+  assert.match(detail, /id="detalles-avanzados"/);
   assert.match(detail, /Detalles avanzados/);
   assert.match(actionMenu, /aria-haspopup="menu"/);
   assert.match(actions, /Eliminar definitivamente/);

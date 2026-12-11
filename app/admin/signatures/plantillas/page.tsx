@@ -1,3 +1,4 @@
+import design from "@/components/admin/AdminDesign.module.css";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -33,22 +34,22 @@ export default async function SignatureTemplatesPage({searchParams}:{searchParam
         title="Plantillas"
         description="Documentos, roles, campos y ruta reutilizables. Nunca guardan firmas, valores, tokens ni sesiones."
         actions={
-          <Link className="btn-secondary" href="/admin/signatures">
+          <Link data-variant="outline" className={design.button} href="/admin/signatures">
             Volver a documentos
           </Link>
         }
       />
       <form method="get" className="surface-card mb-5 grid gap-3 p-4 md:grid-cols-[1fr_auto_auto] md:items-end">
-        <label className="grid gap-1 text-sm font-semibold">Buscar plantillas<input className="input-premium" name="search" defaultValue={search} placeholder="Nombre, descripción o tipo"/></label>
-        <label className="grid gap-1 text-sm font-semibold">Vista<select className="input-premium" name="status" defaultValue={status}><option value="active">Activas</option><option value="archived">Archivadas</option></select></label>
-        <button className="btn-secondary" type="submit">Buscar</button>
+        <label className="grid gap-1 text-sm font-semibold">Buscar plantillas<input className={design.control} name="search" defaultValue={search} placeholder="Nombre, descripción o tipo"/></label>
+        <label className="grid gap-1 text-sm font-semibold">Vista<select className={design.control} name="status" defaultValue={status}><option value="active">Activas</option><option value="archived">Archivadas</option></select></label>
+        <button data-variant="outline" className={design.button} type="submit">Buscar</button>
       </form>
       {!templates.length ? (
         <EmptyState
           title="Aún no hay plantillas"
           description={search?"No hay plantillas que coincidan con esa búsqueda.":status==="archived"?"No hay plantillas archivadas.":"Abre cualquier solicitud preparada y elige Guardar como plantilla. Los destinatarios reales se solicitan cada vez."}
           action={canManage ?
-            <Link className="btn-primary" href="/admin/signatures/nuevo">
+            <Link data-variant="primary" className={design.button} href="/admin/signatures/nuevo">
               Subir PDF
             </Link> : undefined}
         />
@@ -89,7 +90,7 @@ export default async function SignatureTemplatesPage({searchParams}:{searchParam
                 ) : null}
               </dl>
               {canManage && status === "active" ? <Link
-                className="btn-primary mt-5 w-full sm:w-auto"
+                data-variant="primary" className={`${design.button} mt-5 w-full sm:w-auto`}
                 href={`/admin/signatures/plantillas/${template.id}/usar`}
               >
                 Usar plantilla

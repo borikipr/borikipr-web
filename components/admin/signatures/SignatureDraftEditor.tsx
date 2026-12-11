@@ -1,4 +1,5 @@
 "use client";
+import design from "@/components/admin/AdminDesign.module.css";
 /* eslint-disable @next/next/no-img-element */
 
 import {
@@ -499,10 +500,11 @@ export default function SignatureDraftEditor({
       className={`signature-editor min-w-0 space-y-4 ${step === 3 ? "is-field-step" : ""}`}
     >
       <SignatureStepProgress current={step} />
-      <div className="signature-step-tabs" aria-label="Cambiar paso">
+      <div className="signature-step-tabs" role="group" aria-label="Cambiar paso">
         {[2, 3, 4, 5].map((number) => (
           <button
             key={number}
+            aria-pressed={step === number}
             className={step === number ? "is-active" : ""}
             onClick={() => setStep(number)}
             type="button"
@@ -567,7 +569,7 @@ export default function SignatureDraftEditor({
               <label>
                 <span className="text-sm font-semibold">Nombre</span>
                 <input
-                  className="mt-1 w-full rounded-lg border px-3 py-3"
+                  className={`${design.control} mt-1 w-full`}
                   name="name"
                   required
                 />
@@ -575,7 +577,7 @@ export default function SignatureDraftEditor({
               <label>
                 <span className="text-sm font-semibold">Correo</span>
                 <input
-                  className="mt-1 w-full rounded-lg border px-3 py-3"
+                  className={`${design.control} mt-1 w-full`}
                   name="email"
                   type="email"
                   required
@@ -584,7 +586,7 @@ export default function SignatureDraftEditor({
               <label>
                 <span className="text-sm font-semibold">Rol</span>
                 <input
-                  className="mt-1 w-full rounded-lg border px-3 py-3"
+                  className={`${design.control} mt-1 w-full`}
                   name="role"
                   placeholder="Comprador, Vendedor, Arrendador…"
                   required
@@ -593,7 +595,7 @@ export default function SignatureDraftEditor({
               <label>
                 <span className="text-sm font-semibold">Grupo de firma</span>
                 <input
-                  className="mt-1 w-full rounded-lg border px-3 py-3"
+                  className={`${design.control} mt-1 w-full`}
                   name="routingOrder"
                   type="number"
                   min={1}
@@ -608,7 +610,7 @@ export default function SignatureDraftEditor({
               </label>
               <input name="documentId" type="hidden" value={detail.id} />
               <button
-                className="btn-primary sm:col-span-2 sm:justify-self-start"
+                data-variant="primary" className={`${design.button} sm:col-span-2 sm:justify-self-start`}
                 disabled={participantPending || detail.participants.length >= 8}
                 type="submit"
               >
@@ -645,7 +647,7 @@ export default function SignatureDraftEditor({
               <span>Página {pageIndex + 1} de {detail.version.pageCount}</span>
             </div>
             <button
-              className="btn-primary"
+              data-variant="primary" className={design.button}
               onClick={() => setStep(4)}
               type="button"
             >
@@ -1011,7 +1013,7 @@ export default function SignatureDraftEditor({
                 </span>
               </label>
               <button
-                className="btn-primary w-full disabled:opacity-60"
+                data-variant="primary" className={`${design.button} w-full disabled:opacity-60`}
                 disabled={
                   sendPending ||
                   !readiness.eligible ||
@@ -1049,7 +1051,7 @@ export default function SignatureDraftEditor({
         style={{ paddingBottom: "max(.75rem,env(safe-area-inset-bottom))" }}
       >
         <button
-          className="btn-secondary"
+          data-variant="outline" className={design.button}
           disabled={step <= 2}
           onClick={() => setStep((value) => Math.max(2, value - 1))}
           type="button"
@@ -1058,7 +1060,7 @@ export default function SignatureDraftEditor({
         </button>
         <span className="text-sm font-semibold">Paso {step} de 5</span>
         {step < 5 && <button
-          className="btn-primary"
+          data-variant="primary" className={design.button}
           disabled={step === 2 && !detail.participants.length}
           onClick={() => setStep((value) => Math.min(5, value + 1))}
           type="button"
@@ -1259,7 +1261,7 @@ function RecipientCard({
           <label className="text-sm font-semibold">
             Nombre
             <input
-              className="mt-1 w-full rounded-lg border px-3 py-2 font-normal"
+              className={`${design.control} mt-1 w-full`}
               name="name"
               defaultValue={participant.name}
               required
@@ -1268,7 +1270,7 @@ function RecipientCard({
           <label className="text-sm font-semibold">
             Correo
             <input
-              className="mt-1 w-full rounded-lg border px-3 py-2 font-normal"
+              className={`${design.control} mt-1 w-full`}
               name="email"
               defaultValue={participant.email}
               type="email"
@@ -1278,7 +1280,7 @@ function RecipientCard({
           <label className="text-sm font-semibold">
             Rol
             <input
-              className="mt-1 w-full rounded-lg border px-3 py-2 font-normal"
+              className={`${design.control} mt-1 w-full`}
               name="role"
               defaultValue={participant.role}
               required
@@ -1287,7 +1289,7 @@ function RecipientCard({
           <label className="text-sm font-semibold">
             Orden de visualización
             <input
-              className="mt-1 w-full rounded-lg border px-3 py-2 font-normal"
+              className={`${design.control} mt-1 w-full`}
               name="routingOrder"
               defaultValue={participant.routingOrder ?? ""}
               type="number"
@@ -1296,7 +1298,7 @@ function RecipientCard({
             />
           </label>
           <button
-            className="btn-secondary"
+            data-variant="outline" className={design.button}
             disabled={updatePending}
             type="submit"
           >
@@ -1342,7 +1344,7 @@ function RecipientCard({
                   value={participant.id}
                 />
                 <button
-                  className="btn-secondary"
+                  data-variant="outline" className={design.button}
                   disabled={resendPending}
                   type="submit"
                 >

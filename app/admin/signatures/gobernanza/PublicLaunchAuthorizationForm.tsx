@@ -1,4 +1,5 @@
 "use client";
+import design from "@/components/admin/AdminDesign.module.css";
 
 import { useActionState } from "react";
 import { authorizePublicLaunchAction, type GovernanceActionState } from "./actions";
@@ -26,7 +27,7 @@ export function PublicLaunchAuthorizationForm() {
       Nota de autorización <span className="font-normal text-slate-600">(opcional)</span>
       <textarea className="w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" name="notes" maxLength={1000} rows={3} />
     </label>
-    <button className="btn-primary justify-self-start" disabled={pending}>
+    <button data-variant="primary" className={`${design.button} justify-self-start`} disabled={pending}>
       {pending ? "Verificando preparación…" : "Registrar y renovar autorización"}
     </button>
     {state.message && <p className={`text-sm ${state.ok ? "text-emerald-800" : "text-red-800"}`} role={state.ok ? "status" : "alert"}>{state.message}</p>}

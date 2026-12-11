@@ -1,4 +1,5 @@
 "use client";
+import design from "@/components/admin/AdminDesign.module.css";
 
 import { useState } from "react";
 
@@ -40,12 +41,12 @@ export default function IsolatedDeliveryControl() {
       <p className="mt-2 text-sm text-[#555]">
         Procesa una sola entrega en el adaptador de memoria. No envía correo externo.
       </p>
-      <button className="btn-secondary mt-3" disabled={pending} onClick={processOne} type="button">
+      <button data-variant="outline" className={`${design.button} mt-3`} disabled={pending} onClick={processOne} type="button">
         {pending ? "Procesando…" : "Procesar una entrega sintética"}
       </button>
       {message && <p aria-live="polite" className="mt-3 text-sm">{message}</p>}
       {signingUrl && (
-        <a className="btn-primary mt-3 inline-flex" href={signingUrl} rel="noreferrer" referrerPolicy="no-referrer">
+        <a data-variant="primary" className={`${design.button} mt-3 inline-flex`} href={signingUrl} rel="noreferrer" referrerPolicy="no-referrer">
           Abrir sesión sintética de firma
         </a>
       )}

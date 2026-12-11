@@ -1,0 +1,47 @@
+.workspace { min-inline-size: 0; overflow-wrap: anywhere; }
+.workspace :global(.admin-page-header) { padding: clamp(1rem, 1.65vw, 1.5rem); }
+.workspace :global(.signature-document-row),
+.workspace :global(.surface-card) {
+  min-inline-size: 0;
+  background-color: var(--admin-surface);
+  border-color: var(--admin-border);
+  border-radius: var(--admin-radius-card);
+  box-shadow: var(--admin-shadow-card);
+}
+.workspace :where(label, fieldset, form, article, dl, dd, select, input) { min-inline-size: 0; }
+.workspace :where(input, select, textarea) { max-inline-size: 100%; }
+.workspace :global(.signature-directory-toolbar) { grid-template-columns: minmax(0, 1fr); }
+.workspace :global(.signature-directory-toolbar) > nav { grid-column: 1 / -1; }
+@media (min-width: 48rem) {
+  .workspace :global(.signature-directory-toolbar) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.workspace :global(.signature-lifecycle-tabs) a[aria-current="page"],
+.workspace :global(.signature-lifecycle-mobile-menu) a[aria-current="page"] {
+  background: var(--admin-selected);
+  color: var(--admin-primary-hover);
+  box-shadow: inset 0 -2px var(--admin-primary);
+}
+.workspace :global(.signature-upload-zone):focus-within {
+  outline: var(--admin-focus-width) solid var(--admin-focus);
+  outline-offset: var(--admin-focus-offset);
+}
+.workspace :global(.signature-workflow-progress) { padding: var(--admin-space-3); }
+.workspace progress { accent-color: var(--admin-primary); }
+.workspace :global(.signature-document-workspace) { grid-template-columns: minmax(0, 1fr); }
+.workspace :global(.signature-document-canvas-scroll) { overflow-x: auto; }
+.workspace :global(.signature-field-palette),
+.workspace :global(.signature-field-properties) { border-color: var(--admin-border); }
+.workspace :global(.signature-properties-section) h3 { color: var(--admin-navy); }
+.workspace :global(.signature-field-tool):hover:not(:disabled) { background: var(--admin-hover); }
+@media (min-width: 80rem) {
+  .workspace :global(.signature-field-editor-layout) { min-height: auto; }
+  .workspace :global(.signature-field-palette) {
+    max-block-size: clamp(30rem, 70dvh, 50rem);
+    overflow-y: auto;
+  }
+}
+@media (max-width: 47.99rem) {
+  .workspace :global(.admin-page-header) > div { flex-direction: column; align-items: stretch; }
+  .workspace :global(.admin-page-actions) { flex-wrap: wrap; }
+  .workspace :global(.signature-document-row) { gap: var(--admin-space-3); }
+}
