@@ -230,3 +230,7 @@ La [lámina local de producción](C:/Users/csan3/.codex/visualizations/2026/11/2
 ## Seguimiento de la auditoría · Lead 360
 
 La fase 3.3 contrastó los hallazgos iniciales con cinco páginas reales, dos alias históricos y tres niveles de acceso en PGlite. La comparación de fusión, la escritura de notas, el seguimiento y la exportación filtrada se comprobaron en rutas reales. Los resultados por acción, los estados semánticos, la evidencia de recarga y las limitaciones están en el [registro de migración de Lead 360](./boriki-admin-2-2-design-system.md#fase-33--lead-360). Se conserva el inventario histórico de esta auditoría.
+
+## Seguimiento de la auditoría · Fase 3.4
+
+La migración de Firmas conservó las nueve rutas auditadas y los catorce rótulos del menú. El panel histórico de actividad ya había sido retirado en el commit d2163a4. El enlace de historial lleva al expediente y el de detalles avanzados a la evidencia existente. La comparación de escritorio redujo el espacio inferior de 211 a 1 px. El desbordamiento de página a 390 px y zoom interno del 150 % pasó de 179 a 0 px. Las mediciones, condiciones de cada acción, excepciones especializadas y limitaciones se conservan en el [registro de la fase 3.4](boriki-admin-2-2-design-system.md#fase-34--borikí-sign).

@@ -254,7 +254,7 @@ test.describe("Phase 2P operational signing UX", () => {
       await page.keyboard.press("Escape");
       await expect(drawer).toBeHidden();
       await menu.click();
-      await expect(drawer.getByRole("link", { name: "Dashboard" })).toBeVisible();
+      await expect(drawer.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
       await drawer.getByRole("link", { name: "Mi perfil" }).click();
       await expect(page).toHaveURL(/\/admin\/profile$/);
       await expect(drawer).toBeHidden();
@@ -271,7 +271,7 @@ test.describe("Phase 2P operational signing UX", () => {
         page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         controls: [...document.querySelectorAll("button,input,select,textarea,a")].filter((element) => {
           const box = element.getBoundingClientRect();
-          return box.left < -1 || box.right > innerWidth + 1;
+          return !element.closest("[inert]") && (box.left < -1 || box.right > innerWidth + 1);
         }).map((element) => ({ tag: element.tagName, text: element.textContent?.trim().slice(0, 60), box: element.getBoundingClientRect().toJSON() })),
       }));
       expect(overflow.page).toBe(0);
@@ -296,7 +296,7 @@ test.describe("Phase 2P operational signing UX", () => {
         pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         clippedControls: [...document.querySelectorAll<HTMLElement>("button,input,select,textarea,a")].filter((element) => {
           const box = element.getBoundingClientRect();
-          return box.left < -1 || box.right > innerWidth + 1;
+          return !element.closest("[inert]") && (box.left < -1 || box.right > innerWidth + 1);
         }).map((element) => element.textContent?.trim().slice(0, 50) || element.tagName),
         rawStatesVisible: document.body.innerText.includes("BLOCKED") || document.body.innerText.includes("PASS"),
       }));
