@@ -157,7 +157,8 @@ test.describe("Phase 2P operational signing UX", () => {
     await restored.getByRole("button", { name: "Acciones" }).click();
     await page.getByRole("menuitem", { name: "Eliminar definitivamente" }).click();
     const deletion = page.getByRole("dialog", { name: "Eliminar definitivamente" });
-    await deletion.getByRole("checkbox").check();
+    await expect(deletion.getByRole("checkbox")).toHaveCount(0);
+    await expect(deletion).toContainText(title);
     await deletion.getByRole("button", { name: "Eliminar definitivamente" }).click();
     await expect(page.getByText(title, { exact: true })).toHaveCount(0);
     await page.goto("/admin/signatures?view=drafts");
@@ -226,6 +227,7 @@ test.describe("Phase 2P operational signing UX", () => {
         const backdropBox = backdrop.getBoundingClientRect();
         return {
           portalParent: overlay.parentElement === document.body,
+          overlayPosition: getComputedStyle(overlay).position,
           panelPosition: getComputedStyle(panel).position,
           backdropPosition: getComputedStyle(backdrop).position,
           panelBox: { left: panelBox.left, top: panelBox.top, right: panelBox.right, bottom: panelBox.bottom, width: panelBox.width, height: panelBox.height },
@@ -236,8 +238,9 @@ test.describe("Phase 2P operational signing UX", () => {
         };
       });
       expect(openGeometry.portalParent).toBe(true);
+      expect(openGeometry.overlayPosition).toBe("fixed");
       expect(openGeometry.panelPosition).toBe("fixed");
-      expect(openGeometry.backdropPosition).toBe("fixed");
+      expect(openGeometry.backdropPosition).toBe("absolute");
       expect(openGeometry.panelBox.left).toBe(0);
       expect(openGeometry.panelBox.top).toBe(0);
       expect(openGeometry.panelBox.bottom).toBe(915);

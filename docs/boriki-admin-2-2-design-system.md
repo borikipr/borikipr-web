@@ -321,3 +321,62 @@ La aceptación física del propietario y la prueba con lector de pantalla siguen
 
 
 Implementación y pruebas versionadas en el commit local `e8da1fc`.
+## Fase 3.4 · Borikí Sign
+
+La implementación local parte de `75edba4`. El commit `5e8c117` integra Firmas con los componentes congelados de Admin 2.2. Las comparaciones se hicieron en rutas reales con PGlite, PDFs ficticios, almacenamiento en disco y entrega simulada. La cuenta de lectura, la de gestión y la cuenta sin acceso son identidades de prueba.
+
+### Cobertura por ruta
+
+| Ruta bajo `/admin/signatures` | Elementos verificados | Integración o excepción |
+|---|---|---|
+| Inventario | Búsqueda, estado, cinco vistas, filas, progreso, última actividad, expiración, entrega, vacío y Acciones | Encabezado, filtros, botones, insignias y menú compartidos. Las cifras corresponden a cada solicitud. |
+| `/nuevo` | PDF, tipo documental, destinatarios vinculados, fecha y firma final del corredor cuando procede | Primer paso, controles y foco de carga. El servicio valida el documento original. |
+| `/[id]` | Borrador, participantes, grupos, campos, validación, envío, seguimiento y descargas según estado | Se conservan el resumen de ruta, el editor y su preflight. Los destinos internos enlazan preparación, resumen, destinatarios, datos históricos disponibles y evidencia. |
+| `/plantillas` | Búsqueda, estado, uso y gestión de las plantillas autorizadas | Tarjetas y controles del sistema. |
+| `/plantillas/[id]/usar` | Título, vencimiento en hora de Puerto Rico, participantes nuevos y corredor cuando se requiere | Reutiliza la estructura aprobada del documento. La plantilla solicita identidades nuevas. |
+| `/gobernanza` | Estado operativo, autorización y recuperación | Presentación compartida con sus comprobaciones especializadas. |
+| `/gobernanza/gestion` | Lista, descripción, alcance, alta y controles condicionales de clasificación | Se conservan la elegibilidad y las aprobaciones existentes. |
+| `/configuracion` | Redirección al inventario para la cuenta de la muestra | Se mantiene el comportamiento de compatibilidad. |
+| `/isolated-delivery` | Entrega de prueba en desarrollo | Acceso limitado por entorno, transporte local y superadministrador. |
+
+### Acciones, permisos y confirmaciones
+
+El inventario sólo ofrece el menú a quienes tienen gestión de Firmas. Un usuario de lectura pudo consultar solicitudes y abrir el PDF original autorizado. Una cuenta sin acceso llegó a `/admin/sin-acceso` y recibió HTTP 404 al solicitar el mismo PDF. Cada descarga conserva su autorización de servidor. Los endpoints, las acciones de servidor y la política de elegibilidad permanecen en sus archivos originales.
+
+| Acción | Condición de presentación | Destino o confirmación |
+|---|---|---|
+| Editar | Borrador | Preparación del expediente |
+| Ver | Estado distinto de borrador | Resumen |
+| Reenviar o recordar | Enviado, visto o firmado parcialmente | Destinatarios y sus controles de invitación |
+| Descargar PDF original | Fuente disponible | Descarga protegida `source` |
+| Descargar PDF firmado | Completado | Descarga protegida `final` |
+| Descargar certificado | Completado | Descarga protegida `certificate` |
+| Ver historial | Estado distinto de borrador | Expediente y datos históricos disponibles en su resumen |
+| Detalles avanzados | Completado | Enlace a la evidencia técnica protegida |
+| Guardar como plantilla | Fuente disponible | Diálogo con nombre obligatorio y descripción opcional |
+| Corregir | Enviado, visto o firmado parcialmente | Diálogo de fecha para preparar la corrección |
+| Archivar | Solicitud visible y estado archivable | Diálogo con nota opcional. Conserva el estado de firma. |
+| Desarchivar | Oculta operativamente | Diálogo de restauración |
+| Cancelar solicitud | Enviado, visto o firmado parcialmente | Confirmación destructiva con nota opcional |
+| Eliminar definitivamente | Elegibilidad calculada por el servidor | Confirmación explícita con el título de la solicitud y alternativa de cancelar |
+
+El panel reutiliza `AdminActionsMenu`, `AdminMenuItem`, `AdminDialog`, `AdminStepper`, `StatusBadge`, la cabecera y los controles de Admin 2.2. La tecla Escape devuelve el foco al disparador incluso cuando el elemento elegido ha desaparecido. Las cinco etapas siguen siendo Documento, Destinatarios, Campos, Revisar y Enviar. La paleta, la superficie PDF, los gestos y las propiedades conservan su implementación especializada. Los estilos se limitan a Firmas.
+
+### Editor e integridad
+
+| Medición | Antes | Después |
+|---|---:|---:|
+| Espacio bajo el visor en escritorio, 1440 × 900 y ajuste de página | 211 px | 1 px |
+| Exceso de ancho del documento a zoom interno del 150 %, escritorio de 1440 px | 126 px | 0 px |
+| Exceso de ancho del documento a zoom interno del 150 %, tableta de 768 px | 190 px | 0 px |
+| Exceso de ancho del documento a zoom interno del 150 %, móvil de 390 px | 179 px | 0 px |
+
+El nuevo límite de ancho pertenece a la cuadrícula y al contenedor desplazable del visor. A 390 px, el PDF mantiene 187 px de recorrido horizontal interno al 150 %. En escritorio la paleta tiene desplazamiento propio cuando supera la altura disponible. En tabletas y móviles los paneles se apilan, por lo que la altura de los controles bajo el visor forma parte de la composición.
+
+Se conservaron los siete campos del punto de control con sus identificadores, página, destinatario, geometría de página y rectángulo normalizado. En un PDF adicional de tres páginas se comprobaron formatos de 612 × 792, 792 × 612 y 612 × 792 con rotación de 90°. A ajuste, 75 %, 100 %, 125 % y 150 %, el error máximo entre la posición renderizada y la normalizada fue inferior a 0,015 px CSS en las quince combinaciones. El hash SHA-256 de la descarga original coincidió con el persistido. En un borrador independiente se movió y redimensionó un campo, se cambió su destinatario y se movió mediante emulación táctil. Las nuevas dimensiones, posición y asignación persistieron al recargar.
+
+### Diagnóstico del borrado y comprobaciones de diseño
+
+La primera prueba de eliminación devolvió PostgreSQL `42P01`. A la instantánea inicial le faltaban `signature_document_deletion_events` y `signature_test_cleanup_events`. La operación se revirtió y dejó el borrador visible. Una segunda instantánea permitía la eliminación directa, pero conservaba una versión anterior de los controles de archivado y rechazaba el segundo ciclo. La instantánea local preexistente `isolated-pglite-deletefix` tiene los comprobantes y los controles de ciclos repetibles. En una copia desechable pasaron la eliminación directa y archivar → restaurar → volver a archivar → eliminar. La comprobación adicional de gobernanza confirmó la ausencia del registro tras recargar. Se usaron las mismas acciones de servidor que en la fase 3.3.
+
+El inventario, la carga, el editor, el seguimiento, las plantillas, su reutilización, las clasificaciones, el soporte, la redirección, la entrega aislada y el inventario vacío se midieron entre 360 y 1920 px, incluyendo 844 × 390. Las once vistas se mantuvieron dentro del ancho de página en los doce tamaños examinados. Chromium verificó zoom nativo del 100 %, 125 %, 150 % y 200 % en inventario, edición y clasificaciones. Axe no encontró incidencias WCAG A/AA en las cinco muestras de contenido examinadas. Las comprobaciones en dispositivo físico, con lector de pantalla y la causa de la intermitencia histórica del drawer siguen pendientes. El control de lectura de Lead 360 y la revisión global del Dashboard conservan el estado documentado en sus fases.

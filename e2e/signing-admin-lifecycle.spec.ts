@@ -119,6 +119,8 @@ test.describe("Borikí Sign administrative lifecycle", () => {
     await page.goto("/admin/signatures?view=drafts");
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.getByRole("link", { name: "Completados", exact: true }).click();
+    await expect(page).toHaveURL(/view=completed/);
+    await expect(page.getByRole("link", { name: "Completados", exact: true })).toHaveAttribute("aria-current", "page");
     const heading = page.getByRole("heading", { name: "Solicitudes de firma" });
     await expect(heading).toBeVisible();
     const headingTop = await heading.evaluate((element) => element.getBoundingClientRect().top);
