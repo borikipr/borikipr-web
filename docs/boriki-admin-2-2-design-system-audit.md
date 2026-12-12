@@ -238,3 +238,7 @@ La migración de Firmas conservó las nueve rutas auditadas y los catorce rótul
 ## Seguimiento de la auditoría · Fase 3.5
 
 La regresión de foco documentada para Testimonios quedó verificada en las rutas reales con datos ficticios. Cancelar y Escape regresan al menú de la misma fila; tras confirmar la eliminación, el filtro sigue accesible y recibe el foco. La ruta de edición también diferencia sus regiones de contenido y traducción para lectores de pantalla. La cobertura por ruta, los permisos y las limitaciones se registran en la [verificación de Testimonios](boriki-admin-2-2-design-system.md#fase-35--testimonios).
+
+## Seguimiento de la auditoría · Fase 3.6
+
+A 768 px se conservó la tabla GA4 de 940 px; en la composición migrada su región visible midió 668 px. El control por teclado, la ordenación y la selección se verificaron en la ruta real con datos ficticios. Se mantuvieron el desglose móvil y los gráficos especializados de los tres proveedores. Véanse la [matriz por ruta, las comparaciones y los límites de la verificación](boriki-admin-2-2-design-system.md#fase-36--analytics).

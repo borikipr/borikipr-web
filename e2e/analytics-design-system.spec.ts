@@ -6,12 +6,15 @@ const secret = process.env.E2E_ANALYTICS_FIXTURE_SECRET;
 const id = process.env.E2E_ANALYTICS_READER_ID;
 const username = process.env.E2E_ANALYTICS_READER_NAME;
 
-test("GA4 conserva el rango, el desglose y el scroll interno con acceso de lectura", async ({ page }) => {
+test.beforeEach(async ({ page }) => {
   test.skip(!base || !["localhost", "127.0.0.1"].includes(new URL(base).hostname) || !id || !username || !secret, "Requiere una cuenta ficticia de lectura en PGlite local.");
   await page.context().addCookies([{
     name: "boriki_admin_session", url: base!,
     value: signAdminSessionPayload({ adminId: id!, username: username!, sessionVersion: 1, expiresAt: Math.floor(Date.now() / 1000) + 600 }, secret!),
   }]);
+});
+
+test("GA4 conserva el rango, el desglose y el scroll interno con acceso de lectura", async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto("/admin/analytics/ga4?propertyPerformanceFixture=1");
   await expect(page.getByRole("link", { name: "30 días" })).toHaveAttribute("aria-current", "page");
@@ -31,4 +34,15 @@ test("GA4 conserva el rango, el desglose y el scroll interno con acceso de lectu
   await expect(frame).toBeHidden();
   await expect(page.getByRole("button", { name: "Ver desglose" }).first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});
+
+test("el gráfico especializado conserva un ancho visible al cambiar de viewport", async ({ page }) => {
+  await page.goto("/admin/analytics/clarity");
+  const chart = page.getByRole("region", { name: "Señales de comportamiento" }).locator(".recharts-wrapper");
+  for (const width of [1440, 768, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(chart).toBeVisible();
+    await expect.poll(() => chart.evaluate(node => Math.round(node.getBoundingClientRect().width))).toBeGreaterThan(200);
+    await expect.poll(() => chart.evaluate(node => node.getBoundingClientRect().right <= document.documentElement.clientWidth)).toBe(true);
+  }
 });
