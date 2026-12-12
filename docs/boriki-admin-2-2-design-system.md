@@ -525,3 +525,48 @@ Los dos formularios activos de Equipo capturaban la excepción de redirect despu
 - E, Equipo y perfil. Validación física y asistida de permisos, diálogos y foto. El ensayo de foto cubre interfaz y respuesta simulada, sin almacenamiento remoto. Correo real excluido. Severidad media, falso error tras guardar corregido en las rutas activas (work.log frente a changes.log). Verificar antes de reutilizar el manejador antiguo. Severidad media, contraste de iniciales corregido (ui.log frente a final.log). Conservar ambas regresiones en revisión futura.
 
 Sin inicio de 3.8 ni autorización de publicación.
+
+## Fase 3.8 · Auditoría integral y punto de recuperación · 12 de diciembre de 2026
+
+Rama codex/boriki-admin-2-2-design-system. Base local aprobada a03a322, referencia de producción documentada c67ab47. Sin consulta al entorno activo. El inventario de 3.7 sigue siendo la matriz final por ruta. La conciliación de archivos con ambos documentos no encontró altas, bajas ni cambios de clasificación.
+
+| Conjunto | Migradas hasta 3.6 | Migradas 3.7 | Otras | Regresión y fuente |
+|---|---:|---:|---:|---|
+| Dashboard y Propiedades | 4 | 0 | 0 | Bienvenida, accesos según permiso, sin salida duplicada. Datos, formularios y ciclo de inventario de 3.1/3.2 conservados. |
+| Lead 360 | 5 | 0 | 2 | Cinco vistas locales, permisos, nota y CSV. Alias lead-groups intactos. Persistencia y fusión de 3.3 reutilizadas. |
+| Borikí Sign | 7 | 0 | 2 | Configuración redirige, entrega de prueba protegida. Sin cambio de editor, rutas de documentos, 14 acciones, invitaciones, validación, hash o auditoría. Pruebas de geometría y ciclo seguro de 3.4 siguen aplicando. |
+| Testimonios | 3 | 0 | 0 | Inventario, edición, denegación de borrado y foco. Alta y persistencia según 3.5. |
+| Analytics | 4 | 0 | 0 | Resumen, GA4, Clarity y Vercel. Estados, tablas y gráficos con proveedores simulados. |
+| Equipo, perfil, acceso denegado | 0 | 6 | 1 | Alias editar. Acceso denegado y zoom de perfil, evidencia 3.7 de diálogo, permisos, guardas de cuenta, perfil delegado y foto simulada. |
+| Autenticación | 0 | 0 | 3 | Login correcto e incorrecto, sesión obsoleta rechazada, recuperación y configuración accesibles sin enviar correo. Logout seguido por 307 en /admin. |
+| Total | 23 | 6 | 8 | 37 rutas, 4 redirecciones, 3 interfaces de autenticación preservadas y 1 herramienta aislada. Cero sin clasificar. |
+
+### Cambios comprobados
+
+- 630f9ff. Presentación de lectura, rechazo controlado en Leads y Testimonios. Se comprobó la persistencia tras cambiar de sesión entre carga y envío, equivalente a perder gestión para la operación. No se modificaron cuentas ni se sustituyeron los controles del servidor.
+- 3a67ebc. Con datos completos a 30 días se conservaron 22/22 indicadores (4 resumen, 6 GA4, 8 Clarity, 4 Vercel). Con datos parciales, dos señales de Clarity sin muestra ya no aparentan ser cero. Sin configuración, los indicadores sin respaldo pasan a Sin configurar. GA4 a 90 días mostró Error de consulta y mantuvo tiempo real 4.110. Hoy preservó ceros explícitos. A siete días se comprobaron 959, 1918, 2877, 3836, 4795 y 4110. No se agregó un estado de carga artificial ni se cambió la actualización. Tabla a 768 px, contenedor de 668, tabla de 940 y desplazamiento interno de 120 sin ensanchar la página. Siete comparaciones de rótulos, leyendas y texto de tooltip disponibles coinciden.
+- cd5a3f6. Dashboard limita el espaciado vertical del encabezado a 1,5 rem y extiende el último atajo impar desde 48 rem. Fondo del contenedor solo si contiene el ámbito del sistema. Sin cambios de navegación, pie ni pantallas de acceso.
+- d7f9ca6. Espera de hidratación en la prueba del drawer, contratos de disponibilidad y aserción de enlace a Leads que exige la condición real y un solo destino. El registro de incidencias y sus límites se mantiene en la sección 3.8 de la auditoría.
+
+### Validación acumulada
+
+- Node con tsx, 65 archivos del script test y contratos adicionales, 699 aprobadas y una aserción de sintaxis desactualizada de 700, sin omisiones. El grupo afectado pasó 6/6 tras corregirla. Son 700 casos distintos cubiertos por combinación, no una segunda ejecución completa. Se reutilizaron pruebas costosas previas de documentos, propiedades y fusión.
+- Playwright inicial, 12 aprobadas, 30 omitidas por habilitación, proyecto o evidencia, dos fallos. La grabación de login agotó el plazo al cerrar el contexto y pasó aislada 1/1. El drawer falló antes de la corrección y pasó 3/3 después. Galería habilitada explícitamente, 19/22, tres omisiones (matriz exclusiva de escritorio y dos HTTP comprobados aparte). En conjunto 33 casos de proyecto aprobados, 11 omitidos de 44. Las repeticiones no suman casos únicos.
+- Rutas locales con PGlite y datos ficticios. Dashboard, sin-acceso, cinco páginas de Leads, Testimonios y cuatro de Analytics a 1920, 1440, 1366, 1280, 1152, 1024, 844 × 390, 768, 412, 390 y 360. Cero desbordes del documento en 132 combinaciones. Zoom nativo Chromium con tabs.setZoom/getZoom y verificación de DPR, 100/125/150/200 % en Dashboard, directorio, seguimientos, Testimonios, Analytics y perfil. 24/24 sin desborde.
+- Axe en el ámbito data-admin-design a 360 de las doce vistas y en tres informes con valores desplegados, sin infracciones detectadas. Galería, teclado, menú, foco de confirmación, archivo, movimiento reducido y cuenta verificados. No certifica WCAG ni sustituye la experiencia con lector.
+- TypeScript, build optimizado y diff --check correctos. ESLint sin errores con tres avisos heredados (G3). HTTP local de producción, 404 anónimo y autenticado para galería, inventario integrado y shell de muestra. isolated-delivery dio 307 sin sesión y 404 con sesión. GA4 autenticado ignoró propertyPerformanceFixture y no incluyó la fila de prueba. visualState de login sigue condicionado a desarrollo en código. Ningún acceso sintético agregado a producción.
+- Diferencia acumulada con c67ab47 antes del cierre documental, 132 archivos (73 app, 29 componentes, 3 documentos, 12 e2e, 14 pruebas incluidas muestras, 1 lib). Fuera de los directorios administrativos, pruebas y documentación solo aparecen estilos administrativos del Dashboard y Lead 360 en globals.css y el adaptador de página de administración. Sin cambios de paquetes, esquemas, middleware, políticas, infraestructura, proveedores, páginas públicas, formularios públicos, perfil público, folletos, firma pública o instrumentación. Revisión por diff y contratos, sin recorrido en vivo del sitio.
+- Rendimiento. Misma cantidad de archivos JS/CSS bajo static/chunks (66), 2.344.512 bytes en el build 3.7 y 2.346.202 en 3.8 (+1.690 sin comprimir). Es el conjunto del build local, no transferencia por ruta. No se añaden solicitudes para los valores de gráficos, que reutilizan la serie en memoria y agregan filas al DOM. No se amplían consultas, listas ni límites. Sin evidencia de regresión que justifique sustituir Recharts, virtualizar el inventario o alterar el lienzo PDF. Sin medición de campo, CLS o Lighthouse.
+
+### Congelación, evidencia y aceptación
+
+Se recomienda conservar el inventario y los tokens de la sección 3.0. AdminDesignScope, AdminPageShell, AdminPageHeader, métricas, botones, filtros, campos, tablas, estados, menús, diálogos y pasos mantienen su API y escala. Las extensiones se limitan al fondo administrativo, Dashboard y la representación accesible de informes. Se preservan medios, fichas de Lead, editor PDF, flujos de firmas, gráficos, foto y permisos especializados. No se requiere otra biblioteca. La decisión final sigue reservada al propietario.
+
+Punto de recuperación local: %USERPROFILE%/.codex/visualizations/2026/11/29/01a22825-b840-7251-80d2-e0c5ec4016d4/boriki-audit38/index.html y recorrido.webm. Contiene comparaciones, capturas y referencias a los paquetes anteriores. Registros en %TEMP%/boriki38. Último commit técnico d7f9ca6, cierre documental identificable con git log -1 -- docs/boriki-admin-2-2-design-system.md. Sin pruebas técnicas fallidas abiertas dentro de la muestra. No se ha iniciado 3.9.
+
+**Aceptación pendiente, únicamente con sesión local aislada y datos ficticios.**
+
+1. Windows y Edge. Login y recuperación, Tab y Escape en navegación y cuenta, métricas, filtros y formulario de Propiedades, lectura de Lead, pasos y selección PDF, cancelar en Testimonios, valores y tabla de Analytics, permisos y foto en Equipo/perfil, zoom y salida.
+2. Galaxy S22 Ultra y Samsung Internet. Repetir el recorrido con teclado virtual, drawer, rotación, desplazamiento y cierre, objetivos táctiles, PDF ampliado y tabla desplazable. Sin enviar ni guardar. El servidor de prueba estuvo limitado a loopback, sin habilitar acceso físico por red.
+3. Narrador o NVDA y TalkBack. En esas vistas comprobar nombres y orden de encabezados, errores, estados y permisos, métrica con valor, descripción y lista de gráfico, controles y destinatario de campo PDF, contención y retorno de foco de menús y diálogos. No había lector conectado a la sesión automatizada. Registrar navegador, dispositivo y cualquier excepción.
+4. Antes de liberar, decidir sobre los pendientes manuales y cualquier validación con proveedores reales. PGlite, archivos sintéticos y respuestas locales no validan Neon, R2, correo, traducción ni Analytics en vivo. No hay bloqueo técnico reproducido en la muestra. Requiere autorización expresa para la siguiente fase.
