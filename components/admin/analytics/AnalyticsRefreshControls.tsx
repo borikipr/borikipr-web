@@ -76,21 +76,22 @@ export function AnalyticsRefreshControls({
     {mode !== "disabled" && (
      <div className="flex flex-wrap items-center gap-3">
       {mode === "live" && (
-       <label className="flex items-center gap-2 text-sm font-semibold text-[#4d4d4d]">
-        Autoactualización
+       <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-[#4d4d4d]">
+        <label htmlFor="analytics-refresh-interval">Autoactualización</label>
         <select
+         id="analytics-refresh-interval"
          value={interval}
          onChange={(event) =>
           setIntervalValue(event.target.value as RefreshInterval)
          }
-         className={design.control}
+         className={`${design.control} w-auto`}
         >
          <option value="off">Apagado</option>
          <option value="30">30 segundos</option>
          <option value="60">60 segundos</option>
          <option value="120">2 minutos</option>
         </select>
-       </label>
+       </div>
       )}
 
       <AdminButton variant="outline" onClick={refreshNow} busy={isPending} busyLabel="Actualizando...">Actualizar ahora</AdminButton>

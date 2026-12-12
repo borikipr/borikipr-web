@@ -20,7 +20,7 @@ export function AnalyticsChartCard({
           {description}
         </p>
       </div>
-      {children}
+      <div className="min-w-0 [&_.recharts-wrapper]:max-w-full [&_.recharts-surface]:max-w-full">{children}</div>
     </section>
   );
 }
