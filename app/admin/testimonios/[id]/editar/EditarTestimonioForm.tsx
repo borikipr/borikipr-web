@@ -86,7 +86,7 @@ export default function EditarTestimonioForm({ testimonio }: Props) {
           </section>
 
           <section className="testimonial-editor-section" aria-labelledby="testimonial-copy-heading">
-            <div className="testimonial-editor-section-heading"><h2 id="testimonial-copy-heading">Testimonio</h2><p>Este es el texto principal que se mostrará en el website cuando esté publicado.</p></div>
+            <div className="testimonial-editor-section-heading"><h2 id="testimonial-copy-heading">Contenido del testimonio</h2><p>Este es el texto principal que se mostrará en el website cuando esté publicado.</p></div>
           <AdminField id="texto" label="Testimonio" required>
                 {(control) => <textarea
               {...control}

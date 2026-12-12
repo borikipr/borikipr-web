@@ -234,3 +234,7 @@ La fase 3.3 contrastó los hallazgos iniciales con cinco páginas reales, dos al
 ## Seguimiento de la auditoría · Fase 3.4
 
 La migración de Firmas conservó las nueve rutas auditadas y los catorce rótulos del menú. El panel histórico de actividad ya había sido retirado en el commit d2163a4. El enlace de historial lleva al expediente y el de detalles avanzados a la evidencia existente. La comparación de escritorio redujo el espacio inferior de 211 a 1 px. El desbordamiento de página a 390 px y zoom interno del 150 % pasó de 179 a 0 px. Las mediciones, condiciones de cada acción, excepciones especializadas y limitaciones se conservan en el [registro de la fase 3.4](boriki-admin-2-2-design-system.md#fase-34--borikí-sign).
+
+## Seguimiento de la auditoría · Fase 3.5
+
+La regresión de foco documentada para Testimonios quedó verificada en las rutas reales con datos ficticios. Cancelar y Escape regresan al menú de la misma fila; tras confirmar la eliminación, el filtro sigue accesible y recibe el foco. La ruta de edición también diferencia sus regiones de contenido y traducción para lectores de pantalla. La cobertura por ruta, los permisos y las limitaciones se registran en la [verificación de Testimonios](boriki-admin-2-2-design-system.md#fase-35--testimonios).
