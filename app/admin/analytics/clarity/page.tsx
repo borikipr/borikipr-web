@@ -1,3 +1,6 @@
+import { ChartColumn } from "lucide-react";
+import { AdminMetricCard, AdminMetricGroup } from "@/components/admin/AdminDesign";
+import design from "@/components/admin/AdminDesign.module.css";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AnalyticsBarChart } from "@/components/admin/analytics/AnalyticsBarChart";
@@ -6,7 +9,7 @@ import { AnalyticsDonutChart } from "@/components/admin/analytics/AnalyticsDonut
 import { AnalyticsHorizontalBarChart } from "@/components/admin/analytics/AnalyticsHorizontalBarChart";
 import { AnalyticsRefreshControls } from "@/components/admin/analytics/AnalyticsRefreshControls";
 import type { AnalyticsChartDatum } from "@/components/admin/analytics/chart-utils";
-import { AdminBreadcrumbs } from "@/components/admin/AdminPageShell";
+import { AdminPageHeader } from "@/components/admin/AdminPageShell";
 import { getAdminSessionUser } from "@/lib/admin/auth";
 import { formatPuertoRicoDateTimeShort } from "@/lib/puerto-rico-time";
 import {
@@ -59,22 +62,6 @@ function formatUpdatedAt(date: Date) {
  return formatPuertoRicoDateTimeShort(date);
 }
 
-function MetricCard({ label, value, description }: MetricCard) {
- return (
-  <div className="surface-card overflow-hidden p-0">
-   <div className="h-1 bg-[#11518b]" />
-   <div className="p-5">
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#d4af37]">
-     {label}
-    </p>
-    <p className="mt-2 text-2xl font-bold text-[#000000]">{value}</p>
-    <p className="mt-2 text-xs leading-relaxed text-[#4d4d4d]">
-     {description}
-    </p>
-   </div>
-  </div>
- );
-}
 
 function pageRows(pages: AnalyticsTopPage[]): AnalyticsChartDatum[] {
  return pages.map((page) => ({
@@ -174,36 +161,19 @@ export default async function AdminClarityAnalyticsPage({
   return (
    <main className="px-4 py-8 md:px-6">
     <div className="mx-auto w-full max-w-[1600px] space-y-6">
-     <div className="surface-card p-6 md:p-8">
-      <AdminBreadcrumbs
-       items={[
+     <AdminPageHeader
+      eyebrow="Microsoft Clarity"
+      title="Comportamiento del usuario"
+      description="Detalle de páginas populares, dispositivos, fuentes y señales de comportamiento agregadas desde Microsoft Clarity."
+      breadcrumbs={[
         { href: "/admin", label: "Admin" },
         { href: "/admin/analytics", label: "Analytics" },
         { label: "Microsoft Clarity" },
        ]}
-      />
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-       <div>
-       <p className="eyebrow">Microsoft Clarity</p>
-       <h1 className="mt-3 text-3xl font-bold text-[#000000]">
-        Comportamiento del usuario
-       </h1>
-       <p className="body-base mt-3 max-w-3xl">
-        Detalle de páginas populares, dispositivos, fuentes y señales
-        de comportamiento agregadas desde Microsoft Clarity.
-       </p>
-       <p className="mt-3 text-sm font-semibold text-[#11518b]">
-        Rango actual: {rangeLabel(currentRange)} · Clarity API consulta
-        los Últimos 3 días disponibles
-       </p>
-      </div>
-      <div className="flex flex-wrap gap-3">
-       <Link href="/admin/analytics" className="btn-secondary">
-        Volver a Analytics
-       </Link>
-      </div>
-     </div>
-    </div>
+      actions={<Link href="/admin/analytics" className={design.button} data-variant="outline">Volver a Analytics</Link>}
+     >
+      <p className="mt-3 text-sm font-semibold text-[#11518b]">Rango actual: {rangeLabel(currentRange)} · Clarity API consulta los Últimos 3 días disponibles</p>
+     </AdminPageHeader>
 
     <AnalyticsRefreshControls
      lastUpdated={lastUpdated}
@@ -211,11 +181,11 @@ export default async function AdminClarityAnalyticsPage({
      note="Clarity insights se actualiza aproximadamente cada 12 horas para proteger el límite de la API."
     />
 
-    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
+    <AdminMetricGroup label="Indicadores del informe">
      {overviewMetrics.map((metric) => (
-      <MetricCard key={metric.label} {...metric} />
+      <AdminMetricCard key={metric.label} label={metric.label} value={metric.value} detail={metric.description} icon={<ChartColumn />} />
      ))}
-    </section>
+    </AdminMetricGroup>
 
     <div className="grid gap-5 lg:grid-cols-2 2xl:grid-cols-3">
      <AnalyticsChartCard

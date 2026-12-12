@@ -11,7 +11,8 @@ test("analytics overview prioritizes business context over provider dashboards",
   assert.match(source, /analytics-subnav/);
   assert.match(source, /Tráfico y conversión/);
   assert.match(source, /Salud técnica/);
-  assert.match(source, /analytics-kpi-grid/);
+  assert.match(source, /AdminMetricGroup label="Resumen ejecutivo"/);
+  assert.match(source, /AdminMetricCard label=\{label\} value=\{value\}/);
 });
 
 test("analytics preserves provider data and uses compact presentation surfaces", async () => {

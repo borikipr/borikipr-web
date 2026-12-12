@@ -1,3 +1,6 @@
+import { ChartColumn } from "lucide-react";
+import { AdminMetricCard, AdminMetricGroup, AdminSectionNav } from "@/components/admin/AdminDesign";
+import design from "@/components/admin/AdminDesign.module.css";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AnalyticsBarChart } from "@/components/admin/analytics/AnalyticsBarChart";
@@ -7,7 +10,7 @@ import { AnalyticsHorizontalBarChart } from "@/components/admin/analytics/Analyt
 import { AnalyticsRefreshControls } from "@/components/admin/analytics/AnalyticsRefreshControls";
 import { PropertyPerformanceSection } from "@/components/admin/analytics/PropertyPerformanceSection";
 import type { AnalyticsChartDatum } from "@/components/admin/analytics/chart-utils";
-import { AdminBreadcrumbs } from "@/components/admin/AdminPageShell";
+import { AdminPageHeader } from "@/components/admin/AdminPageShell";
 import { getAdminSessionUser } from "@/lib/admin/auth";
 import { formatPuertoRicoDateTimeShort } from "@/lib/puerto-rico-time";
 import {
@@ -71,7 +74,7 @@ function AnalyticsRangeSelector({
  fixture: boolean;
 }) {
  return (
-  <nav aria-label="Rango de Analytics" className="flex flex-wrap gap-2">
+  <AdminSectionNav label="Rango de Analytics" variant="segmented">
    {rangeOptions.map((option) => {
     const params = new URLSearchParams({ range: option.value });
     if (fixture) params.set("propertyPerformanceFixture", "1");
@@ -81,17 +84,12 @@ function AnalyticsRangeSelector({
       key={option.value}
       href={`/admin/analytics/ga4?${params.toString()}`}
       aria-current={active ? "page" : undefined}
-      className={
-       active
-        ? "inline-flex min-h-11 items-center rounded-full bg-[#11518b] px-4 py-2 text-sm font-semibold text-white"
-        : "inline-flex min-h-11 items-center rounded-full border border-[#11518b]/25 bg-white px-4 py-2 text-sm font-semibold text-[#11518b] hover:bg-[#f5f9fc]"
-      }
      >
       {option.label}
      </Link>
     );
    })}
-  </nav>
+  </AdminSectionNav>
  );
 }
 
@@ -99,22 +97,6 @@ function formatUpdatedAt(date: Date) {
  return formatPuertoRicoDateTimeShort(date);
 }
 
-function MetricCard({ label, value, description }: MetricCard) {
- return (
-  <div className="surface-card overflow-hidden p-0">
-   <div className="h-1 bg-[#11518b]" />
-   <div className="p-5">
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#d4af37]">
-     {label}
-    </p>
-    <p className="mt-2 text-2xl font-bold text-[#000000]">{value}</p>
-    <p className="mt-2 text-xs leading-relaxed text-[#4d4d4d]">
-     {description}
-    </p>
-   </div>
-  </div>
- );
-}
 
 function pageRows(pages: AnalyticsTopPage[]): AnalyticsChartDatum[] {
  return pages.map((page) => ({
@@ -195,7 +177,7 @@ function FunnelSection({ funnel }: { funnel: AnalyticsFunnel | null | undefined 
   <section className="surface-card p-5">
    <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
     <div>
-     <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#d4af37]">
+     <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#765d17]">
       Embudo inmobiliario
      </p>
      <h2 className="mt-2 text-xl font-semibold text-[#000000]">
@@ -207,7 +189,7 @@ function FunnelSection({ funnel }: { funnel: AnalyticsFunnel | null | undefined 
      </p>
     </div>
     <div className="rounded-2xl border border-[#e8e8e8] bg-[#fafafa] px-5 py-4">
-     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#d4af37]">
+     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#765d17]">
       Conversión total
      </p>
      <p className="mt-1 text-2xl font-bold text-[#11518b]">
@@ -231,7 +213,7 @@ function FunnelSection({ funnel }: { funnel: AnalyticsFunnel | null | undefined 
        key={stage.id}
        className="rounded-2xl border border-[#e8e8e8] bg-white p-4 shadow-sm"
       >
-       <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#d4af37]">
+       <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#765d17]">
         Etapa {index + 1}
        </p>
        <h3 className="mt-2 text-base font-semibold text-[#000000]">
@@ -261,7 +243,7 @@ function FunnelSection({ funnel }: { funnel: AnalyticsFunnel | null | undefined 
 
    <div className="mt-4 grid gap-4 md:grid-cols-2">
     <div className="rounded-2xl border border-[#e8e8e8] bg-[#fafafa] p-4">
-     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#d4af37]">
+     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#765d17]">
       Duplicados / Sin conversión
      </p>
      <p className="mt-2 text-2xl font-bold text-[#000000]">
@@ -272,7 +254,7 @@ function FunnelSection({ funnel }: { funnel: AnalyticsFunnel | null | undefined 
      </p>
     </div>
     <div className="rounded-2xl border border-[#e8e8e8] bg-[#fafafa] p-4">
-     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#d4af37]">
+     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#765d17]">
       Errores de envío
      </p>
      <p className="mt-2 text-2xl font-bold text-[#000000]">
@@ -380,38 +362,21 @@ export default async function AdminGa4AnalyticsPage({
   return (
    <main className="px-4 py-8 md:px-6">
     <div className="mx-auto w-full max-w-[1600px] space-y-6">
-     <div className="surface-card p-6 md:p-8">
-      <AdminBreadcrumbs
-       items={[
+     <AdminPageHeader
+      eyebrow="Google Analytics 4"
+      title="Tráfico y conversiones"
+      description="Detalle de visitantes, páginas, fuentes, dispositivos, eventos, Eventos clave y actividad en tiempo real desde GA4."
+      breadcrumbs={[
         { href: "/admin", label: "Admin" },
         { href: "/admin/analytics", label: "Analytics" },
         { label: "Google Analytics 4" },
        ]}
-      />
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-       <div>
-       <p className="eyebrow">Google Analytics 4</p>
-       <h1 className="mt-3 text-3xl font-bold text-[#000000]">
-        Tráfico y conversiones
-       </h1>
-       <p className="body-base mt-3 max-w-3xl">
-        Detalle de visitantes, páginas, fuentes, dispositivos, eventos,
-        Eventos clave y actividad en tiempo real desde GA4.
-       </p>
-       <p className="mt-3 text-sm font-semibold text-[#11518b]">
-        Rango actual: {rangeLabel(currentRange)}
-       </p>
-      </div>
-      <div className="flex flex-wrap gap-3">
-       <Link href="/admin/analytics" className="btn-secondary">
-        Volver a Analytics
-       </Link>
-      </div>
-     </div>
-     <div className="mt-5 border-t border-[#e5e7eb] pt-5">
-      <AnalyticsRangeSelector currentRange={currentRange} fixture={useFixture} />
-     </div>
-    </div>
+      actions={<Link href="/admin/analytics" className={design.button} data-variant="outline">Volver a Analytics</Link>}
+     >
+      <p className="mt-3 text-sm font-semibold text-[#11518b]">Rango actual: {rangeLabel(currentRange)}</p>
+     </AdminPageHeader>
+
+    <AnalyticsRangeSelector currentRange={currentRange} fixture={useFixture} />
 
     <AnalyticsRefreshControls
      lastUpdated={lastUpdated}
@@ -419,11 +384,11 @@ export default async function AdminGa4AnalyticsPage({
      note="GA4 live mode refreshes only this provider page and never faster than every 30 segundos."
     />
 
-    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
+    <AdminMetricGroup label="Indicadores del informe">
      {overviewMetrics.map((metric) => (
-      <MetricCard key={metric.label} {...metric} />
+      <AdminMetricCard key={metric.label} label={metric.label} value={metric.value} detail={metric.description} icon={<ChartColumn />} />
      ))}
-    </section>
+    </AdminMetricGroup>
 
     <FunnelSection funnel={ga4Data?.funnel} />
 
