@@ -1,3 +1,4 @@
+import { metricLabel, reportCount } from "../availability";
 import { ChartColumn } from "lucide-react";
 import { AdminMetricCard, AdminMetricGroup } from "@/components/admin/AdminDesign";
 import design from "@/components/admin/AdminDesign.module.css";
@@ -32,9 +33,6 @@ type MetricCard = {
  description: string;
 };
 
-function formatNumber(value: number | undefined) {
- return typeof value === "number" ? value.toLocaleString("es-PR") : "Pendiente";
-}
 
 function rangeLabel(range: AnalyticsRange) {
  switch (range) {
@@ -118,6 +116,7 @@ export default async function AdminVercelAnalyticsPage({
   currentRange
  );
 
+ const formatNumber = (value: number | undefined) => metricLabel(value, vercelData?.status.status);
  const overviewMetrics: MetricCard[] = [
   {
    label: "Visitantes",
@@ -167,7 +166,7 @@ export default async function AdminVercelAnalyticsPage({
      <AdminMetricCard
       icon={<ChartColumn />}
       label="Eventos"
-      value={formatNumber(vercelData?.events.length)}
+      value={formatNumber(reportCount(vercelData.events, vercelData.status.status))}
       detail="Eventos personalizados si están disponibles para el plan."
      />
     </AdminMetricGroup>

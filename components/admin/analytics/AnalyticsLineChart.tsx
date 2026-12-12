@@ -1,5 +1,7 @@
 "use client";
 
+import { ChartValues } from "./ChartValues";
+
 import {
   CartesianGrid,
   Legend,
@@ -32,8 +34,9 @@ export function AnalyticsLineChart({
   }
 
   return (
+    <>
     <ResponsiveContainer width="100%" height={height}>
-      <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+      <LineChart aria-label="Visitantes y páginas vistas" data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
         <CartesianGrid vertical={false} stroke={analyticsChartColors.grid} />
         <XAxis
           dataKey="name"
@@ -62,10 +65,13 @@ export function AnalyticsLineChart({
           dataKey="pageviews"
           name="Páginas vistas"
           stroke={analyticsChartColors.gold}
+          strokeDasharray="6 3"
           strokeWidth={3}
           dot={{ r: 3 }}
         />
       </LineChart>
     </ResponsiveContainer>
+    <ChartValues data={data} />
+    </>
   );
 }

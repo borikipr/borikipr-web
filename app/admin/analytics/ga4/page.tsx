@@ -1,3 +1,4 @@
+import { metricLabel } from "../availability";
 import { ChartColumn } from "lucide-react";
 import { AdminMetricCard, AdminMetricGroup, AdminSectionNav } from "@/components/admin/AdminDesign";
 import design from "@/components/admin/AdminDesign.module.css";
@@ -40,9 +41,6 @@ type MetricCard = {
  description: string;
 };
 
-function formatNumber(value: number | undefined) {
- return typeof value === "number" ? value.toLocaleString("es-PR") : "Pendiente";
-}
 
 function rangeLabel(range: AnalyticsRange) {
  switch (range) {
@@ -321,7 +319,8 @@ export default async function AdminGa4AnalyticsPage({
   propertyPerformance.rows,
   propertyMetadata
  );
- const conversions = ga4Data?.overview?.conversions ?? 0;
+ const formatNumber = (value: number | undefined) => metricLabel(value, ga4Data?.status.status);
+ const conversions = ga4Data?.overview?.conversions;
 
  const overviewMetrics: MetricCard[] = [
   {
@@ -346,9 +345,9 @@ export default async function AdminGa4AnalyticsPage({
   },
   {
    label: "Eventos clave",
-   value: conversions.toLocaleString("es-PR"),
+   value: formatNumber(conversions),
    description:
-    conversions > 0
+    conversions !== 0
      ? "Conversiones marcadas como Eventos clave en GA4."
      : "No hay eventos marcados como Eventos clave en Google Analytics 4.",
   },
@@ -461,11 +460,11 @@ export default async function AdminGa4AnalyticsPage({
      >
       <AnalyticsBarChart
        data={
-        conversions > 0
+        conversions !== undefined && conversions > 0
          ? [{ name: "Total Eventos clave", value: conversions }]
          : []
        }
-       emptyMessage="No hay eventos marcados como Eventos clave en Google Analytics 4."
+       emptyMessage={conversions === undefined ? formatNumber(undefined) : "No hay eventos marcados como Eventos clave en Google Analytics 4."}
        height={220}
       />
      </AnalyticsChartCard>

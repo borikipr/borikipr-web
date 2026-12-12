@@ -1,5 +1,7 @@
 "use client";
 
+import { ChartValues } from "./ChartValues";
+
 import {
   Bar,
   BarChart,
@@ -31,8 +33,9 @@ export function AnalyticsBarChart({
   }
 
   return (
+    <>
     <ResponsiveContainer width="100%" height={height}>
-      <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+      <BarChart aria-label="Barras por categoría" data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
         <CartesianGrid vertical={false} stroke={analyticsChartColors.grid} />
         <XAxis
           dataKey="name"
@@ -59,6 +62,8 @@ export function AnalyticsBarChart({
         />
       </BarChart>
     </ResponsiveContainer>
+    <ChartValues data={data} />
+    </>
   );
 }
 

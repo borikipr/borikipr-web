@@ -1,3 +1,4 @@
+import { metricLabel, reportCount } from "../availability";
 import { ChartColumn } from "lucide-react";
 import { AdminMetricCard, AdminMetricGroup } from "@/components/admin/AdminDesign";
 import design from "@/components/admin/AdminDesign.module.css";
@@ -39,9 +40,6 @@ const behaviorLabels: Record<string, string> = {
  error_clicks: "Error clicks",
 };
 
-function formatNumber(value: number | undefined) {
- return typeof value === "number" ? value.toLocaleString("es-PR") : "0";
-}
 
 function rangeLabel(range: AnalyticsRange) {
  switch (range) {
@@ -89,10 +87,10 @@ function behaviorValue(events: AnalyticsEventSummary[], name: string) {
 }
 
 function behaviorRows(events: AnalyticsEventSummary[]): AnalyticsChartDatum[] {
- return Object.entries(behaviorLabels).map(([key, label]) => ({
-  name: label,
-  value: behaviorValue(events, key) ?? 0,
- }));
+ return Object.entries(behaviorLabels).flatMap(([key, name]) => {
+  const value = behaviorValue(events, key);
+  return value === undefined ? [] : [{ name, value }];
+ });
 }
 
 export default async function AdminClarityAnalyticsPage({
@@ -113,22 +111,23 @@ export default async function AdminClarityAnalyticsPage({
   "clarity",
   currentRange
  );
+ const formatNumber = (value: number | undefined) => metricLabel(value, clarityData?.status.status);
  const behaviorEvents = clarityData?.events ?? [];
 
  const overviewMetrics: MetricCard[] = [
   {
    label: "Páginas populares",
-   value: formatNumber(clarityData?.topPages.length),
+   value: formatNumber(reportCount(clarityData.topPages, clarityData.status.status)),
    description: "URLs públicas con actividad agregada en Clarity.",
   },
   {
    label: "Dispositivos",
-   value: formatNumber(clarityData?.devices.length),
+   value: formatNumber(reportCount(clarityData.devices, clarityData.status.status)),
    description: "Categorías de dispositivo disponibles.",
   },
   {
    label: "Fuentes",
-   value: formatNumber(clarityData?.trafficSources.length),
+   value: formatNumber(reportCount(clarityData.trafficSources, clarityData.status.status)),
    description: "Fuentes y medios disponibles desde Clarity.",
   },
   {

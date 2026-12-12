@@ -1,3 +1,4 @@
+import { metricLabel } from "./availability";
 import { AdminMetricCard, AdminMetricGroup } from "@/components/admin/AdminDesign";
 import { AdminPageHeader } from "@/components/admin/AdminPageShell";
 import design from "@/components/admin/AdminDesign.module.css";
@@ -39,9 +40,6 @@ const PROVIDER_BRANDING = {
  vercel: { alt: "Vercel", src: "/providers/vercel-analytics.svg" },
 } as const;
 
-function formatMetric(value: number | undefined) {
- return typeof value === "number" ? value.toLocaleString("es-PR") : "Pendiente";
-}
 
 function rangeLabel(range: AnalyticsRange) {
  switch (range) {
@@ -208,6 +206,7 @@ export default async function AdminAnalyticsPage({
  const lastUpdated = formatUpdatedAt(new Date());
  const dashboard = await getAdminAnalyticsDashboard(currentRange);
  const ga4Data = dashboard.providerData.find((provider) => provider.id === "ga4");
+ const formatMetric = (value: number | undefined) => metricLabel(value, ga4Data?.status.status);
  const visibleProviders = dashboard.providers.filter(
   (provider) => provider.id !== "cloudflare"
  );
@@ -225,9 +224,9 @@ export default async function AdminAnalyticsPage({
   },
   {
    label: "Conversiones",
-   value: (ga4Data?.overview?.conversions ?? 0).toLocaleString("es-PR"),
+   value: formatMetric(ga4Data?.overview?.conversions),
    description:
-    ga4Data?.overview?.conversions && ga4Data.overview.conversions > 0
+    ga4Data?.overview?.conversions !== 0
      ? "Fuente principal: Google Analytics 4."
      : "No hay eventos marcados como Key Eventos en Google Analytics 4.",
   },
