@@ -17,7 +17,7 @@ test("testimonial directory presents a compact operational list with clear publi
 test("testimonial actions use the shared accessible menu and deliberate delete dialog", async () => {
   const source = await read("app/admin/testimonios/TestimonioRowActions.tsx");
   assert.match(source, /AdminActionsMenu/);
-  assert.match(source, /AdminActionDialog/);
+  assert.match(source, /AdminDialog open initialFocus=\{cancel\} returnFocus=\{trigger\}/);
   assert.match(source, /Eliminar testimonio/);
   assert.match(source, /Publicar en el website/);
   assert.match(source, /Ocultar del website/);
