@@ -1,3 +1,4 @@
+import { requireModulePageAccess } from "@/lib/admin/page-access";
 import design from "@/components/admin/AdminDesign.module.css";
 import { AdminMetricCard, AdminSectionNav } from "@/components/admin/AdminDesign";
 import { LeadStatus, SourceBadge } from "@/app/admin/leads/LeadBadges";
@@ -132,7 +133,7 @@ function SummaryCard({
   );
 }
 
-function LeadCard({ lead }: { lead: LeadFollowUpItem }) {
+function LeadCard({ lead, canManage }: { lead: LeadFollowUpItem; canManage: boolean }) {
   return (
     <article className="surface-card p-4">
       <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(220px,0.65fr)_minmax(280px,0.8fr)]">
@@ -166,16 +167,16 @@ function LeadCard({ lead }: { lead: LeadFollowUpItem }) {
         </dl>
 
         <div className="min-w-0 space-y-3">
-          <form action={lead.entityType === "group" ? updateLeadGroupAction : setFollowUpFromCenterAction} className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+          {canManage && (<form action={lead.entityType === "group" ? updateLeadGroupAction : setFollowUpFromCenterAction} className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
             <input name={lead.entityType === "group" ? "group_id" : "lead_id"} type="hidden" value={lead.id} />
             <input name="operation_key" type="hidden" value={randomUUID()} />
             {lead.entityType === "group" && <input name="intent" type="hidden" value="follow_up" />}
             <label className="sr-only" htmlFor={`follow-up-${lead.id}`}>Próximo seguimiento para {lead.name}</label>
             <input className={`${design.control} min-w-0 w-full`} defaultValue={dateTimeLocal(lead.nextFollowUpAt)} id={`follow-up-${lead.id}`} name="next_follow_up_at" type="datetime-local" />
             <button className={design.button} data-variant="outline" type="submit">Guardar</button>
-          </form>
+          </form>)}
           <div className="flex flex-wrap gap-2">
-            <form action={lead.entityType === "group" ? updateLeadGroupAction : markContactedFromCenterAction}>
+            {canManage && <><form action={lead.entityType === "group" ? updateLeadGroupAction : markContactedFromCenterAction}>
               <input name={lead.entityType === "group" ? "group_id" : "lead_id"} type="hidden" value={lead.id} />
               <input name="operation_key" type="hidden" value={randomUUID()} />
               {lead.entityType === "group" && <input name="intent" type="hidden" value="contacted" />}
@@ -189,7 +190,7 @@ function LeadCard({ lead }: { lead: LeadFollowUpItem }) {
                 <input name="next_follow_up_at" type="hidden" value="" />
                 <button className={design.button} data-variant="outline" type="submit">Limpiar seguimiento</button>
               </form>
-            )}
+            )}</>}
             <Link className={design.button} data-variant="outline" href={lead.entityType === "group" ? `/admin/leads/casos/${lead.id}` : `/admin/leads/${lead.id}`}>{lead.entityType === "group" ? "Abrir Caso 360" : "Abrir Lead 360"}<ExternalLink aria-hidden="true" className="h-4 w-4" /></Link>
           </div>
         </div>
@@ -201,6 +202,8 @@ function LeadCard({ lead }: { lead: LeadFollowUpItem }) {
 export default async function LeadFollowUpCenterPage({ searchParams }: { searchParams: Promise<PageSearchParams> }) {
   const user = await getAdminSessionUser();
   if (!user) redirect("/admin/login");
+  const access = await requireModulePageAccess("leads");
+  const canManage = access.isAdminBaseline || access.moduleAccess.get("leads") === "manage";
   const params = await searchParams;
   const filters = normalizeLeadFollowUpFilters(params);
   const success = typeof params.ok === "string" ? params.ok.slice(0, 120) : null;
@@ -298,7 +301,7 @@ export default async function LeadFollowUpCenterPage({ searchParams }: { searchP
         FOLLOW_UP_SECTIONS.map((section) => (
           <section aria-labelledby={`${section}-heading`} className="surface-card overflow-hidden" key={section}>
             <header className="border-b border-[#eeeeee] bg-[#f8f8f8] px-5 py-4"><div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-xl font-semibold" id={`${section}-heading`}>{SECTION_LABELS[section]}</h2><p className="mt-1 text-sm text-[#4d4d4d]">{SECTION_DESCRIPTIONS[section]}</p></div><span className="rounded-full bg-white px-3 py-1 text-sm font-semibold">{grouped[section].length}</span></div></header>
-            <div className="grid gap-4 p-4 md:p-5">{grouped[section].length > 0 ? grouped[section].map((lead) => <LeadCard key={`${lead.entityType}-${lead.id}`} lead={lead} />) : <p className="py-4 text-sm text-[#6b7280]">{SECTION_EMPTY_MESSAGES[section]}</p>}</div>
+            <div className="grid gap-4 p-4 md:p-5">{grouped[section].length > 0 ? grouped[section].map((lead) => <LeadCard canManage={canManage} key={`${lead.entityType}-${lead.id}`} lead={lead} />) : <p className="py-4 text-sm text-[#6b7280]">{SECTION_EMPTY_MESSAGES[section]}</p>}</div>
           </section>
         ))
       )}

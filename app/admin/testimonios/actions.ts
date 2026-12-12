@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { sql } from "@/lib/db";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { PUBLIC_TESTIMONIALS_CACHE_TAG } from "@/lib/queries/testimonios";
+import { redirectDeniedAction } from "@/lib/admin/page-access";
 import { requireModuleAccess } from "@/lib/admin/access-context";
 import { syncTestimonialTranslationIntent } from "@/lib/i18n/translations/source-intents";
 import { invalidateEnglishPublicTranslationPaths } from "@/lib/i18n/translations/public-revalidation";
@@ -43,7 +44,7 @@ function parseOrden(value: string) {
 }
 
 async function requireAdminSession() {
-  await requireModuleAccess("testimonials", "manage");
+  await requireModuleAccess("testimonials", "manage").catch(redirectDeniedAction);
 }
 
 export async function createTestimonioAction(

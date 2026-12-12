@@ -1,3 +1,4 @@
+import { requireModulePageAccess } from "@/lib/admin/page-access";
 import design from "@/components/admin/AdminDesign.module.css";
 import { LeadStatus } from "@/app/admin/leads/LeadBadges";
 import Link from "next/link";
@@ -273,6 +274,8 @@ export default async function AdminLead360Page({
 }) {
   const username = await getAdminSessionUser();
   if (!username) redirect("/admin/login");
+  const access = await requireModulePageAccess("leads");
+  const canManage = access.isAdminBaseline || access.moduleAccess.get("leads") === "manage";
 
   const { id } = await params;
   if (!UUID_PATTERN.test(id)) notFound();
@@ -448,7 +451,7 @@ export default async function AdminLead360Page({
                         )}
                         {contact.reviewDecision === "keep_separate" && <p className="mt-2 text-xs font-semibold text-emerald-700">Revisión registrada: mantener separadas</p>}
                       </div>
-                      <div className="flex flex-wrap gap-2">
+                      {canManage && (<div className="flex flex-wrap gap-2">
                         {!confirmedRelationship && (
                           <form action={keepLeadsSeparateAction}>
                             <input name="lead_id" type="hidden" value={detail.identity.id} />
@@ -458,7 +461,7 @@ export default async function AdminLead360Page({
                           </form>
                         )}
                         <Link className="rounded-full border border-[#11518b] px-4 py-2 text-xs font-semibold text-[#11518b] hover:bg-[#11518b] hover:text-white" href={`/admin/leads/${detail.identity.id}/fusionar/${contact.id}`}>{confirmedRelationship ? "Revisar identidad por separado" : "Confirmar que es la misma persona"}</Link>
-                      </div>
+                      </div>)}
                     </div>
                     {confirmedRelationship && <p className="mt-3 text-xs leading-5 text-[#6b7280]">La relación confirmada y una identidad duplicada son conceptos distintos. No se recomienda fusionar únicamente por compartir contacto.</p>}
                   </div>
@@ -559,7 +562,7 @@ export default async function AdminLead360Page({
         </div>
 
         <aside className="min-w-0 space-y-6">
-          <section className="surface-card p-5" aria-labelledby="crm-heading">
+          {canManage && (<section className="surface-card p-5" aria-labelledby="crm-heading">
             <h2 className="text-lg font-semibold" id="crm-heading">Controles CRM</h2>
             <form action={updateLeadStatusAction} className="mt-4">
               <input name="lead_id" type="hidden" value={detail.identity.id} />
@@ -578,17 +581,17 @@ export default async function AdminLead360Page({
               <input className={`${design.control} mt-2 w-full`} defaultValue={dateTimeLocal(detail.identity.nextFollowUpAt)} id="next_follow_up_at" name="next_follow_up_at" type="datetime-local" />
               <button className={`${design.button} mt-3 w-full`} data-variant="outline" type="submit">Guardar seguimiento</button>
             </form>
-          </section>
+          </section>)}
 
           <section className="surface-card p-5" aria-labelledby="notes-heading">
             <div className="flex items-center gap-2"><MessageSquareText aria-hidden="true" className="h-5 w-5 text-[#11518b]" /><h2 className="text-lg font-semibold" id="notes-heading">Notas internas</h2></div>
-            <form action={addLeadNoteAction} className="mt-4">
+            {canManage && (<form action={addLeadNoteAction} className="mt-4">
               <input name="lead_id" type="hidden" value={detail.identity.id} />
               <input name="operation_key" type="hidden" value={randomUUID()} />
               <label className="sr-only" htmlFor="body">Nueva nota</label>
               <textarea className={`${design.control} min-h-28 w-full`} id="body" maxLength={5000} name="body" placeholder="Añadir contexto para seguimiento…" required />
               <button className={`${design.button} mt-3 w-full`} data-variant="primary" type="submit">Guardar nota</button>
-            </form>
+            </form>)}
             {detail.notes.length > 0 && <p className="mt-4 text-xs text-[#6b7280]">{detail.notes.length} nota{detail.notes.length === 1 ? "" : "s"} registrada{detail.notes.length === 1 ? "" : "s"}</p>}
           </section>
 
@@ -601,7 +604,7 @@ export default async function AdminLead360Page({
                     <span className="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">Relación confirmada</span>
                     <Link className="mt-3 block break-words font-semibold text-[#11518b] hover:underline" href={`/admin/leads/${relationship.relatedLeadId}`}>{relationship.relatedLeadName}</Link>
                     <p className="mt-1 text-sm font-semibold text-emerald-900">{LEAD_RELATIONSHIP_LABELS[relationship.type]}</p>
-                    <form action={updateLeadRelationshipAction} className="mt-4 border-t border-emerald-200 pt-4">
+                    {canManage && (<form action={updateLeadRelationshipAction} className="mt-4 border-t border-emerald-200 pt-4">
                       <input name="lead_id" type="hidden" value={detail.identity.id} />
                       <input name="related_lead_id" type="hidden" value={relationship.relatedLeadId} />
                       <input name="relationship_id" type="hidden" value={relationship.id} />
@@ -611,13 +614,13 @@ export default async function AdminLead360Page({
                         {Object.entries(LEAD_RELATIONSHIP_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                       </select>
                       <button className={`${design.button} mt-3 w-full`} data-variant="outline" type="submit">Actualizar relación</button>
-                    </form>
+                    </form>)}
                   </li>
                 ))}
               </ul>
             ) : <p className="mt-3 text-sm text-[#6b7280]">Todavía no hay relaciones confirmadas.</p>}
 
-            <div className="mt-5 border-t border-[#eeeeee] pt-5">
+            {canManage && (<div className="mt-5 border-t border-[#eeeeee] pt-5">
               <form action={`/admin/leads/${detail.identity.id}`} method="get">
                 <label className="text-sm font-semibold" htmlFor="related_q">Buscar cualquier persona</label>
                 <p className="mt-1 text-xs leading-5 text-[#6b7280]">Busca por nombre, correo o teléfono. No es necesario que compartan datos de contacto.</p>
@@ -654,9 +657,9 @@ export default async function AdminLead360Page({
                   ))}
                 </div>
               )}
-            </div>
+            </div>)}
 
-            {detail.relationships.length > 0 && (
+            {canManage && detail.relationships.length > 0 && (
               <div className="mt-6 border-t border-[#eeeeee] pt-5">
                 <h3 className="text-base font-semibold">Crear caso compartido</h3>
                 <p className="mt-1 text-xs leading-5 text-[#6b7280]">Agrupa trabajo operacional sin fusionar identidades. La creación siempre requiere una decisión administrativa.</p>

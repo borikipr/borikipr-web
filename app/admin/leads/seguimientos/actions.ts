@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAdminSessionUser } from "@/lib/admin/auth";
+import { redirectDeniedAction } from "@/lib/admin/page-access";
 import { requireModuleAccess } from "@/lib/admin/access-context";
 import { markLeadContacted, setLeadFollowUp } from "@/lib/admin/lead-follow-up-mutations";
 import { sql } from "@/lib/db";
@@ -10,7 +11,7 @@ import { sql } from "@/lib/db";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 async function requireAdmin() {
-  await requireModuleAccess("leads", "manage");
+  await requireModuleAccess("leads", "manage").catch(redirectDeniedAction);
   const username = await getAdminSessionUser();
   if (!username) throw new Error("No autorizado.");
   return username;
@@ -48,8 +49,8 @@ function failureMessage(error: unknown) {
 
 export async function setFollowUpFromCenterAction(formData: FormData) {
   let leadId = "";
+  const username = await requireAdmin();
   try {
-    const username = await requireAdmin();
     leadId = requiredUuid(formData, "lead_id");
     const operationKey = requiredUuid(formData, "operation_key");
     const nextAt = parsePuertoRicoDateTime(formData);
@@ -65,8 +66,8 @@ export async function setFollowUpFromCenterAction(formData: FormData) {
 
 export async function markContactedFromCenterAction(formData: FormData) {
   let leadId = "";
+  const username = await requireAdmin();
   try {
-    const username = await requireAdmin();
     leadId = requiredUuid(formData, "lead_id");
     const operationKey = requiredUuid(formData, "operation_key");
     await sql.begin((transaction) => markLeadContacted(transaction, {
