@@ -98,6 +98,7 @@ function invalidatePublicProperties() {
 
 export async function createMemberAction(_previous: TeamActionState, formData: FormData): Promise<TeamActionState> {
   const actor = await actorId();
+  let destination: string;
   try {
     const result = await createTeamMember(actor, {
       displayName: String(formData.get("displayName") || ""), email: String(formData.get("email") || ""), username: String(formData.get("username") || ""),
@@ -106,10 +107,11 @@ export async function createMemberAction(_previous: TeamActionState, formData: F
     });
     if (!result.ok) return { error: result.error, success: "" };
     invalidateTeamPaths(result.id);
-    redirect(`/admin/equipo/${result.id}?notice=${result.invitationSent ? "created" : "created_delivery_failed"}`);
+    destination = `/admin/equipo/${result.id}?notice=${result.invitationSent ? "created" : "created_delivery_failed"}`;
   } catch (error) {
     return { error: messageFor(error), success: "" };
   }
+  redirect(destination);
 }
 
 export async function updateMemberProfileAction(_previous: TeamActionState, formData: FormData): Promise<TeamActionState> {
@@ -130,6 +132,7 @@ export async function updateMemberProfileAction(_previous: TeamActionState, form
 
 export async function updateTeamProfessionalProfileAction(_previous: TeamActionState, formData: FormData): Promise<TeamActionState> {
   const targetId = String(formData.get("targetId") || "");
+  let destination: string;
   try {
     const result = await updateTeamProfessionalProfileByAdmin(await actorId(), targetId, {
       displayName: String(formData.get("displayName") || ""),
@@ -145,10 +148,11 @@ export async function updateTeamProfessionalProfileAction(_previous: TeamActionS
     if (!result.ok) return { error: result.error, success: "", field: result.field };
     invalidatePublicProperties();
     invalidateTeamPaths(targetId);
-    redirect(`/admin/equipo/${targetId}?notice=${result.pendingReview ? "professional_review_pending" : "professional_updated"}`);
+    destination = `/admin/equipo/${targetId}?notice=${result.pendingReview ? "professional_review_pending" : "professional_updated"}`;
   } catch (error) {
     return { error: messageFor(error), success: "" };
   }
+  redirect(destination);
 }
 
 export async function resendInvitationAction(_previous: TeamActionState, formData: FormData): Promise<TeamActionState> {
