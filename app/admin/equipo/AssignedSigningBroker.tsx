@@ -1,5 +1,6 @@
 "use client";
 
+import design from "@/components/admin/AdminDesign.module.css";
 import { useActionState } from "react";
 import { setAssignedSigningBrokerAction } from "./actions";
 import { initialTeamActionState } from "./action-state";
@@ -26,7 +27,7 @@ export default function AssignedSigningBroker({ targetId, assignedBrokerUserId, 
           {brokers.map((broker) => <option key={broker.id} value={broker.id}>{broker.displayName} · Lic. {broker.licenseNumber}</option>)}
         </select>
       </label>
-      <button type="submit" className="btn-secondary" disabled={pending}>{pending ? "Guardando…" : "Guardar"}</button>
+      <button type="submit" data-variant="outline" className={design.button} disabled={pending}>{pending ? "Guardando…" : "Guardar"}</button>
     </form>
     {assignedBrokerName ? <p className="mt-3 text-sm text-slate-600">Actual: <strong className="text-slate-900">{assignedBrokerName}</strong></p> : null}
     {state.error ? <p className="mt-3 text-sm text-red-700" role="alert">{state.error}</p> : null}

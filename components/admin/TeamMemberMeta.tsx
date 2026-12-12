@@ -1,3 +1,4 @@
+import StatusBadge from "./StatusBadge";
 import { BadgeCheck, BriefcaseBusiness, KeyRound, Mail } from "lucide-react";
 import type { TeamDirectoryMember } from "@/lib/admin/team-directory";
 import { systemRoleLabels } from "@/lib/admin/access-types";
@@ -9,18 +10,14 @@ const lifecycleLabels = {
   disabled: "Desactivado",
 } as const;
 
-const lifecycleClasses = {
-  active: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  pending_setup: "border-amber-200 bg-amber-50 text-amber-900",
-  disabled: "border-slate-200 bg-slate-100 text-slate-700",
-} as const;
+const lifecycleTones = { active: "positive", pending_setup: "pending", disabled: "disabled" } as const;
 
 export function AccountLifecycleBadge({ state }: { state: TeamDirectoryMember["accountState"] }) {
-  return <span className={`inline-flex min-h-7 items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${lifecycleClasses[state]}`}><BadgeCheck aria-hidden="true" size={14} className="mr-1.5" />{lifecycleLabels[state]}</span>;
+  return <StatusBadge tone={lifecycleTones[state]} icon={<BadgeCheck size={14} />}>{lifecycleLabels[state]}</StatusBadge>;
 }
 
 export function SystemRoleBadge({ role }: { role: TeamDirectoryMember["systemRole"] }) {
-  return <span className="inline-flex min-h-7 items-center rounded-full border border-[#e8e8e8] bg-[#f8f8f8] px-2.5 py-1 text-xs font-semibold text-[#0d406d]"><KeyRound aria-hidden="true" size={14} className="mr-1.5" />{systemRoleLabels[role]}</span>;
+  return <StatusBadge tone="info" icon={<KeyRound size={14} />}>{systemRoleLabels[role]}</StatusBadge>;
 }
 
 export function ProfessionalIdentity({ member, compact = false }: { member: TeamDirectoryMember; compact?: boolean }) {
@@ -34,7 +31,7 @@ export function ProfessionalIdentity({ member, compact = false }: { member: Team
 }
 
 export function TeamIdentityEmail({ member }: { member: TeamDirectoryMember }) {
-  return <p className="flex min-w-0 items-center gap-2 text-sm text-slate-600"><Mail aria-hidden="true" size={16} className="shrink-0 text-slate-400" /><span className="truncate">{member.email || member.username}</span></p>;
+  return <p className="flex min-w-0 items-center gap-2 text-sm text-slate-600"><Mail aria-hidden="true" size={16} className="shrink-0 text-slate-400" /><span className="break-words">{member.email || member.username}</span></p>;
 }
 
 export { lifecycleLabels };
