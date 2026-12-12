@@ -33,10 +33,57 @@
 .workspace :global(.signature-field-properties) { border-color: var(--admin-border); }
 .workspace :global(.signature-properties-section) h3 { color: var(--admin-navy); }
 .workspace :global(.signature-field-tool):hover:not(:disabled) { background: var(--admin-hover); }
+.workspace :global(.signature-field-tool-group) {
+  grid-column: 1 / -1;
+  font-size: .8125rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+  color: var(--admin-navy);
+  border-block-start: var(--admin-border-width) solid var(--admin-border);
+}
+.workspace :global(.signature-owner-context) {
+  margin-block-start: .375rem;
+  padding: .375rem 0;
+  background: transparent;
+  border-block-end: 0;
+}
+.workspace :global(.signature-field-tool) {
+  gap: .375rem;
+  padding-inline: .25rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.workspace :global(.signature-field-tool) svg { flex-shrink: 0; }
+.workspace :global(.signature-owner-context) select { text-overflow: ellipsis; }
+.workspace :global(.signature-field-tool):focus-visible,
+.workspace :global(.signature-owner-context) select:focus-visible {
+  outline: var(--admin-focus-width) solid var(--admin-focus);
+  outline-offset: -2px;
+}
+@media (min-width: 48rem) {
+  .workspace :global(.signature-field-tools) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin-block-start: 0;
+  }
+  .workspace :global(.signature-field-tool) {
+    min-block-size: clamp(2.125rem, 4dvh, 2.5rem);
+    padding-block: .125rem;
+  }
+  .workspace :global(.signature-field-palette) { padding: .5rem .625rem; }
+}
+@media (min-width: 80rem) and (max-height: 51rem) {
+  .workspace :global(.signature-field-tool) { min-block-size: 2rem; }
+  .workspace :global(.signature-field-tool-group) { line-height: 1.25rem; }
+  .workspace :global(.signature-field-palette) h2 { margin-block-start: 0; }
+}
+@media (pointer: coarse) {
+  .workspace :global(.signature-field-tool) { min-block-size: 2.75rem; }
+}
 @media (min-width: 80rem) {
   .workspace :global(.signature-field-editor-layout) { min-height: auto; }
   .workspace :global(.signature-field-palette) {
-    max-block-size: clamp(30rem, 70dvh, 50rem);
+    max-block-size: max(20rem, 100dvh - 4.5rem);
     overflow-y: auto;
   }
 }

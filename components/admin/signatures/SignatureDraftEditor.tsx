@@ -396,6 +396,7 @@ export default function SignatureDraftEditor({
   )
     ? selectedParticipantId
     : (detail.participants[0]?.id ?? "");
+  const activeRecipient = detail.participants.find((p) => p.id === participantId);
   function createField(fieldType: FieldType, rect: Rect) {
     if (!participantId) return;
     const form = new FormData();
@@ -669,7 +670,7 @@ export default function SignatureDraftEditor({
             <div className="signature-owner-context">
               <label className="block text-xs font-bold uppercase tracking-[.08em] text-slate-500">
                 Campos para
-                <span className="mt-2 flex items-center gap-2">
+                <span className="mt-1 flex items-center gap-1">
                   <span
                     aria-hidden="true"
                     className="h-3 w-3 shrink-0 rounded-full"
@@ -679,14 +680,15 @@ export default function SignatureDraftEditor({
                     }}
                   />
                   <select
-                    className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm font-semibold normal-case tracking-normal"
+                    className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-1 py-2 text-sm font-semibold normal-case tracking-normal"
+                    title={activeRecipient && `${activeRecipient.name} · ${activeRecipient.role}`}
                     value={participantId}
                     onChange={(event) => setParticipantId(event.target.value)}
                   >
                     <option value="">Añade un destinatario</option>
                     {detail.participants.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.role} · {p.name}
+                        {p.name} · {p.role}
                         {p.isBrokerFinalSigner ? " · Firma final" : ""}
                       </option>
                     ))}

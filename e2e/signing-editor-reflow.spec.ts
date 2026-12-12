@@ -16,6 +16,17 @@ test("Firmas conserva los campos al ampliar un PDF mixto en una pantalla estrech
   await page.goto(`/admin/signatures/${draftId}`);
   await page.locator(".signature-step-tabs").getByRole("button", { name: /Campos/ }).click();
   const editor = page.locator(".signature-field-editor-layout");
+  const palette = editor.getByRole("complementary", { name: "Herramientas de campos" });
+  await expect(palette.getByRole("button")).toHaveCount(12);
+  await expect(palette.getByRole("combobox", { name: "Campos para" })).toBeEnabled();
+  if (test.info().project.name === "desktop-chromium") {
+    for (const [width, height] of [[1920, 1080], [1440, 900], [1366, 768], [1280, 800]]) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => palette.evaluate(node => node.scrollHeight - node.clientHeight)).toBe(0);
+      await expect(palette.getByRole("button", { name: "Lista desplegable" })).toBeEnabled();
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
   const zoom = editor.getByRole("combobox", { name: "Zoom" });
   const canvas = editor.locator(".signature-document-canvas");
   for (let index = 0; index < 3; index++) {
