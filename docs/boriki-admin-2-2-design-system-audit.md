@@ -242,3 +242,7 @@ La regresión de foco documentada para Testimonios quedó verificada en las ruta
 ## Seguimiento de la auditoría · Fase 3.6
 
 A 768 px se conservó la tabla GA4 de 940 px; en la composición migrada su región visible midió 668 px. El control por teclado, la ordenación y la selección se verificaron en la ruta real con datos ficticios. Se mantuvieron el desglose móvil y los gráficos especializados de los tres proveedores. Véanse la [matriz por ruta, las comparaciones y los límites de la verificación](boriki-admin-2-2-design-system.md#fase-36--analytics).
+
+## Seguimiento de la fase 3.7 · 12 de diciembre de 2026
+
+Las 37 rutas originales coinciden con el árbol de páginas. La matriz acumulada y sus excepciones se mantienen en [el sistema de diseño](boriki-admin-2-2-design-system.md#fase-37--equipo-mi-perfil-y-cierre-de-cobertura). Equipo mantiene acciones directas y no ofrece borrado. Se verificaron los avisos tras guardar, contraste de iniciales y retorno de foco de diálogos con cuentas ficticias. La evidencia histórica de esta auditoría se conserva.

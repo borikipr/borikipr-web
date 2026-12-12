@@ -436,3 +436,92 @@ El propietario aprobó las direcciones visuales y las implementaciones técnicas
 **Resultados y evidencia.** Pasaron los 17 contratos de Analytics, rendimiento por propiedad y autenticación GA4 con identidades federadas. Playwright comprobó desplazamiento por teclado, rango, ordenación y selección con permiso de lectura y la anchura de un gráfico real en tres tamaños. Axe se aplicó al ámbito del módulo, incluyendo sus estados con datos ficticios. Pasaron TypeScript, build local de producción y comprobación del diff. ESLint registró tres avisos previos fuera de Analytics y cero errores. En el build local, las galerías devolvieron 404, la entrega aislada devolvió 307 al login sin sesión y 404 con sesión. La ruta GA4 autenticada con el parámetro del fixture respondió 200 con el informe normal y sin las filas del fixture.
 
 El paquete de evidencia del chat se encuentra en `boriki-analytics36/index.html`, con capturas a resolución completa, comparación y grabación de interacción. Los resultados, datos comparados y scripts de prueba se encuentran en `%TEMP%/boriki-analytics36`. Los commits de implementación y verificación inicial son `07a71f6` y `769d358`. Los mocks externos permanecen fuera de la aplicación. Pendientes: revisión del propietario, dispositivos físicos y lector de pantalla, incluida la interpretación de gráficos interactivos. La prueba aislada no verifica datos ni disponibilidad de los servicios en vivo. Se conservan las limitaciones históricas de navegación móvil, Lead 360, las denegaciones HTTP 500 en desarrollo de Testimonios y los ajustes menores de Dashboard reservados para 3.8.
+
+## Fase 3.7 · Equipo, Mi perfil y cierre de cobertura
+
+Base b6192ef. Presentación 7a129e4, navegación tras guardado 8692b54, prueba de teclado 3ce8dac. La presentación de 3.6 queda aprobada por el propietario. Esta fase queda para su revisión.
+
+### Matriz acumulada al 12 de diciembre de 2026
+
+Comparación exacta entre las primeras 37 filas de la auditoría y los 37 archivos page.tsx de app/admin. Coinciden también los segmentos dinámicos. Hay 23 vistas migradas en 3.1–3.6, seis en 3.7, cuatro redirecciones, tres interfaces de autenticación conservadas y una herramienta aislada. No hay pantallas administrativas pendientes de clasificación. La columna original conserva los códigos de la auditoría. La matriz consolida los resultados anteriores sin repetir las verificaciones de otros módulos.
+
+Todas las rutas requieren sesión salvo los flujos de autenticación. Super indica superadministración. La clave del módulo indica acceso de lectura o superior, M indica gestión. Los controles de escritura mantienen sus guardas específicas. R indica alias sin presentación propia, P identifica flujos de acceso preservados y X excluye la entrega aislada del producto publicado. La navegación Adaptive Glass y el pie autenticado son compartidos y se conservan. Las páginas públicas, incluida la firma del destinatario, quedan fuera. /admin-design-system-preview (también ?vista=inventario) y /admin-shell-preview son demostraciones de desarrollo externas al recuento.
+
+| Ruta | Módulo | Original | Fase | Acceso | Base reutilizada | Especialización | Disposición y límite |
+|---|---|---|---|---|---|---|---|
+| `/admin` | Dashboard | P/C | 3.2 | Sesión, accesos por módulo | Cabecera, métricas, botones | Consumo de traducción y atajos | Aprobada · D |
+| `/admin/propiedades` | Propiedades | P/C | 3.1 | properties | Métricas, filtros, menú | Miniaturas y destacadas | Aprobada · G |
+| `/admin/propiedades/nueva` | Propiedades | P/C | 3.1 | properties M | Formulario | Características y medios | Aprobada · G |
+| `/admin/propiedades/[id]/editar` | Propiedades | P/C | 3.1 | properties M | Formulario | Medios y protección de edición | Aprobada · G |
+| `/admin/leads` | Lead 360 | P/C | 3.3 | leads | Métricas, filtros | Directorio canónico y CSV | Aprobada · L |
+| `/admin/leads/seguimientos` | Lead 360 | P/C | 3.3 | leads | Filtros y estados | Cola de seguimiento | Aprobada · L |
+| `/admin/leads/[id]` | Lead 360 | C y muestra dinámica del directorio | 3.3 | leads | Cabecera y controles | Historial individual | Aprobada · L |
+| `/admin/leads/casos/[id]` | Lead 360 | C y muestra dinámica del directorio | 3.3 | leads | Cabecera y controles | Miembros y actividad | Aprobada · L |
+| `/admin/leads/[id]/fusionar/[candidateId]` | Lead 360 | C/N | 3.3 | leads, fusión M | Superficies | Comparación y confirmación | Aprobada · L |
+| `/admin/lead-groups` | Lead 360 | C | 3.3 | leads | Destino | Alias al directorio | Redirección · R |
+| `/admin/lead-groups/[id]` | Lead 360 | C | 3.3 | leads | Destino | Alias a casos | Redirección · R |
+| `/admin/signatures` | Firmas | P/C | 3.4 | signatures | Filtros, menú y diálogo | 14 acciones condicionales | Aprobada · F |
+| `/admin/signatures/nuevo` | Firmas | P/C | 3.4 | signatures M | Formulario | Clasificación y PDF | Aprobada · F |
+| `/admin/signatures/[id]` | Firmas | P/C | 3.4 | signatures M | Pasos y paneles | Editor PDF y seguimiento | Aprobada · F |
+| `/admin/signatures/plantillas` | Firmas | P/C | 3.4 | signatures | Controles y vacío | Acciones de plantillas | Aprobada · F |
+| `/admin/signatures/plantillas/[id]/usar` | Firmas | C/N | 3.4 | signatures M | Formulario | Uso de plantilla | Aprobada · F |
+| `/admin/signatures/gobernanza` | Firmas | P/C | 3.4 | signatures + base admin | Superficies | Gobernanza | Aprobada · F |
+| `/admin/signatures/gobernanza/gestion` | Firmas | P/C | 3.4 | Super | Controles | Catálogo y aprobaciones | Aprobada · F |
+| `/admin/signatures/configuracion` | Firmas | P/C | 3.4 | signatures | Destino | Alias al inventario | Redirección · R |
+| `/admin/signatures/isolated-delivery` | Firmas | C, excluida de producción | 3.4 | Super + entorno aislado | Ninguno | Entrega de prueba | Solo pruebas · X |
+| `/admin/testimonios` | Testimonios | P/C | 3.5 | testimonials | Menú, diálogo y estados | Visibilidad, destacado y retorno de foco | Aprobada · T |
+| `/admin/testimonios/nuevo` | Testimonios | P/C | 3.5 | testimonials M | Formulario | Medios y edición editorial | Aprobada · T |
+| `/admin/testimonios/[id]/editar` | Testimonios | P/C | 3.5 | testimonials M | Formulario | Medios y publicación | Aprobada · T |
+| `/admin/analytics` | Analytics | P/C | 3.6 | analytics | Métricas y cabecera | Fuentes del resumen | Aprobada · A |
+| `/admin/analytics/ga4` | Analytics | P/C | 3.6 | analytics | Controles y superficies | Recharts y tabla con desplazamiento | Aprobada · A |
+| `/admin/analytics/clarity` | Analytics | P/C | 3.6 | analytics | Cabecera y métricas | Clarity | Aprobada · A |
+| `/admin/analytics/vercel` | Analytics | P/C | 3.6 | analytics | Cabecera y métricas | Web Analytics | Aprobada · A |
+| `/admin/equipo` | Equipo | P/C | 3.7 | Super | Cabecera y badges | Directorio y avatar | Migrada 3.7 · E |
+| `/admin/equipo/nuevo` | Equipo | P/C | 3.7 | Super | Controles y alertas | Roles profesionales e invitación | Migrada 3.7 · E |
+| `/admin/equipo/[userId]` | Equipo | P/C | 3.7 | Super | Badges, diálogos y alertas | Acceso por módulo, corredor y revisión | Migrada 3.7 · E |
+| `/admin/equipo/[userId]/editar` | Equipo | C/N | 3.7 | Super, otro usuario | Destino | Alias a perfil profesional | Redirección · R |
+| `/admin/equipo/[userId]/perfil-profesional` | Equipo | C/N | 3.7 | Super | Formulario y alertas | Foto, licencia y editor delegado | Migrada 3.7 · E |
+| `/admin/profile` | Mi perfil | P/C | 3.7 | Sesión propia | Cabecera, controles y diálogo | Consentimiento, correo y contraseña | Migrada 3.7 · E |
+| `/admin/login` | Acceso | C. Fuera del rediseño | 2.0 | Pública | Glass Ejecutivo | Login | Protegida · P |
+| `/admin/forgot-password` | Acceso | C. Fuera del rediseño | Anterior | Pública | Original | Recuperación | Protegida · P |
+| `/admin/reset-password` | Acceso | C. Fuera del rediseño | Anterior | Token válido para cambiar | Original | Restablecimiento y configuración | Protegida · P |
+| `/admin/sin-acceso` | Acceso | C/N | 3.7 | Sesión | Superficie y botón | Alerta de acceso denegado | Migrada 3.7 · G |
+
+### Acciones y garantías
+
+Se aplicaron AdminDesignScope, AdminPageShell, AdminPageHeader, estilos control y button, StatusBadge, AdminAlert y AdminDialog dentro del ámbito congelado. Sin cambios globales. Se conserva el estado vacío, sin agregar buscador, menú emergente, filtros ni borrado. Cada fila abre su ficha. El avatar de Equipo usa el dorado del sistema sobre azul oscuro porque la sustitución del dorado para texto sobre blanco reducía el contraste. El selector de archivo sigue teniendo un botón de teclado, sin otra parada invisible. Se mantienen RolePicker, ProfilePhotoControl, PasswordField, la licencia condicional, el máximo de dos roles y la distinción entre identidad profesional y permisos.
+
+| Acción | Condición y efecto | Comprobación local |
+|---|---|---|
+| Añadir miembro → Crear y enviar invitación | Super, alta pendiente, sin promoción a Super | Persistió. Entrega deshabilitada y aviso correcto. Reenviar invitación solo para pendientes, límite de un minuto observado |
+| Editar perfil profesional → Guardar cambios | Otra cuenta, desactivada en solo lectura. La propia se deriva a Mi perfil | Alias, destino, biografía tras recarga, validación y aviso |
+| Cambiar acceso → Actualizar acceso | Otra cuenta no Super ni desactivada, diálogo | Miembro → Administrador → Miembro, permisos efectivos tras recarga |
+| Acceso a módulos | Miembro ajeno, cada selector envía su propia clave | Analytics sin acceso → Ver → Administrar → sin acceso. Mutación enviada con sesión de miembro rechazada sin cambios |
+| Desactivar cuenta / Reactivar y enviar invitación | Otra cuenta no Super, según estado, con confirmación | Cancelación, desactivación y retorno a pendiente tras recarga, sin correo real |
+| Aprobar perfil / Retirar aprobación | Perfil ajeno pendiente o aprobado, con confirmación | Consentimiento, aprobación, cancelación de deshabilitación propia y retirada |
+| Autorizar corredor(a) / Revocar autorización | Otra cuenta no Super, alta exige actividad, rol y licencia | Concesión y revocación verificadas |
+| Corredor asignado → Guardar | Miembro ajeno, selección elegible | Asignación y retirada persistentes |
+| Mi perfil | Solo cuenta propia | Biografía y correo persistentes, contraseña actual incorrecta rechazada, cambio válido, nueva sesión operativa y anterior redirigida al login |
+
+Los dos formularios activos de Equipo capturaban la excepción de redirect después de persistir. Se trasladó solo la navegación fuera del try/catch en createMemberAction y updateTeamProfessionalProfileAction. Se verificaron created_delivery_failed y professional_updated. Sin cambios de autorización, consultas, políticas ni destinos. El manejador anterior updateMemberProfileAction no está conectado al alias de edición y se conserva. Las consultas de propiedades siguen seleccionando la proyección profesional con aprobación y consentimiento para el listado y el folleto. No se alteraron consumidores públicos ni comunicaciones.
+
+### Validación y evidencia
+
+- Rutas reales locales, cuentas ficticias y PGlite temporal con esquema de prueba, sin servicios externos. Miembro redirigido a /admin desde directorio, alta, ficha y edición. Sin sesión, Equipo y Mi perfil redirigen al login. Autoedición derivada a Mi perfil y desactivación propia ausente.
+- Seis vistas en 1920×1080, 1440×900, 1366×768, 1280×800, 1024×768, 768×1024, 844×390, 412×915, 390×844 y 360×800 sin desbordamiento de documento. Nombre extenso verificado a 360. Zoom real de Chromium en cinco vistas de Equipo y perfil al 100/125/150/200 %, ancho útil y documento coincidentes a 1422/1138/948/711 px.
+- Axe sin infracciones en el ámbito migrado a 1440 y 360 con movimiento reducido y en la confirmación móvil. Foco inicial en Cancelar, Tab contenido, Escape, clic exterior y retorno al disparador. Archivo inválido rechazado y PNG simulado con vista previa y retirada. No hubo subida a R2 ni entrega real.
+- 42 pruebas de contratos e integración y dos ejecuciones Playwright de teclado aprobadas. El primer selector de alerta también encontraba el anunciador de Next y se acotó al contenido principal. ESLint sin errores, tres avisos heredados (dos img y una referencia de PropertyShareKit). Build de producción local correcto. TypeScript independiente aprobado tras terminar el build que regeneraba routes.js durante la primera comprobación concurrente.
+- HTTP local de producción: ambas galerías, incluida la composición de inventario, devolvieron 404. Entrega aislada 307 sin sesión y 404 con sesión. GA4 con el parámetro de prueba devolvió el informe normal sin filas ficticias.
+- Evidencia en boriki-team37/index.html del directorio de visualizaciones del chat, con comparativa a 1440×900 antes de mutaciones y recorrido.webm. Registros en %TEMP%/boriki-team37 (final, ui, zoom, changes, access, extra, broker, photo, account, last, focus, contracts, http y build). No versionar datos, sesiones ni artefactos.
+
+### Pendientes acumulados para la revisión posterior
+
+- G, general. Aceptación del propietario, dispositivos físicos, lector de pantalla, causa de la intermitencia histórica del drawer y límites históricos de la auditoría. Sin certificación WCAG.
+- D, Dashboard. Doble presentación de salida, separación vertical del encabezado, atajos impares y continuidad del fondo en páginas cortas.
+- L, Lead 360. Controles de escritura visibles en lectura y HTTP 500 en desarrollo al enviar sin permiso.
+- T, Testimonios. HTTP 500 en desarrollo tras revocar permisos aunque se rechaza la mutación. Mantener la corrección de foco.
+- F, Firmas. Preservar la cobertura de geometría, aceptación física y tecnologías de apoyo. A y F conservan sus componentes especializados.
+- A, Analytics. Ambigüedad entre cero e indisponibilidad, lector de pantalla en gráficos e integración en vivo sin verificar mediante mocks.
+- E, Equipo y perfil. Validación física y asistida de permisos, diálogos y foto. El ensayo de foto cubre interfaz y respuesta simulada, sin almacenamiento remoto. Correo real excluido. Severidad media, falso error tras guardar corregido en las rutas activas (work.log frente a changes.log). Verificar antes de reutilizar el manejador antiguo. Severidad media, contraste de iniciales corregido (ui.log frente a final.log). Conservar ambas regresiones en revisión futura.
+
+Sin inicio de 3.8 ni autorización de publicación.
