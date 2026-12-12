@@ -269,3 +269,27 @@ La matriz de 37 filas del documento de diseño conserva por ruta la descripción
 | G3 · baja | ESLint, tres advertencias anteriores a 2.2 | ProfileForms.tsx:50 y TeamMemberAvatar.tsx:10 usan img para foto o vista previa. PropertyShareKit.tsx:146 lee qrTriggerRef.current durante limpieza en sitio público. | lint.log, cero errores. **Diferido**. Cambiar el tratamiento de imágenes exige volver a probar URLs locales/remotas. El QR público queda fuera del alcance. |
 
 Otras acciones de Propiedades y Firmas también usan comprobaciones directas de módulo. Compartir ese patrón no establece que el mismo fallo se reproduzca. No se extendió el adaptador sin evidencia. No se cambiaron políticas de acceso. Para las pantallas poco frecuentes de la sección Q prevalece la verificación aislada de las fases 3.3–3.7, sin convertirla en observación de producción.
+
+## Fase 3.9 · Reconciliación de pruebas de RC1
+
+Candidato y límites en [preparación de entrega](boriki-admin-2-2-release.md). Se mantiene el historial de 3.8. Aquel 699/700 más 6/6 fue un resultado combinado. La aserción de admin-growth-role-audit exigía sintaxis ternaria aunque la interfaz ya usaba &&. Su sustitución exige la condición de administrador base o acceso a Leads y exactamente un enlace protegido. Conserva la comprobación de documento privado. El timeout de grabación de login y la carrera previa a la hidratación del drawer no reaparecieron en la corrida final sin reintentos. La ejecución Node nueva pasó 783/783 en un solo proceso coordinador.
+
+### Once omisiones anteriores
+
+Se ejecutaron los cuatro archivos admin-design-system, admin-shell, admin-login y testimonios-focus de e2e con la base de desarrollo aislada, la base y directorio de producción locales, grabaciones habilitadas y cuenta ficticia. Números de la corrida RC1. Ninguna omisión pendiente deja una prueba lógica sin verificar.
+
+| Caso y proyecto previamente omitido | Condición y motivo | Evidencia RC1 y bloqueo |
+|---|---|---|
+| 10 · admin-design-system, una compilación de producción responde 404 en la galería, escritorio | Faltaba E2E_ADMIN_DESIGN_PRODUCTION_BASE | Ejecutada, 404. No bloquea. |
+| 32 · misma comprobación, móvil | Faltaba la misma base HTTP | Ejecutada, 404. No bloquea. |
+| 21 · admin-shell, records responsive navigation with isolated example content, escritorio | Requería ADMIN_SHELL_EVIDENCE_DIR | Ejecutada y vídeo guardado. No bloquea. |
+| 20 · admin-shell, a drawer link runs normal protected navigation and closes the drawer, escritorio | Requiere proyecto táctil | Omitida por diseño, 42 móvil pasó. No bloquea. |
+| 31 · admin-design-system, inventario integrado reusa el shell y permite operar con la muestra, móvil | La matriz multiancho se ejecuta desde escritorio | Omitida, 9 pasó. No bloquea. |
+| 37 · admin-login, records synthetic login interactions, móvil | Una grabación de escritorio | Omitida, 15 pasó y 34–36 verificaron login móvil. No bloquea. |
+| 38 · admin-shell, desktop fits every authorized destination on one line and restores the full workspace, móvil | Matriz exclusiva de escritorio | Omitida, 16 pasó. No bloquea. |
+| 39 · admin-shell, account disclosure works by keyboard, stays in bounds with a long name, and uses the existing logout form, móvil | Cuenta desplegable de escritorio | Omitida, 17 pasó. No bloquea. |
+| 40 · admin-shell, drawer keeps targets accessible with or without scrolling and restores focus and body scrolling, móvil | Matriz explícita de móvil y tableta en proyecto de escritorio | Omitida, 18 pasó y 42 cubrió toque. No bloquea. |
+| 41 · admin-shell, restricted access and reduced motion apply in both layouts, including zoom-equivalent widths, móvil | Una matriz de permisos con los dos formatos | Omitida, 19 pasó. No bloquea. |
+| 43 · admin-shell, records responsive navigation with isolated example content, móvil | Una grabación que cambia de formato | Omitida, 21 pasó. No bloquea. |
+
+Persisten G1–G3 con las disposiciones descritas. Sin aceptación física o auditiva inferida de Playwright. La reproducción inicial del piloto de Propiedades tenía copias temporales incompletas. El ensayo asistido usa una copia separada de datos ficticios con inventario y alta verificados. Los perfiles no representan una base completa de producción.

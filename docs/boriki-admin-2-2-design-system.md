@@ -570,3 +570,9 @@ Punto de recuperación local: %USERPROFILE%/.codex/visualizations/2026/11/29/01a
 2. Galaxy S22 Ultra y Samsung Internet. Repetir el recorrido con teclado virtual, drawer, rotación, desplazamiento y cierre, objetivos táctiles, PDF ampliado y tabla desplazable. Sin enviar ni guardar. El servidor de prueba estuvo limitado a loopback, sin habilitar acceso físico por red.
 3. Narrador o NVDA y TalkBack. En esas vistas comprobar nombres y orden de encabezados, errores, estados y permisos, métrica con valor, descripción y lista de gráfico, controles y destinatario de campo PDF, contención y retorno de foco de menús y diálogos. No había lector conectado a la sesión automatizada. Registrar navegador, dispositivo y cualquier excepción.
 4. Antes de liberar, decidir sobre los pendientes manuales y cualquier validación con proveedores reales. PGlite, archivos sintéticos y respuestas locales no validan Neon, R2, correo, traducción ni Analytics en vivo. No hay bloqueo técnico reproducido en la muestra. Requiere autorización expresa para la siguiente fase.
+
+## Fase 3.9 · Candidato de congelación definitiva
+
+RC1 corresponde a 7a35ef2aaf4b59e00747eb32398d28d2ece8458f. Sin modificación de código, tokens, rutas o dependencias en esta fase. Se conserva íntegra la matriz de 37 páginas. La nueva validación técnica pasó 783 casos Node y 36 casos Playwright, con ocho omisiones de proyecto detalladas en la auditoría. La propuesta de congelación continúa pendiente de aceptación visual expresa.
+
+El [expediente de entrega](boriki-admin-2-2-release.md) contiene las puertas de aceptación, las instrucciones locales de revisión, el borrador de PR, los límites de compatibilidad y el procedimiento de reversión. Ninguna operación remota está autorizada.

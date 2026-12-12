@@ -1,0 +1,96 @@
+# Borikí Admin 2.2 · RC1 · Preparación de la entrega
+
+12 de diciembre de 2026. Candidato local, pendiente del propietario. Sin etiqueta, publicación, PR, merge ni despliegue.
+
+| Identidad | Valor |
+|---|---|
+| Repositorio y rama | borikipr/borikipr-web · codex/boriki-admin-2-2-design-system |
+| RC1 verificado | `7a35ef2aaf4b59e00747eb32398d28d2ece8458f` |
+| Árbol Git | `395ab8518501618c254c5ed60db988365f06ac6d` |
+| Base Admin 2.1 | [c67ab476eb214d93eae10f3b1e28a7a010f5eb30](https://github.com/borikipr/borikipr-web/commit/c67ab476eb214d93eae10f3b1e28a7a010f5eb30) · PR #38 · [CI correcto](https://github.com/borikipr/borikipr-web/actions/runs/47362790758) |
+| Última producción registrada | GitHub Deployments 8289414088, Production, vercel[bot], success el 4 de diciembre a las 15:16 UTC. URL de estado borikipr-gyd9jyb7m-cedric-j-santiagos-projects.vercel.app. [Referencia Vercel de 2.1](https://vercel.com/cedric-j-santiagos-projects/borikipr-web/ExKbDXzvHR6p3N3uZtRZDhXsPadb). |
+
+El SHA de main consultado en GitHub coincide con ese despliegue. El alias actual de borikipr.com, la retención y los permisos de reversión en la consola Vercel se deben reconfirmar inmediatamente antes de liberar. El historial de GitHub no descarta un cambio manual de alias. Ningún commit exclusivo de main, 28 del candidato. El cierre 3.9 añade exclusivamente documentación. Comprobar equivalencia con `git diff --exit-code 7a35ef2 HEAD -- . ":(exclude)docs/**"` antes de proponer el HEAD documental. Si cambia código, actualizar identidad y repetir los controles afectados.
+
+## Alcance y congelación propuesta
+
+Secuencia inalterada: 3.0 congelación provisional → 3.1 Propiedades → 3.2 Dashboard → 3.3 Lead 360 → 3.4 Borikí Sign → 3.5 Testimonios → 3.6 Analytics → 3.7 Equipo, Mi perfil y restantes → 3.8 auditoría integral → 3.9 aceptación y preparación.
+
+Se ratifican como propuesta el inventario de primitivas y tokens de 3.0, la matriz por ruta de 3.7 y las excepciones 3.8 del [sistema de diseño](boriki-admin-2-2-design-system.md). La [auditoría](boriki-admin-2-2-design-system-audit.md) conserva los hallazgos y sus límites. 37 páginas cotejadas con ambas matrices, 29 migradas, cuatro redirecciones, tres de autenticación y una herramienta aislada. Sin discrepancias. Login Glass Ejecutivo, Adaptive Glass horizontal desde 1152 px, iconos desde 1344 px, cuenta, drawer sin logo, salida global y pie preservados.
+
+Congelación definitiva pendiente. Cabeceras con acento dorado, acciones azules, tipografía, superficies, métricas, tablas, filtros, campos, estados, foco, diálogos y pasos conservan las reglas aprobadas. Mantener especialización de medios, fichas, PDF y gráficos. No se autoriza rediseño.
+
+## Verificación del candidato
+
+- Revisión de 132 archivos frente a main según clasificación 3.8. Diseño, superficies administrativas, estilos acotados, componentes especializados, correcciones de presentación y manejo de denegaciones, pruebas, muestras y documentación. No se identificaron cambios parciales, conflictos, implementaciones paralelas pendientes ni datos privados en el diff revisado. Los tres elementos ajenos permanecen sin seguimiento. Sin cambios de versiones ni paquetes.
+- Node: una sola ejecución, **783/783**, cero fallos, omisiones, cancelaciones o pendientes. Se unieron sin duplicar 77 archivos de test, todos los grupos pretest de Firmas, el script test y los contratos adicionales de 3.8. Node con tsx, concurrencia 1 y terminación tras la suite como en maximum-pdf. No equivale a ejecutar los trabajos remotos de PostgreSQL. PDF.js emitió avisos de indexación y standardFontDataUrl. El ensayo sintético máximo de 25 páginas, 8 participantes y 100 campos pasó.
+- Playwright: cuatro especificaciones, desktop-chromium y mobile-chromium, un trabajador, sin reintentos. **36 aprobadas, 8 omisiones condicionadas, cero fallos** de 44. Galería habilitada solo en desarrollo. Base HTTP y artefactos de producción locales. Véase el desglose 3.9 en la auditoría.
+- Build de producción, TypeScript independiente, ESLint y git diff --check correctos. Cero errores y tres avisos de lint heredados G3, riesgo bajo. No se cambió la gestión de fotos ni el QR público. 66 JS/CSS de static/chunks, 2.346.202 bytes sin compresión, idéntico a 3.8 y +1.690 frente a 3.7. Sin consultas nuevas para los gráficos. No mide transferencia o velocidad física.
+- Prueba HTTP nueva del build. Galería, inventario de ejemplo y shell devuelven 404 con y sin sesión. Entrega aislada 307 anónimo y 404 autenticado. GA4 ignoró propertyPerformanceFixture. Login ignoró los parámetros sintéticos de carga y error. Sin cuentas, archivos o accesos de prueba introducidos en rutas de producción.
+- Evidencia vigente 3.8 del mismo código: 132 combinaciones sin desborde, 24 de zoom nativo hasta 200 %, axe en doce vistas y tres informes, drawer, cuenta, teclado, acceso denegado, login válido/inválido, sesión caducada por versión y salida. Repetidos en RC1 los contratos y el foco de Testimonios, teclado y axe de galería. Sin certificación integral.
+- Funcionalidad conservada por contratos y evidencia aislada. Propiedades, características, estado, medios y versión de edición. Dashboard, cinco indicadores, traducción y atajos autorizados. Lead 360, identidad, casos, notas, seguimiento, CSV y fusión. Testimonios, publicación, orden, multimedia y cancelación. Equipo y perfil, roles, salvaguardas, contraseñas y persistencia. La lectura no permite mutaciones. Se conserva la prueba de cambio de sesión entre carga y envío, con datos intactos y navegación controlada.
+- Firmas sin diferencias en componentes o páginas desde 0e8717c. Nueve rutas y 14 acciones, plantillas, elegibilidad, destinatarios y acceso privado. Siguen válidas la comparación de siete campos, tres orientaciones, firma y certificado con hashes coincidentes, cadena de eventos y eliminación repetida en 3.4. No se repitió una firma real ni se leyó un documento privado.
+- Analytics conserva 22/22 valores con respuestas completas, series, periodos, tabla desplazable, lectura equivalente y mensajes de indisponibilidad y fallo. **Un cero numérico sin procedencia adicional se conserva**. Deducir falta de datos requeriría otro contrato.
+- Neon, R2, Resend, Azure Translator, GA4, Clarity y Vercel Analytics mantienen los contratos actuales. Sin tablas, migraciones, roles, variables obligatorias, buckets, políticas, secretos, rotaciones, DNS o configuración nueva. ADMIN_DESIGN_SYSTEM_PREVIEW es opcional y de desarrollo. PGlite, documentos ficticios, entrega local y respuestas deterministas acreditan compatibilidad aislada. No acreditan configuración efectiva ni disponibilidad actual de servicios externos. No se requiere una llamada facturable para aceptar este diff.
+
+## Aceptación local
+
+Índice en `%USERPROFILE%/.codex/visualizations/2026/11/29/01a22825-b840-7251-80d2-e0c5ec4016d4/boriki-rc39/index.html`. Conserva referencias relativas a paquetes anteriores. Registros de verificación en `%TEMP%/boriki39` (suite, final, build, lint, types y owner). No publicar directorios temporales.
+
+En esta máquina, desde PowerShell interactivo, ejecutar **uno a la vez**:
+
+```powershell
+node "$env:TEMP\boriki39\review.cjs" general
+node "$env:TEMP\boriki39\review.cjs" equipo
+node "$env:TEMP\boriki39\review.cjs" firmas
+```
+
+Elegir una clave ficticia nueva de 12–60 caracteres ASCII sin espacios. No enviarla ni reutilizar credenciales. Usar el nombre ficticio que muestra la consola y esa clave en http://127.0.0.1:3199/admin/login en una ventana privada. Esperar Ready. Cerrar sesión y detener con Ctrl+C antes del siguiente perfil. Se usa el login real en una copia desechable PGlite por inicio, con almacenamiento sintético y entrega en memoria. Los perfiles están separados y solo deben visitarse sus módulos. No enviar ni confirmar operaciones. En general se probaron Dashboard, inventario y alta, Leads, Testimonios y Analytics sin proveedor. Para editar propiedades o consultar gráficos poblados usar también las evidencias 3.1 y 3.6/3.8. En equipo se abrió Equipo y Mi perfil. En firmas, inventario y alta. El editor se revisa desde un borrador de prueba. La verificación física del editor sigue pendiente. Si caducan los temporales, reconstruir únicamente el entorno aislado. No usar una configuración local ordinaria con servicios reales.
+
+El servidor escucha solo en loopback. Samsung no puede usar el loopback del PC directamente. Si ya existe depuración USB de confianza habilitada y autorizada, conectar solo el S22 del propietario. Con adb.exe de Android SDK en la carpeta platform-tools, comprobar un único dispositivo autorizado y que el puerto esté libre. Usar `./adb.exe reverse tcp:3199 tcp:3199`, abrir la misma URL en Samsung Internet y retirar únicamente esa asociación al acabar con `./adb.exe reverse --remove tcp:3199`. No se activó ni comprobó esa conexión. Si falta, acordar otro acceso aislado antes de continuar. No abrir firewall, red pública ni túnel. Una Preview requeriría autorización independiente, control de acceso existente y base/servicios de prueba verificados.
+
+| Revisión manual | Resultado esperado | Estado |
+|---|---|---|
+| Windows, Edge | Login, navegación, cuenta y logout. Cinco métricas legibles, formularios de propiedad y validación, Leads, Testimonios y permisos de Equipo/perfil. Tab, Escape y Cancelar devuelven el foco. PDF permite seleccionar, mover, redimensionar y ampliar. Gráficos y tablas usables al 100–200 %. | Pendiente |
+| S22 Ultra, Samsung Internet | Login y teclado, abrir y cerrar repetidamente el drawer, desplazarse, elegir ruta, girar y volver. Sin bloqueo, pérdida de foco o desborde. Probar selector nativo sin subir fotos, Leads, Testimonios, gestos y scroll interno PDF, tabla Analytics, Equipo, perfil y salida. | Pendiente |
+| Narrador o NVDA en Edge y TalkBack en Samsung | Recorrer rótulos de login, encabezados, navegación y métricas, errores, menús y confirmaciones, foco inicial y retorno, permisos, acceso restringido, valores de gráficos y controles del editor. Anotar qué anunció y qué se esperaba. | Narrador instalado, sin sesión de voz aislada observada. Sin prueba auditiva. Pendiente o aceptación expresa del límite. |
+
+Registrar por equipo navegador, resultado y excepciones. Para fallos indicar ruta, orientación, zoom, secuencia y resultado, sin capturas de datos reales.
+
+## Borrador local de PR
+
+**Título propuesto:** Borikí Admin 2.2 — Unificar la experiencia administrativa y preservar los flujos especializados
+
+**Descripción propuesta.** Consolidamos el lenguaje de Dashboard y Propiedades en los siete conjuntos de rutas documentados, sin sustituir la navegación 2.1 ni la experiencia de acceso. Se armonizan jerarquía, formularios, estados y diálogos. Se corrigen foco, escritura en modo lectura, denegaciones de acceso, disponibilidad y lectura textual de Analytics, espaciado y salida duplicada. Se mantienen controles del servidor, identidad de leads, integridad de documentos y flujos de publicación. Véanse resultados, límites de Analytics, avisos y aceptación en este documento. Sin dependencias ni migraciones. Despliegue normal de Vercel después de aprobación. Reversión de código según el procedimiento siguiente.
+
+**Revisión:** comprobar equivalencia de SHA y diff, permisos efectivos y privacidad, galería excluida, editor PDF intacto, teclado y móvil, CI y Preview aislados, aprobación del propietario y destino de retorno confirmado.
+
+## Entrega condicionada a nueva autorización
+
+1. Resolver B, C y D. Revalidar A si cambia el código. Verificar main, SHA, alias, identidad y retención del último despliegue estable. Si main avanza, comparar ambos lados, detener y proponer integración revisada sin reescribir la rama.
+2. Antes de publicar, verificar aislamiento de Preview y ausencia de producción Neon o credenciales privadas de producción. Obtener permiso explícito para publicar y para crear PR. No hacer ninguna de las dos cosas en esta preparación.
+3. Tras autorización, comparar el HEAD remoto, revisar PR y esperar CI y Preview. La rama main figuró sin protección clásica ni contextos requeridos en la consulta. Esto no exime de verificar reglas activas. CI en pull_request y push a main ejecuta instalación limpia, PostgreSQL independiente, pruebas Node, características y folleto, validación de migraciones, lint, tipos, build, Playwright y whitespace. La validación local no sustituye ese trabajo. Ante cualquier fallo detener el merge.
+4. Solicitar autorización conjunta explícita de merge y producción. El PR #38 y el despliegue posterior de vercel[bot] respaldan tratar el merge a main como disparador de producción. Verificar la [integración GitHub/Vercel](https://vercel.com/docs/git/vercel-for-github) y la rama efectiva antes de proceder. Seguir el merge convencional del repositorio. Registrar PR, SHA de merge, CI posterior, identificador y alias de producción.
+5. Solo con autorización posterior, revisar sin escribir inicio público, inventario público, login, navegación y cuenta en ambos formatos, Dashboard, lectura representativa de cada módulo, límites de documentos privados sin abrir documentos reales, permisos, salida y redirección. Comprobar también 404 de vistas de prueba. No ejecutar pruebas reales de envío, firma, traducción, carga, registros ni consultas adicionales a proveedores sin permiso específico.
+6. Observar disponibilidad, errores 5xx, accesos denegados inesperados, errores del cliente y señales existentes de integraciones. Neon por lecturas permitidas, medios por señales disponibles, Resend y Azure por estado existente, Analytics por datos ya disponibles. Si una vista fuerza consultas externas, esperar autorización específica. Registrar anomalías y distinguir problema de proveedor de regresión del código.
+
+### Retorno seguro
+
+Activar evaluación inmediata si falla el login, se pierde acceso esencial, hay escalada de permisos, exposición privada o de fixtures, anomalía de integridad documental, navegación inutilizable o regresión pública grave. Suspender operaciones afectadas y conservar evidencia sin datos personales. Solicitar autorización de reversión.
+
+Reconfirmar que el último despliegue aprobado corresponde a la base verificada, conserva variables, identidad de ejecución y almacenamiento compatibles, y sigue disponible y elegible. Con autorización, usar [Instant Rollback de Vercel](https://vercel.com/docs/instant-rollback) sobre ese despliegue. No asumir que sigue disponible por figurar en GitHub. Confirmar alias, despliegue y condiciones de promoción posterior. Si no es elegible, preparar un PR de reversión del merge real sobre main actualizado, con revisión del primer padre, CI, Preview y nueva autorización para desplegar. No resetear historia ni deshacer trabajo ajeno.
+
+Se espera que baste revertir código. Conservar datos, roles, esquemas, R2 y secretos actuales. Las sesiones siguen el mismo contrato, pero una página abierta puede necesitar recarga o nuevo login por cambio de Server Actions. Repetir la verificación de lectura, acceso, seguridad y sitio público. Si hay filtración o posible daño documental, abrir investigación aparte. La reversión de código no revoca accesos filtrados ni repara documentos.
+
+## Puertas y recuperación
+
+| Puerta | Disposición |
+|---|---|
+| A · Técnica | Superada localmente en RC1. Mantener el árbol rastreado limpio. |
+| B · Visual | Aprobación integral y congelación definitiva pendientes. |
+| C · Equipos | Pendientes ambos dispositivos. |
+| D · Accesibilidad | Automática favorable. Lectura real o disposición expresa pendiente. |
+| E · Compatibilidad | Base registrada y compatibilidad de código verificadas. Reconfirmar alias, acceso, retención, aislamiento de Preview y CI antes de liberar. |
+| F · Autorización | Sin permiso de publicación, PR, merge, despliegue ni reversión. |
+
+Puntos internos A–D completados para preparación. E preparado en loopback. F pendiente de asistencia. G–I documentados. No hay fallo técnico bloqueante reproducido. Los controles de aceptación y publicación siguen abiertos. El SHA de cierre documental se obtiene con `git log -1 -- docs/boriki-admin-2-2-release.md`. Conservar sin seguimiento .codex-attachments/, Web.config y scripts/signatures/.stage-public-objects-temp.mjs.
