@@ -6,6 +6,15 @@
 }
 
 .page :global(.admin-page-actions) { flex-shrink: 0; }
+.page > :global(.admin-page-header) { padding-block: min(var(--admin-page-space), 1.5rem); }
+@media (min-width: 48rem) {
+  .page :global(.dashboard-tool-link):last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    border-inline-end: 0;
+    border-block-start: var(--admin-border-width) solid var(--admin-border);
+  }
+  .page :global(.dashboard-tool-link):nth-last-child(3):nth-child(odd) { border-block-end: 0; }
+}
 .page :global(.dashboard-section-heading) { flex-wrap: wrap; gap: var(--admin-space-2); }
 .page :global(.dashboard-section-link) { min-block-size: var(--admin-control-height); }
 .page :global(.dashboard-tool-link):focus-visible { outline-offset: -3px; }

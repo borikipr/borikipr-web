@@ -9,7 +9,6 @@ import {
   Globe2,
   Handshake,
   KeyRound,
-  LogOut,
   MessageSquareQuote,
   Plus,
   Star,
@@ -17,7 +16,7 @@ import {
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
-import { AdminButton, AdminDesignScope, AdminMetricCard } from "@/components/admin/AdminDesign";
+import { AdminDesignScope, AdminMetricCard } from "@/components/admin/AdminDesign";
 import design from "@/components/admin/AdminDesign.module.css";
 import { AdminPageHeader, AdminPageShell } from "@/components/admin/AdminPageShell";
 import TranslationUsageStatusPanel from "@/components/admin/TranslationUsageStatus";
@@ -26,7 +25,6 @@ import { getAdminDashboardStats } from "@/lib/admin/queries";
 import { sql } from "@/lib/db";
 import { createPostgresTranslationDatabase } from "@/lib/i18n/translations/repository";
 import { getTranslationUsageStatus } from "@/lib/i18n/translations/usage-budget";
-import { logoutAdmin } from "./actions";
 import styles from "./Dashboard.module.css";
 
 type Metric = { description: string; icon: LucideIcon; label: string; value: number };
@@ -87,10 +85,9 @@ export default async function AdminPage() {
             eyebrow="Resumen operativo"
             title={`Bienvenido, ${user.displayName}`}
             description="Revisa el estado del negocio y entra directamente a las herramientas de trabajo."
-            actions={<>
-              {canManage("properties") && <Link href="/admin/propiedades/nueva" className={design.button} data-variant="primary"><Plus size={17} aria-hidden="true" />Nueva propiedad</Link>}
-              <form action={logoutAdmin}><AdminButton type="submit" variant="outline" icon={<LogOut size={16} />}>Cerrar sesión</AdminButton></form>
-            </>}
+            actions={canManage("properties") && (
+              <Link href="/admin/propiedades/nueva" className={design.button} data-variant="primary"><Plus size={17} aria-hidden="true" />Nueva propiedad</Link>
+            )}
           />
 
           {stats && <section className="dashboard-metrics-panel surface-card" aria-labelledby="dashboard-inventory-title">
