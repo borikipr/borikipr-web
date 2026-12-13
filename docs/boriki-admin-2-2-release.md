@@ -123,3 +123,47 @@ A técnica superada localmente. B pendiente de revisión independiente, del prop
 ### Cierre de evidencia · 13 de diciembre de 2026
 
 Se conserva la aplicación del 12 de diciembre. El [ZIP portátil](C:/Users/csan3/.codex/visualizations/2026/11/29/01a22825-b840-7251-80d2-e0c5ec4016d4/boriki-rc2.zip) incluye index.html, Capitulos.txt, Cobertura.tsv y Validacion.txt. Escritorio.webm ocupa 91 582 953 bytes y dura 918,28 s. Movil.webm ocupa 24 482 610 bytes y dura 455,92 s. Ambos usan VP8 sin audio. Las marcas indican inicio de navegación y pueden preceder la carga. El directorio conserva TeamMemberAvatar y su contraste original. La validación de rutas separa los destinos de los alias y la presentación directa de acceso restringido de una prueba de permisos. Los vídeos no acreditan rendimiento en producción.
+
+## Control de publicación RC2
+
+13 de diciembre de 2026. Este registro actualiza las puertas anteriores y conserva su historial, procedimiento y criterios de reversión. Aprobación visual y técnica definitiva del propietario, evaluación independiente comunicada de 9,6/10 y Design System Freeze final. Desarrollo y aceptación visual cerrados. La autorización de push y PR está condicionada al aislamiento previo. No autoriza merge, producción ni reversión.
+
+### Comprobaciones y punto de reanudación
+
+- A. Aplicación `82575f3e072b840943be7be19fb2a65747327455`, cierre de evidencia `6e75bf9a6a5234dbd5545034fda1917bfd0249ff` y actualización exclusivamente documental. El HEAD de aprobación se obtiene con `git log -1 --format=%H -- docs/boriki-admin-2-2-release.md`. Mantener la comprobación de equivalencia de código anterior y el ZIP original.
+- B. Origin corresponde a borikipr/borikipr-web. [main](https://github.com/borikipr/borikipr-web/commit/c67ab476eb214d93eae10f3b1e28a7a010f5eb30) y base común coinciden con Admin 2.1, PR #38. Al iniciar había 31 commits exclusivos de la rama y cero de main. La actualización documental añade uno. Sin divergencia ni conflicto esperado. GitHub no informó protección clásica ni reglas activas para main. Auto-merge deshabilitado. No se detectó rama remota homónima ni PR equivalente.
+- C. **Publicación detenida antes del push.** [Preview](https://vercel.com/cedric-j-santiagos-projects/borikipr-web/settings/environments/preview) tiene seguimiento activo de ramas sin asignar y el [repositorio Git](https://vercel.com/cedric-j-santiagos-projects/borikipr-web/settings/git) está conectado. Un push puede iniciar el despliegue aun sin PR. La protección estándar de Vercel requiere iniciar sesión y no se observaron enlaces compartidos activos. Esta protección controla las visitas, no los permisos del código desplegado.
+- En los [ámbitos del proyecto](https://vercel.com/cedric-j-santiagos-projects/borikipr-web/settings/environment-variables) hay entradas distintas para la base de producción y preproducción. El destino efectivo de la segunda no se certificó. El almacenamiento general R2, el correo de Resend y el secreto de sesión abarcan todos los entornos. Existen variables administrativas y de Analytics compartidas entre Production y Preview, incluidas Clarity y Vercel. Variables específicas de R2 de firmas, habilitación pública de firma y parte de GA4 figuran solo en Production. No se infiere aislamiento de todos los canales de entrega. Inspección limitada a metadatos, sin revelar valores, enviar mensajes, probar cuentas ni abrir documentos.
+- D–F. Sin push, PR, SHA remoto de la rama, ejecución remota de RC2 ni URL de Preview. Solicitar autorización separada para aislar recursos de Preview o constancia verificable de que el responsable ya lo hizo. Exigir destinos no productivos para datos y almacenamiento, separación de sesión y acceso, y entregas y proveedores anulados o de prueba. Mantener la protección de Vercel. Revalidar antes de publicar. Si hay cambios en main, HEAD o rama remota, detenerse ante cualquier incompatibilidad y no integrar automáticamente.
+- G. [Despliegue de Vercel](https://vercel.com/cedric-j-santiagos-projects/borikipr-web/ExKbDXzvHR6p3N3uZtRZDhXsPadb) `dpl_ExKbDXzvHR6p3N3uZtRZDhXsPadb` Ready, Production, Current, asociado a borikipr.com y www.borikipr.com. GitHub Deployment `8289414088` success. [CI de main](https://github.com/borikipr/borikipr-web/actions/runs/47362790758) correcto. La consola muestra Instant Rollback. La producción activa es la referencia de retorno tras un futuro cambio, su retención y elegibilidad futura requieren reconfirmación. El despliegue anterior 8287551419 tiene estado histórico success, sin certificación de elegibilidad actual.
+- H. Mantener el candidato local hasta resolver C. Ninguna operación sobre producción.
+
+### Texto preparado para el PR
+
+**Borikí Admin 2.2 — Unified Design System & Premium Administrative Experience**
+
+Unifica Dashboard, Propiedades, Lead 360, Borikí Sign, Testimonios, Analytics, Equipo, Mi perfil y acceso restringido. De las 37 rutas, 29 son vistas migradas, cuatro redirecciones, tres pantallas de autenticación y una herramienta aislada. El propietario aprobó RC2 y la congelación definitiva del sistema de diseño tras una evaluación independiente de 9,6/10.
+
+- Cabeceras, métricas, inventarios, formularios y acciones coherentes. Navegación por teclado, foco al cancelar, reflujo y equivalentes accesibles de gráficos. Se conserva la navegación Adaptive Glass.
+- En 3.8 se corrigieron acciones y continuidad de Dashboard, disponibilidad de métricas, controles según permisos y tratamiento de denegaciones esperadas en formularios. Se mantienen los controles de gestión en servidor y se propagan errores inesperados. El historial incluye tipado explícito de parámetros de eventos de Leads y correcciones de redirecciones de Equipo.
+- RC2 mejora las doce herramientas de Firmas, la selección de destinatario y la alineación y legibilidad del directorio. Se conservan las 14 acciones de Firmas, las siete geometrías de referencia y la evidencia previa de 25 páginas, ocho participantes y 100 campos. Sin cambios de algoritmos, acceso privado, hash, certificados, auditoría ni eliminación segura.
+- Validación local de `82575f3e072b840943be7be19fb2a65747327455` con Node 783/783, Playwright 36 aprobadas y ocho omisiones condicionales, PDF 2/2, 20 combinaciones responsive y ocho de zoom. Cuatro análisis axe focalizados sin infracciones. TypeScript, build, aislamiento y diff correctos. ESLint sin errores y tres advertencias heredadas.
+- Sin nuevas dependencias, migraciones, tablas, variables obligatorias, cambios de roles, almacenamiento, autenticación, instrumentación pública ni infraestructura requerida por la aplicación. Se mantienen los contratos de proveedores.
+- Revisión únicamente. Pendientes aceptación física de Windows y Samsung, lector real, proveedores en vivo, controles remotos y permiso de producción. Merge en main dispara producción. Recuperación prevista mediante el despliegue estable elegible de Vercel o reversión del merge por PR, conservando datos, configuración y almacenamiento.
+
+### Procedimiento condicionado y puertas vigentes
+
+1. Confirmar separación efectiva, origen, historial, SHA y ausencia de duplicados. Publicar únicamente `codex/boriki-admin-2-2-design-system` sin forzar. Comparar HEAD local y remoto. Crear borrador hacia main sin auto-merge. Registrar número, URL, SHA, mergeabilidad y estado real de revisión.
+2. Exigir CI/validate del PR con PostgreSQL efímero, pruebas, validación de migraciones, lint, tipos, build y E2E. El flujo se activa por pull_request, push a main o ejecución manual. Comprobar Preview protegido y aislado, ID, URL, entorno, commit y alias. Reconfirmar producción y acceso al retorno estable.
+3. Obtener disposición expresa de limitaciones y autorización específica para merge y despliegue. Usar merge commit como en #38. Supervisar el despliegue automático de main y verificar SHA, salud y dominios. Ante problemas seguir los criterios de retorno seguro anteriores. Alternativa mediante PR de reversión del merge con primer padre main, sin revertir base de datos, secretos ni recursos.
+4. Solo tras autorización, comprobar en lectura sitio público, login, navegación de escritorio y móvil, Dashboard, Propiedades, Lead 360, inventario de Firmas y límites privados, Testimonios, Analytics, Equipo, Mi perfil, salida y exclusión de herramientas. Observar errores, latencia, accesos y disponibilidad según el plan anterior. Evitar documentos reales y operaciones que consuman cuota o envíen mensajes.
+
+| Puerta | Estado efectivo |
+|---|---|
+| A · Técnica | RC2 local superada. CI remoto pendiente. |
+| B · Visual | Propietario y congelación definitiva aprobados. |
+| C · Dispositivos | Windows y Samsung Galaxy S22 Ultra pendientes de prueba o disposición expresa. |
+| D · Accesibilidad | Automatización favorable dentro del alcance. Lector real pendiente de prueba o disposición expresa. |
+| E · Compatibilidad | Código compatible. Pendientes aislamiento, proveedores reales y elegibilidad futura de retorno. |
+| F · Publicación | Permiso condicionado. Bloqueada por ámbitos compartidos en Preview. |
+| G · Producción | Sin autorización de merge, despliegue o rollback. |

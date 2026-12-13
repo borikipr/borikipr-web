@@ -584,3 +584,30 @@ Aplicación local `82575f3e072b840943be7be19fb2a65747327455`. El propietario enc
 - En Firmas se compactaron grupos y controles de la paleta. El selector nativo presenta primero el nombre y luego el rol, con título completo, color, indicador de firma final y propietario originales. A 100 % las doce herramientas caben sin desplazamiento interno en las cuatro pantallas de escritorio. Se conservan objetivos táctiles de 44 px y desplazamiento cuando la altura es insuficiente.
 - En Equipo cada fila sigue siendo un enlace. La cuadrícula alinea identidad, información profesional, rol administrativo y estado. Alternancia discreta, líneas divisorias, ajuste de correo y nombre, foco visible y adaptación a una columna. Se probaron siete cuentas ficticias con y sin licencia.
 - La evidencia RC2 incluye comparaciones a 1440, 1366, 768, 390, 360 y zoom 150 %, detalles de cada módulo, selección y adición de Iniciales. El índice de entrega, las pruebas y las puertas constan en [la actualización de lanzamiento](boriki-admin-2-2-release.md#rc2).
+
+## Aprobación definitiva y cierre del desarrollo · 13 de diciembre de 2026
+
+El propietario aprueba el candidato técnico y visual RC2, la auditoría, la paleta de Firmas y el directorio interno. La evaluación independiente comunicada por el propietario fue **9,6/10**, dentro del objetivo de 9,5 a 9,8. Esta valoración corresponde a la revisión visual. Las pruebas operativas conservan su estado propio.
+
+Queda aprobado el **Design System Freeze definitivo** de la aplicación `82575f3e072b840943be7be19fb2a65747327455`, documentada en `6e75bf9a6a5234dbd5545034fda1917bfd0249ff`. Se fijan identidad, colores, tipografía, tokens, superficies, jerarquía, cabeceras con acento dorado, acciones azules, formularios, métricas, menús, diálogos, estados, foco, patrones responsive y componentes especializados. Se mantienen Glass Ejecutivo, navegación horizontal Adaptive Glass con sus puntos de corte, cuenta, drawer móvil sin logo, salida global y pie autenticado. Incluye las doce herramientas y selector de destinatarios, y la alineación, separación y ajuste de texto en Equipo. El mantenimiento posterior requiere control de cambios y regresiones acordes al alcance.
+
+Secuencia original completada y aceptada, sin abrir nuevas fases.
+
+| Fase | Alcance |
+|---|---|
+| 1 | Auditoría administrativa |
+| 2 | Sistema de diseño unificado |
+| 2.1 | Refinamiento visual premium |
+| 2.2 | Pulido final |
+| 3.0 | Congelación provisional |
+| 3.1 | Propiedades |
+| 3.2 | Dashboard |
+| 3.3 | Lead 360 |
+| 3.4 | Borikí Sign |
+| 3.5 | Testimonios |
+| 3.6 | Analytics |
+| 3.7 | Equipo, Mi perfil y páginas restantes |
+| 3.8 | Auditoría integral y regresiones |
+| 3.9 | Aprobación final y preparación de entrega |
+
+La publicación y producción siguen sujetas al [registro operativo](boriki-admin-2-2-release.md#control-de-publicación-rc2). No se crea RC3.
