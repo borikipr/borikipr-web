@@ -576,3 +576,11 @@ Punto de recuperación local: %USERPROFILE%/.codex/visualizations/2026/11/29/01a
 RC1 corresponde a 7a35ef2aaf4b59e00747eb32398d28d2ece8458f. Sin modificación de código, tokens, rutas o dependencias en esta fase. Se conserva íntegra la matriz de 37 páginas. La nueva validación técnica pasó 783 casos Node y 36 casos Playwright, con ocho omisiones de proyecto detalladas en la auditoría. La propuesta de congelación continúa pendiente de aceptación visual expresa.
 
 El [expediente de entrega](boriki-admin-2-2-release.md) contiene las puertas de aceptación, las instrucciones locales de revisión, el borrador de PR, los límites de compatibilidad y el procedimiento de reversión. Ninguna operación remota está autorizada.
+
+## Fase 3.9 · RC2 · 12 de diciembre de 2026
+
+Aplicación local `82575f3e072b840943be7be19fb2a65747327455`. El propietario encontró satisfactoria la revisión general de RC1 y solicitó dos correcciones. Se mantienen las primitivas congeladas, las reglas de negocio y los módulos aprobados.
+
+- En Firmas se compactaron grupos y controles de la paleta. El selector nativo presenta primero el nombre y luego el rol, con título completo, color, indicador de firma final y propietario originales. A 100 % las doce herramientas caben sin desplazamiento interno en las cuatro pantallas de escritorio. Se conservan objetivos táctiles de 44 px y desplazamiento cuando la altura es insuficiente.
+- En Equipo cada fila sigue siendo un enlace. La cuadrícula alinea identidad, información profesional, rol administrativo y estado. Alternancia discreta, líneas divisorias, ajuste de correo y nombre, foco visible y adaptación a una columna. Se probaron siete cuentas ficticias con y sin licencia.
+- La evidencia RC2 incluye comparaciones a 1440, 1366, 768, 390, 360 y zoom 150 %, detalles de cada módulo, selección y adición de Iniciales. El índice de entrega, las pruebas y las puertas constan en [la actualización de lanzamiento](boriki-admin-2-2-release.md#rc2).

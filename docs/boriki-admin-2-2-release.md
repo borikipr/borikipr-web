@@ -94,3 +94,32 @@ Se espera que baste revertir código. Conservar datos, roles, esquemas, R2 y sec
 | F · Autorización | Sin permiso de publicación, PR, merge, despliegue ni reversión. |
 
 Puntos internos A–D completados para preparación. E preparado en loopback. F pendiente de asistencia. G–I documentados. No hay fallo técnico bloqueante reproducido. Los controles de aceptación y publicación siguen abiertos. El SHA de cierre documental se obtiene con `git log -1 -- docs/boriki-admin-2-2-release.md`. Conservar sin seguimiento .codex-attachments/, Web.config y scripts/signatures/.stage-public-objects-temp.mjs.
+
+## RC2
+
+12 de diciembre de 2026 · Borikí Admin 2.2 · candidato local para revisión final del propietario e independiente.
+
+| Elemento | Registro |
+|---|---|
+| Rama | codex/boriki-admin-2-2-design-system |
+| Aplicación RC1 y cierre RC1 | `7a35ef2aaf4b59e00747eb32398d28d2ece8458f` y `c4561c3535f1f380b486fff5dd42c0c113fdd2fe` |
+| Aplicación RC2 | `82575f3e072b840943be7be19fb2a65747327455` |
+| Cierre documental | SHA completo en Validacion.txt del paquete y en el índice. Verificar con `git log -1 --format=%H -- docs/boriki-admin-2-2-release.md` y `git diff --exit-code 82575f3 HEAD -- . ":(exclude)docs/**"`. |
+| Alcance | app/admin/signatures/SignWorkspace.module.css y components/admin/signatures/SignatureDraftEditor.tsx para paleta y selector. app/admin/equipo/page.tsx y Directory.module.css para distribución y foco. e2e/signing-editor-reflow.spec.ts para cobertura. Sin dependencias, migraciones ni cambios a servicios. |
+
+### Resultados locales
+
+- A–C. RC1 satisfactorio según el propietario salvo desplazamiento de herramientas y legibilidad del directorio. Véanse los [resultados comparativos](boriki-admin-2-2-design-system-audit.md#addenda-de-revisión-rc2--12-de-diciembre-de-2026).
+- D y F. Las doce herramientas añadieron doce tipos distintos con teclado al destinatario seleccionado en PGlite. Persistieron los catorce campos del borrador de prueba, incluidos los dos previos. Arrastre, selección, tamaño, recarga, movimiento por teclado y toque emulado correctos. Las siete referencias originales coinciden en geometría, página y destinatario. Dos pruebas Playwright específicas pasaron con PDF vertical, apaisado y rotado en ajuste y 150 % interno. No se repitió el ciclo de firmas.
+- Verificación de ambos módulos a 1920, 1440, 1366, 1280, 1024, 768, 412, 390, 360 y 844 × 390. Sin desbordamiento de documento. Chromium nativo a 100, 125, 150 y 200 % en ambos módulos. Foco hasta la última herramienta. Cuatro análisis axe focalizados sin infracciones. Complementa las 132 combinaciones y 24 medidas de zoom históricas de RC1.
+- G. Node 783/783, cero omisiones. Playwright 36 aprobadas y ocho exclusiones condicionales por proyecto, sin reintentos, límite de 90 s. El enlace móvil se verifica en móvil y la galería integrada, grabaciones y controles de escritorio en el proyecto correspondiente. Las regresiones de foco de Testimonios pasaron en ambos. TypeScript, compilación y diff correctos. ESLint sin errores, tres avisos heredados de imágenes en ProfileForms, PropertyShareKit y TeamMemberAvatar. En producción local, galería, inventario de muestra y shell de prueba 404 con sesión y sin ella. Entrega aislada 307 sin sesión y 404 con sesión. Sin filas ficticias de GA4 ni estados artificiales de login en el build.
+- E. Identidad, jerarquía, acciones, métricas, formularios e inventarios mantienen continuidad. Las filas separadas facilitan comparar roles y estados. Gráficos y PDF mantienen controles propios. Revisar densidad de 32 px con ratón en portátil, altura variable de las filas, truncamiento nativo del selector cerrado y espacio residual bajo el visor. Sin nota numérica ni congelación definitiva.
+- H–J. [Índice local de evidencia](C:/Users/csan3/.codex/visualizations/2026/11/29/01a22825-b840-7251-80d2-e0c5ec4016d4/boriki-rc2/index.html). ZIP hermano boriki-rc2.zip con enlaces relativos. Escritorio 15 min 18 s, móvil emulado 7 min 36 s. Segmentos reales de Chromium con perfiles sintéticos separados, PGlite, proveedores simulados y esperas iniciales recortadas. La grabación combina navegación y aperturas directas. Se muestran las 29 vistas migradas, incluidos acceso restringido por URL directa y revisión sin ejecutar fusión ni enviar invitaciones. Las cuatro redirecciones carecen de vista propia. Se muestra login y se excluyen recuperación, restablecimiento y herramienta aislada. En Analytics la tabla recorrió 196 px al girar a 844 × 390. Tomas descartadas por esperas de compilación bajo carga se sustituyeron por recorridos completos.
+
+### Puertas de RC2
+
+A técnica superada localmente. B pendiente de revisión independiente, del propietario y congelación definitiva. C pendiente de Windows y Galaxy S22 Ultra físicos. D pendiente de lector real o disposición expresa. E conserva los controles de compatibilidad, proveedores en vivo, permisos, alias, CI y reversión anteriores. F sin autorización de publicación, PR, etiqueta, merge, producción ni rollback. Se mantienen el plan de reversión y las limitaciones acumuladas de RC1. Sin modificaciones de producción.
+
+### Cierre de evidencia · 13 de diciembre de 2026
+
+Se conserva la aplicación del 12 de diciembre. El [ZIP portátil](C:/Users/csan3/.codex/visualizations/2026/11/29/01a22825-b840-7251-80d2-e0c5ec4016d4/boriki-rc2.zip) incluye index.html, Capitulos.txt, Cobertura.tsv y Validacion.txt. Escritorio.webm ocupa 91 582 953 bytes y dura 918,28 s. Movil.webm ocupa 24 482 610 bytes y dura 455,92 s. Ambos usan VP8 sin audio. Las marcas indican inicio de navegación y pueden preceder la carga. El directorio conserva TeamMemberAvatar y su contraste original. La validación de rutas separa los destinos de los alias y la presentación directa de acceso restringido de una prueba de permisos. Los vídeos no acreditan rendimiento en producción.

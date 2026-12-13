@@ -293,3 +293,9 @@ Se ejecutaron los cuatro archivos admin-design-system, admin-shell, admin-login 
 | 43 · admin-shell, records responsive navigation with isolated example content, móvil | Una grabación que cambia de formato | Omitida, 21 pasó. No bloquea. |
 
 Persisten G1–G3 con las disposiciones descritas. Sin aceptación física o auditiva inferida de Playwright. La reproducción inicial del piloto de Propiedades tenía copias temporales incompletas. El ensayo asistido usa una copia separada de datos ficticios con inventario y alta verificados. Los perfiles no representan una base completa de producción.
+
+## Addenda de revisión RC2 · 12 de diciembre de 2026
+
+Misma muestra sintética, permisos, PDF, destinatarios y escala por pareja. El exceso vertical de la paleta, medido como altura desplazable menos altura interior, cambió de 115, 241, 333 y 311 px a cero en 1920 × 1080, 1440 × 900, 1366 × 768 y 1280 × 800 respectivamente. A 1366 × 550 quedan 121 px de recorrido interno útil. La última herramienta recibe foco y queda en pantalla. El ancho del lienzo de referencia se mantiene. El espacio bajo el visor sigue en 1 px a 1440 y 1920. La paleta condiciona la altura de fila en portátil, con 64 y 36 px bajo el documento a 1366 y 1280 frente a 36 y 8 px de RC1. No se alteró la escala del PDF.
+
+En Equipo, la diferencia entre ancho desplazable y ancho interior del directorio a 360, 390 y 412 pasó de 195, 165 y 143 px a cero. El documento ya conservaba su ancho. Las filas pueden crecer para mantener el correo legible. No se identificaron infracciones axe en las regiones evaluadas de ambos módulos a 1440 y 390. Las limitaciones históricas siguen documentadas. Véanse los [resultados RC2](boriki-admin-2-2-release.md#rc2).
