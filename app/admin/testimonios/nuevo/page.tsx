@@ -1,5 +1,9 @@
 "use client";
 
+import design from "@/components/admin/AdminDesign.module.css";
+import { AdminButton, AdminField } from "@/components/admin/AdminDesign";
+import AdminAlert from "@/components/admin/AdminAlert";
+import { AdminPageHeader, AdminPageShell } from "@/components/admin/AdminPageShell";
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import Image from "next/image";
@@ -39,88 +43,58 @@ export default function NuevoTestimonioPage() {
   };
 
   return (
-    <main className="min-h-screen px-4 py-5 sm:py-6 md:px-6 lg:px-8">
+    <AdminPageShell>
       <div className="mx-auto w-full max-w-[1480px] testimonial-editor-shell">
-        <header className="admin-page-header surface-card flex flex-col gap-4 px-5 py-5 md:flex-row md:items-end md:justify-between md:px-6 md:py-6">
-          <div>
-            <p className="eyebrow">Admin · Nuevo testimonio</p>
-            <h1 className="mt-2 text-2xl font-bold tracking-[-0.02em] text-slate-900 md:text-[1.75rem]">
-              Crear testimonio
-            </h1>
-            <p className="body-base mt-2 text-sm md:text-base">
-              Añade una opinión que fortalezca la confianza de futuros clientes.
-            </p>
-          </div>
-
-          <Link href="/admin/testimonios" className="btn-secondary">
-            Volver a testimonios
-          </Link>
-        </header>
+        <AdminPageHeader eyebrow="Admin · Nuevo testimonio" title="Crear testimonio"
+          description="Añade una opinión que fortalezca la confianza de futuros clientes."
+          actions={<Link href="/admin/testimonios" className={design.button} data-variant="outline">Volver a testimonios</Link>}
+        />
 
             <form action={formAction} className="testimonial-editor-form">
               <section className="testimonial-editor-section" aria-labelledby="create-testimonial-main">
                 <div className="testimonial-editor-section-heading"><h2 id="create-testimonial-main">Información principal</h2><p>Identifica a la persona y el contexto de su experiencia.</p></div>
               <div className="testimonial-editor-grid">
-                <div className="space-y-2">
-                  <label htmlFor="nombre" className="text-sm font-medium text-[#000000]">
-                    Nombre <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    id="nombre"
+                <AdminField id="nombre" label="Nombre" required>
+                {(control) => <input
+                    {...control}
                     name="nombre"
                     type="text"
                     placeholder="Nombre del cliente"
-                    className="input-premium"
-                    required
-                  />
-                </div>
+                  />}
+              </AdminField>
 
-                <div className="space-y-2">
-                  <label htmlFor="ubicacion" className="text-sm font-medium text-[#000000]">
-                    Ubicación
-                  </label>
-                  <input
-                    id="ubicacion"
+                <AdminField id="ubicacion" label="Ubicación">
+                {(control) => <input
+                    {...control}
                     name="ubicacion"
                     type="text"
                     placeholder="Ponce, San Juan, etc."
-                    className="input-premium"
-                  />
-                </div>
+                  />}
+              </AdminField>
 
-                <div className="space-y-2">
-                  <label htmlFor="tipo" className="text-sm font-medium text-[#000000]">
-                    Tipo
-                  </label>
-                  <select
-                    id="tipo"
+                <AdminField id="tipo" label="Tipo" required>
+                {(control) => <select
+                    {...control}
                     name="tipo"
-                    className="input-premium"
-                    required
                     defaultValue="comprador"
                   >
                     <option value="comprador">Comprador</option>
                     <option value="vendedor">Vendedor</option>
-                  </select>
-                </div>
+                  </select>}
+              </AdminField>
               </div>
               </section>
 
               <section className="testimonial-editor-section" aria-labelledby="create-testimonial-copy">
                 <div className="testimonial-editor-section-heading"><h2 id="create-testimonial-copy">Testimonio</h2><p>Escribe el contenido que se mostrará al publicar el testimonio.</p></div>
-              <div className="space-y-2">
-                <label htmlFor="texto" className="text-sm font-medium text-[#000000]">
-                  Testimonio <span className="text-red-500">*</span>
-                </label>
-                <textarea
-                  id="texto"
+              <AdminField id="texto" label="Testimonio" required>
+                {(control) => <textarea
+                  {...control}
                   name="texto"
                   rows={6}
                   placeholder="Escribe aquí la opinión del cliente..."
-                  className="input-premium"
-                  required
-                />
-              </div>
+                />}
+              </AdminField>
               </section>
 
               <section className="testimonial-editor-section" aria-labelledby="create-testimonial-image">
@@ -182,7 +156,7 @@ export default function NuevoTestimonioPage() {
                       onClick={() => setActivo(!activo)}
                       aria-label={activo ? "Ocultar del website" : "Publicar en el website"}
                       aria-pressed={activo}
-                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-2 ${
                         activo ? "bg-[#11518b]" : "bg-[#d9d9d9]"
                       }`}
                     >
@@ -214,8 +188,8 @@ export default function NuevoTestimonioPage() {
                       aria-pressed={destacado}
                       className={`flex h-10 w-40 items-center justify-center gap-2 rounded-xl border transition-all duration-300 ${
                         destacado
-                          ? "border-[#d4af37] bg-[#fff9e6] text-[#d4af37] shadow-sm"
-                          : "border-[#d9d9d9] bg-white text-[#4d4d4d] hover:border-[#d4af37] hover:text-[#d4af37]"
+                          ? "border-[#d4af37] bg-[#fff9e6] text-[#735900] shadow-sm"
+                          : "border-[#d9d9d9] bg-white text-[#4d4d4d] hover:border-[#d4af37] hover:text-[#735900]"
                       }`}
                     >
                       <svg
@@ -240,7 +214,7 @@ export default function NuevoTestimonioPage() {
                   <label htmlFor="orden" className="text-sm font-medium text-[#000000]">Orden</label>
                   <div className="flex items-center gap-2">
                     <button type="button" aria-label="Reducir orden" onClick={() => setOrden(Math.max(0, orden - 1))} className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50">−</button>
-                    <input id="orden" name="orden" type="number" min="0" value={orden} onChange={(e) => setOrden(parseInt(e.target.value) || 0)} className="input-premium w-20 text-center" />
+                    <input id="orden" name="orden" type="number" min="0" value={orden} onChange={(e) => setOrden(parseInt(e.target.value) || 0)} className={`${design.control} max-w-24 text-center`} />
                     <button type="button" aria-label="Aumentar orden" onClick={() => setOrden(orden + 1)} className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50">+</button>
                   </div>
                 </div>
@@ -248,27 +222,21 @@ export default function NuevoTestimonioPage() {
               </section>
 
               {state.error && (
-                <p className="text-sm text-red-600">{state.error}</p>
+                <AdminAlert tone="error" announce="assertive">{state.error}</AdminAlert>
               )}
 
               <div className="testimonial-editor-actions">
                 <p className="text-sm text-slate-500">Podrás revisar y editar las traducciones después de crear el testimonio.</p>
                 <div className="flex flex-wrap gap-3">
-                    <button
-                  type="submit"
-                  disabled={pending}
-                  className="btn-primary disabled:opacity-60"
-                >
-                  {pending ? "Guardando..." : "Crear testimonio"}
-                </button>
+                    <AdminButton type="submit" busy={pending} busyLabel="Guardando…">Crear testimonio</AdminButton>
 
-                <Link href="/admin/testimonios" className="btn-secondary">
+                <Link href="/admin/testimonios" className={design.button} data-variant="outline">
                   Cancelar
                 </Link>
                 </div>
               </div>
             </form>
       </div>
-    </main>
+    </AdminPageShell>
   );
 }

@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AdminDialog } from "@/components/admin/AdminDialog";
+import { AdminButton } from "@/components/admin/AdminDesign";
 import { Eye, EyeOff, Pencil, Star, Trash2 } from "lucide-react";
-import { AdminActionDialog, AdminActionsMenu, AdminMenuItem } from "@/components/admin/AdminActionsMenu";
+import { AdminActionsMenu, AdminMenuItem } from "@/components/admin/AdminActionsMenu";
 import {
   deleteTestimonioAction,
   updateTestimonioActivoAction,
@@ -13,15 +15,19 @@ import {
 
 type Props = {
   id: string;
+  nombre: string;
   activoActual: boolean;
   destacadoActual: boolean;
 };
 
 export default function TestimonioRowActions({
   id,
+  nombre,
   activoActual,
   destacadoActual,
 }: Props) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [confirmandoBorrado, setConfirmandoBorrado] = useState(false);
@@ -52,6 +58,7 @@ export default function TestimonioRowActions({
         await deleteTestimonioAction(formData);
         setConfirmandoBorrado(false);
         router.push("/admin/testimonios?ok=deleted");
+        requestAnimationFrame(() => document.getElementById("tipo-filter")?.focus());
         router.refresh();
       } catch (error) {
         console.error(error);
@@ -77,15 +84,18 @@ export default function TestimonioRowActions({
   };
 
   return <>
-    <AdminActionsMenu compact label="Acciones del testimonio">
+    <AdminActionsMenu appearance="workspace" triggerRef={trigger} compact label={`Acciones de ${nombre}`}>
       <Link href={`/admin/testimonios/${id}/editar`} role="menuitem" className="admin-actions-item"><span aria-hidden="true"><Pencil size={16} /></span><span>Editar</span></Link>
       <AdminMenuItem icon={activoActual ? <EyeOff size={16} /> : <Eye size={16} />} onSelect={() => handleActivoChange(!activoActual)} disabled={isPending}>{activoActual ? "Ocultar del website" : "Publicar en el website"}</AdminMenuItem>
       <AdminMenuItem icon={<Star size={16} />} onSelect={handleToggleDestacado} disabled={isPending}>{destacadoActual ? "Quitar destacado" : "Marcar como destacado"}</AdminMenuItem>
       <div className="admin-actions-separator" role="separator" />
       <AdminMenuItem icon={<Trash2 size={16} />} danger onSelect={() => setConfirmandoBorrado(true)} disabled={isPending}>Eliminar</AdminMenuItem>
     </AdminActionsMenu>
-    <AdminActionDialog open={confirmandoBorrado} onClose={() => setConfirmandoBorrado(false)} danger title="Eliminar testimonio" description="Esta acción eliminará el testimonio y su referencia en el Admin. No se puede deshacer.">
-      <div className="flex flex-wrap justify-end gap-3"><button type="button" className="btn-secondary" onClick={() => setConfirmandoBorrado(false)} disabled={isPending}>Cancelar</button><button type="button" onClick={handleDelete} disabled={isPending} className="rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-800 disabled:opacity-60">{isPending ? "Eliminando…" : "Eliminar testimonio"}</button></div>
-    </AdminActionDialog>
+    {confirmandoBorrado && <AdminDialog open initialFocus={cancel} returnFocus={trigger} onClose={() => { if (!isPending) setConfirmandoBorrado(false); }} danger title="Eliminar testimonio" description="Esta acción eliminará el testimonio y su referencia en el Admin. No se puede deshacer.">
+      <div className="flex flex-wrap justify-end gap-3">
+        <AdminButton ref={cancel} variant="outline" onClick={() => setConfirmandoBorrado(false)} disabled={isPending}>Cancelar</AdminButton>
+        <AdminButton variant="danger" onClick={handleDelete} busy={isPending} busyLabel="Eliminando…">Eliminar testimonio</AdminButton>
+      </div>
+    </AdminDialog>}
   </>;
 }

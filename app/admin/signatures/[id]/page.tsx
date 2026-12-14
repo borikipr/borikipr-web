@@ -1,3 +1,5 @@
+import design from "@/components/admin/AdminDesign.module.css";
+import SignatureStatusBadge from "@/components/admin/signatures/SignatureStatusBadge";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import SignatureDraftEditor from "@/components/admin/signatures/SignatureDraftEditor";
@@ -15,8 +17,6 @@ import {
   signatureDeliveryLabel,
   signatureOperationalStatus,
   signatureRequiresAttention,
-  signatureStatusLabel,
-  signatureStatusTone,
 } from "@/lib/signatures/admin-ux";
 import { createPostgresSignatureDatabase } from "@/lib/signatures/domain/database";
 import { evaluateSignatureSendReadiness } from "@/lib/signatures/send-readiness";
@@ -150,7 +150,7 @@ export default async function SignatureDraftPage({
           actions={
             !detail.version.sourceDeleted && detail.status !== "archived" ? (
               <Link
-                className="btn-secondary"
+                data-variant="outline" className={design.button}
                 href={`/admin/signatures/${detail.id}/source`}
                 target="_blank"
               >
@@ -178,11 +178,7 @@ export default async function SignatureDraftPage({
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <span
-              className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${signatureStatusTone(detail.status)}`}
-            >
-              {signatureStatusLabel(detail.status)}
-            </span>
+            <SignatureStatusBadge status={detail.status} />
             <p className="mt-2 text-lg font-semibold">{operationalStatus}</p>
           </div>
           {detail.status === "completed" && finalCompletedAt ? (
@@ -191,7 +187,7 @@ export default async function SignatureDraftPage({
             </p>
           ) : null}
         </div>
-        <dl className="admin-meta-grid mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <dl id={detail.status !== "draft" ? "historial" : undefined} className="admin-meta-grid mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <dt>Enviado por</dt>
             <dd>{detail.createdByName}</dd>
@@ -235,13 +231,13 @@ export default async function SignatureDraftPage({
           </div>
           <div className="flex flex-wrap gap-2">
             <Link
-              className="btn-primary"
+              data-variant="primary" className={design.button}
               href={`/admin/signatures/${detail.id}/final`}
             >
               Descargar documento firmado
             </Link>
             <Link
-              className="btn-secondary"
+              data-variant="outline" className={design.button}
               href={`/admin/signatures/${detail.id}/certificate`}
             >
               Descargar certificado
@@ -250,7 +246,7 @@ export default async function SignatureDraftPage({
         </section>
       )}
       {detail.participants.length && detail.status !== "draft" ? (
-        <section className="signature-participant-overview grid gap-4 lg:grid-cols-2">
+        <section id="destinatarios" className="signature-participant-overview grid gap-4 lg:grid-cols-2">
           <SignatureRoutingSummary
             mode={detail.routingMode}
             participants={detail.participants}
@@ -334,13 +330,13 @@ export default async function SignatureDraftPage({
               La versión enviada está cerrada para conservar la integridad del documento. El estado del correo se muestra por separado del avance de firma.
             </p>
           </div>
-          <Link className="btn-secondary justify-self-start" href="/admin/signatures">
+          <Link data-variant="outline" className={`${design.button} justify-self-start`} href="/admin/signatures">
             Volver a Firmas
           </Link>
         </section>
       ) : null}
       {detail.status === "completed" ? (
-        <p className="text-sm text-slate-600">
+        <p id="detalles-avanzados" className="text-sm text-slate-600">
           {/* Detalles avanzados moved out of the operational detail view; protected evidence remains available here. */}
           <Link className="font-semibold text-[#11518b] hover:underline" href={`/admin/signatures/${detail.id}/evidence`}>
             Abrir evidencia técnica

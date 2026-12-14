@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { TransactionSql } from "postgres";
 import { getAdminSessionUser } from "@/lib/admin/auth";
+import { redirectDeniedAction } from "@/lib/admin/page-access";
 import { requireModuleAccess } from "@/lib/admin/access-context";
 import { setLeadFollowUp } from "@/lib/admin/lead-follow-up-mutations";
 import { mergeLeadsInTransaction } from "@/lib/admin/lead-merge";
@@ -22,7 +23,7 @@ import {
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 async function requireAdmin() {
-  await requireModuleAccess("leads", "manage");
+  await requireModuleAccess("leads", "manage").catch(redirectDeniedAction);
   const username = await getAdminSessionUser();
   if (!username) throw new Error("No autorizado.");
   return username;
@@ -104,7 +105,7 @@ export async function updateLeadStatusAction(formData: FormData) {
       ) VALUES (
         $1::uuid,
         'status_changed',
-        jsonb_build_object('previousStatus', $2, 'newStatus', $3),
+        jsonb_build_object('previousStatus', $2::text, 'newStatus', $3::text),
         $4,
         $5::uuid
       )`,
@@ -169,7 +170,7 @@ export async function addLeadNoteAction(formData: FormData) {
       ) VALUES (
         $1::uuid,
         'note_added',
-        jsonb_build_object('noteId', $2),
+        jsonb_build_object('noteId', $2::uuid),
         $3,
         $4::uuid
       )`,

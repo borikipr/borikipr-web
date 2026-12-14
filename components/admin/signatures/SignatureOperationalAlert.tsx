@@ -1,4 +1,5 @@
 "use client";
+import design from "@/components/admin/AdminDesign.module.css";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -20,7 +21,7 @@ export default function SignatureOperationalAlert() {
         <strong>Firmas requiere atención.</strong>{" "}
         La activación pública necesita una revisión antes de operar.
       </div>
-      <Link className="btn-secondary shrink-0" href={STATUS_PATH}>
+      <Link data-variant="outline" className={`${design.button} shrink-0`} href={STATUS_PATH}>
         Ver estado
       </Link>
     </aside>

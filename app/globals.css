@@ -370,15 +370,6 @@ textarea {
 
 /* Dashboard 2.0 is intentionally denser than the legacy card grid while
    remaining scoped to the Dashboard route. */
-.dashboard-welcome {
-  @apply flex flex-col gap-4 px-5 py-5 md:flex-row md:items-center md:justify-between md:px-6;
-  background: linear-gradient(100deg, rgba(17, 81, 139, 0.035), transparent 42%), #fff;
-}
-
-.dashboard-welcome-actions {
-  @apply flex shrink-0 flex-col gap-2 sm:flex-row;
-}
-
 .dashboard-section-heading {
   @apply flex items-center justify-between gap-4 border-b border-slate-200 px-5 py-4 md:px-6;
 }
@@ -387,26 +378,9 @@ textarea {
   @apply inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-[#11518b] transition hover:text-[#0d406d];
 }
 
-.dashboard-metric-grid {
-  @apply grid grid-cols-2 gap-px overflow-hidden bg-slate-200 md:grid-cols-3 xl:grid-cols-5;
-}
-
-.dashboard-metric-tile {
-  @apply flex min-h-28 items-start gap-3 bg-white px-4 py-4 md:min-h-32 md:px-5;
-}
-
-.dashboard-metric-tile:last-child {
-  @apply col-span-2 md:col-span-1;
-}
-
-.dashboard-metric-icon,
 .dashboard-tool-icon,
 .dashboard-translation-icon {
   @apply flex shrink-0 items-center justify-center rounded-lg;
-}
-
-.dashboard-metric-icon {
-  @apply h-9 w-9 bg-blue-50 text-[#11518b];
 }
 
 .dashboard-workspace-grid {
@@ -505,14 +479,7 @@ textarea {
 }
 
 @media (max-width: 639px) {
-  .dashboard-welcome-actions,
-  .dashboard-welcome-actions form,
-  .dashboard-welcome-actions a,
-  .dashboard-welcome-actions button { width: 100%; }
-
   .dashboard-section-heading { @apply items-end px-4; }
-  .dashboard-metric-tile { @apply min-h-[6.5rem] gap-2.5 px-3.5 py-3.5; }
-  .dashboard-metric-icon { @apply h-8 w-8; }
   .dashboard-tool-link { @apply min-h-[4.75rem] px-4 py-3.5; }
 }
 
@@ -1329,21 +1296,6 @@ textarea {
   @apply flex items-center justify-end gap-2;
 }
 
-.lead-directory-summary {
-  @apply grid overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:grid-cols-2 xl:grid-cols-5;
-}
-.lead-directory-summary > div {
-  @apply min-w-0 border-b border-slate-100 px-4 py-4 last:border-b-0 sm:border-r sm:last:border-r-0 xl:border-b-0;
-}
-.lead-directory-summary p {
-  @apply text-xs font-semibold uppercase tracking-[0.12em] text-slate-500;
-}
-.lead-directory-summary strong {
-  @apply mt-1 block text-2xl font-bold text-slate-950;
-}
-.lead-directory-summary small {
-  @apply mt-1 block text-sm text-slate-600;
-}
 .lead-filter-bar,
 .lead-directory-surface {
   @apply rounded-xl border border-slate-200 bg-white p-5 shadow-sm;
@@ -1392,12 +1344,6 @@ textarea {
 }
 
 @media (max-width: 639px) {
-  .lead-directory-summary > div:nth-child(odd) {
-    @apply border-r border-slate-100;
-  }
-  .lead-directory-summary > div:last-child {
-    @apply col-span-2 border-r-0;
-  }
   .lead-directory-row {
     @apply gap-3;
   }

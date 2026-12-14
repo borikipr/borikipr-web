@@ -1,5 +1,6 @@
 "use client";
 
+import design from "@/components/admin/AdminDesign.module.css";
 import { useState } from "react";
 import { mergeLeadsAction } from "@/app/admin/leads/[id]/actions";
 
@@ -78,7 +79,7 @@ export function LeadMergeConfirmation({
         </label>
         <input
           autoComplete="off"
-          className="input-field mt-2 w-full"
+          className={`${design.control} mt-2 w-full`}
           id="merge-confirmation"
           name="confirmation"
           onChange={(event) => setConfirmation(event.target.value)}
@@ -89,7 +90,7 @@ export function LeadMergeConfirmation({
       </div>
 
       <button
-        className="btn-primary w-full disabled:cursor-not-allowed disabled:opacity-50"
+        className={`${design.button} w-full`} data-variant="danger"
         disabled={!canSubmit}
         type="submit"
       >

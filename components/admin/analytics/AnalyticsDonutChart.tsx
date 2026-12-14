@@ -1,5 +1,7 @@
 "use client";
 
+import { ChartValues } from "./ChartValues";
+
 import {
   Cell,
   Legend,
@@ -30,8 +32,9 @@ export function AnalyticsDonutChart({
   }
 
   return (
+    <>
     <ResponsiveContainer width="100%" height={height}>
-      <PieChart>
+      <PieChart aria-label="Distribución por categoría">
         <Pie
           data={data}
           dataKey="value"
@@ -59,6 +62,8 @@ export function AnalyticsDonutChart({
         />
       </PieChart>
     </ResponsiveContainer>
+    <ChartValues data={data} />
+    </>
   );
 }
 

@@ -72,3 +72,29 @@ The application sets the authenticated workspace background to `#f8f8f8` and has
 - The owner replied “ya esta” after receiving the combined physical acceptance checklist. Recorded as owner confirmation that the Windows laptop and Samsung Galaxy S22 Ultra checks are complete and accepted. No additional physical testing was performed or claimed by Codex.
 - The owner accepted the production visual implementation. Automated responsive tests, deployment checks, and owner physical verification are recorded as separate evidence categories.
 - **Final Phase 4 status: PASS — owner accepted the responsive and visual polish.** No production records, credentials, authentication behavior, database configuration, or infrastructure were modified by this refinement.
+
+## Borikí Admin 2.1 Adaptive Glass — release acceptance
+
+The owner approved the rendered design at `fd682e7c9e7eb288a3b2f320558ee1f427832655`. Adaptive Glass replaces the permanent desktop sidebar with a sticky horizontal header and restores the original workspace width. Horizontal labels appear from 1152 CSS pixels and their icons from 1344 CSS pixels. The account disclosure contains **Mi perfil** and **Cerrar sesión** and submits to the existing logout action.
+
+At narrower widths the Glass Ejecutivo drawer retains its gold active state, focus handling, and scroll when height requires it. The drawer uses **Borikí Admin / Panel interno** text in place of the corporate logo. The original login, authenticated footer, page layouts, authentication, permissions, and business logic are preserved.
+
+- Approved branch: `codex/boriki-admin-2-1-adaptive-glass`.
+- Release: [PR #38](https://github.com/borikipr/borikipr-web/pull/38), merged as `c67ab476eb214d93eae10f3b1e28a7a010f5eb30`. The merge tree matches the approved commit.
+- Release checks: [PR GitHub Actions](https://github.com/borikipr/borikipr-web/actions/runs/47360674427) and [post-merge main CI](https://github.com/borikipr/borikipr-web/actions/runs/47362790758) passed. Vercel Preview deployment `8289119923` succeeded.
+- Production: [Vercel deployment](https://vercel.com/cedric-j-santiagos-projects/borikipr-web/ExKbDXzvHR6p3N3uZtRZDhXsPadb) `8289414088` succeeded. The canonical domain showed Admin 2.1.
+- Local validation: 13 Playwright tests and 35 focused tests passed. ESLint, TypeScript, the production build, and whitespace checks passed.
+- Dashboard, Propiedades, and Mi perfil ran on real local application routes using synthetic records. The local production build returned HTTP 404 for the development fixture. Logout cleared the synthetic session and protected routes redirected to the approved login.
+- Browser zoom was exercised at 100%, 125%, 150%, and 200% in Chromium. This is browser evidence. Physical device confirmation is recorded separately.
+
+### Production verification
+
+- Signed-in Edge Personal 2 reached Dashboard, Propiedades, Leads, Firmas, Testimonios, Analytics, Equipo, and Mi perfil. Desktop navigation, active routes, the sticky header, full-width content, and the original footer were verified. The account disclosure opened from the keyboard, restored focus on Escape, and opened Mi perfil.
+- Simulated browser viewports confirmed horizontal navigation at 1152 px and the drawer at 1151 px, with icons appearing at 1344 px. The drawer showed the text brand, active item, and account actions. Its contents fit at 390 × 844 and scrolled at 390 × 500 and 844 × 390. Selecting Propiedades closed it. Resizing to desktop while open restored focus and page scrolling.
+- Production logout through the desktop account menu reached the approved login. A subsequent visit to the protected inventory redirected to login. The logo, recovery link, and dark footer were present. The public development fixture returned HTTP 404. No production records or infrastructure settings were changed as part of verification.
+
+### Limitation and owner acceptance
+
+- The Propiedades inventory has pre-existing page-level horizontal overflow at 768 px and 844 px. The inventory filter and row grids retain fixed minimum widths. Admin 2.0 at `b7f6598d0102f31c834ef460ab8e248d22e21619` reproduced the same behavior with isolated synthetic records. The navigation shell and drawer fit those viewports. This navigation release preserves the inventory module.
+- Physical verification on Windows and the Samsung Galaxy S22 Ultra in Samsung Internet remains pending owner confirmation. Desktop browser viewport simulation is recorded as production browser verification.
+- **Status: PARTIAL — deployed and technically verified. Owner physical acceptance and acknowledgment of the existing tablet inventory limitation are pending.**

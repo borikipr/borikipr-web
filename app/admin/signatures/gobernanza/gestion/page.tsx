@@ -1,3 +1,4 @@
+import design from "@/components/admin/AdminDesign.module.css";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminPageHeader, AdminPageShell } from "@/components/admin/AdminPageShell";
@@ -16,7 +17,7 @@ export default async function SignatureClassificationManagementPage() {
      ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END, created_at DESC
      LIMIT 100`;
   return <AdminPageShell>
-    <AdminPageHeader breadcrumbs={[{href:"/admin",label:"Admin"},{href:"/admin/signatures",label:"Firmas"},{href:"/admin/signatures/gobernanza",label:"Estado y soporte"},{label:"Clasificaciones"}]} eyebrow="Firmas · Gobernanza" title="Clasificación de documentos" description="Administra tipos, alcance y evidencia. Solo los tipos aprobados y dentro del alcance pueden enviarse." actions={<Link className="btn-secondary" href="/admin/signatures/gobernanza">Volver a estado y soporte</Link>} />
+    <AdminPageHeader breadcrumbs={[{href:"/admin",label:"Admin"},{href:"/admin/signatures",label:"Firmas"},{href:"/admin/signatures/gobernanza",label:"Estado y soporte"},{label:"Clasificaciones"}]} eyebrow="Firmas · Gobernanza" title="Clasificación de documentos" description="Administra tipos, alcance y evidencia. Solo los tipos aprobados y dentro del alcance pueden enviarse." actions={<Link data-variant="outline" className={design.button} href="/admin/signatures/gobernanza">Volver a estado y soporte</Link>} />
     <SignatureClassificationManager rows={rows.map((row) => ({...row, created_at: row.created_at.toISOString()}))} />
   </AdminPageShell>;
 }

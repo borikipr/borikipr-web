@@ -11,7 +11,7 @@ const isProduction = process.env.NODE_ENV === "production";
 const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 const clarityProjectId = process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID;
 
-export default function AnalyticsScripts() {
+export default function AnalyticsScripts({ vercelProduction }: { vercelProduction: boolean }) {
   const pathname = usePathname();
   const excludeAnalytics = shouldExcludeAnalyticsPath(pathname);
 
@@ -45,13 +45,15 @@ export default function AnalyticsScripts() {
         </Script>
       )}
 
-      <VercelAnalytics
-        beforeSend={(event) =>
-          shouldExcludeAnalyticsPath("url" in event ? event.url : pathname)
-            ? null
-            : event
-        }
-      />
+      {vercelProduction && (
+        <VercelAnalytics
+          beforeSend={(event) =>
+            shouldExcludeAnalyticsPath("url" in event ? event.url : pathname)
+              ? null
+              : event
+          }
+        />
+      )}
     </>
   );
 }

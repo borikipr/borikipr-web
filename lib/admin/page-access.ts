@@ -12,3 +12,9 @@ export async function requireModulePageAccess(moduleKey: ModuleKey, level: Acces
     redirect("/admin/sin-acceso");
   }
 }
+
+/** Convert only expected access denials into navigation from an interactive form. */
+export function redirectDeniedAction(error: unknown): never {
+  if (!(error instanceof AdminAccessError)) throw error;
+  redirect(error.code === "unauthenticated" ? "/admin/login" : "/admin/sin-acceso");
+}

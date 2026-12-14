@@ -1,3 +1,4 @@
+import { AdminDesignScope } from "@/components/admin/AdminDesign";
 import { notFound, redirect } from "next/navigation";
 import { AdminPageHeader, AdminPageShell } from "@/components/admin/AdminPageShell";
 import { AccountLifecycleBadge } from "@/components/admin/TeamMemberMeta";
@@ -16,5 +17,5 @@ export default async function TeamProfessionalProfilePage({ params }: { params: 
   if (access.user.id === userId) redirect("/admin/profile");
   const member = await getTeamProfessionalEditorTarget(userId);
   if (!member) notFound();
-  return <AdminPageShell><AdminPageHeader breadcrumbs={[{ href: "/admin", label: "Admin" }, { href: "/admin/equipo", label: "Equipo" }, { href: `/admin/equipo/${member.id}`, label: member.displayName }, { label: "Editar perfil profesional" }]} eyebrow="Cuenta interna" title="Editar perfil profesional" description={`Actualiza la información profesional de ${member.displayName}.`} /><div className="mb-5 flex items-center gap-3"><TeamMemberAvatar imageUrl={member.profileImageUrl} name={member.displayName} size="default"/><div className="min-w-0"><p className="font-semibold text-slate-900">{member.displayName}</p><div className="mt-1"><AccountLifecycleBadge state={member.accountState}/></div></div></div><TeamProfessionalProfileForm target={member}/></AdminPageShell>;
+  return <AdminDesignScope><AdminPageShell><AdminPageHeader breadcrumbs={[{ href: "/admin", label: "Admin" }, { href: "/admin/equipo", label: "Equipo" }, { href: `/admin/equipo/${member.id}`, label: member.displayName }, { label: "Editar perfil profesional" }]} eyebrow="Cuenta interna" title="Editar perfil profesional" description={`Actualiza la información profesional de ${member.displayName}.`} /><div className="mb-5 flex items-center gap-3"><TeamMemberAvatar imageUrl={member.profileImageUrl} name={member.displayName} size="default"/><div className="min-w-0"><p className="font-semibold text-slate-900">{member.displayName}</p><div className="mt-1"><AccountLifecycleBadge state={member.accountState}/></div></div></div><TeamProfessionalProfileForm target={member}/></AdminPageShell></AdminDesignScope>;
 }

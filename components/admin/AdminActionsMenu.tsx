@@ -10,14 +10,17 @@ import {
   useState,
   type KeyboardEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { ChevronDown, MoreHorizontal, X } from "lucide-react";
 
-type Placement = Readonly<{ top: number; left: number; width: number }>;
+type Placement = Readonly<{ top: number; left: number; width: number; maxHeight?: number; container?: Element | null }>;
 
-function menuItems(container: HTMLElement | null) {
+function menuItems(container: HTMLElement | null, workspace = false) {
   return container
-    ? Array.from(container.querySelectorAll<HTMLElement>("[role='menuitem']:not([disabled])"))
+    ? Array.from(container.querySelectorAll<HTMLElement>(
+      workspace ? "[role='menuitem']" : "[role='menuitem']:not([disabled])",
+    )).filter((item) => !workspace || !item.matches(":disabled, [hidden]"))
     : [];
 }
 
@@ -25,21 +28,49 @@ export function AdminActionsMenu({
   children,
   compact = false,
   label = "Acciones",
+  appearance,
+  triggerRef,
 }: {
   children: ReactNode;
   compact?: boolean;
   label?: string;
+  appearance?: "workspace";
+  triggerRef?: RefObject<HTMLButtonElement | null>;
 }) {
   const [open, setOpen] = useState(false);
   const [placement, setPlacement] = useState<Placement | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const focusLast = useRef(false);
   const menuId = useId();
+  const workspace = appearance === "workspace";
 
   const place = useCallback(() => {
     const trigger = buttonRef.current;
     if (!trigger) return;
     const rect = trigger.getBoundingClientRect();
+    if (workspace) {
+      const margin = 12;
+      const gap = 6;
+      const height = window.innerHeight;
+      const fullHeight = menuRef.current ? menuRef.current.scrollHeight + 2 : 320;
+      const below = Math.max(0, height - margin - rect.bottom - gap);
+      const above = Math.max(0, rect.top - gap - margin);
+      const preferBelow = below >= fullHeight || below >= above;
+      const available = Math.min(height - margin * 2, preferBelow ? below : above);
+      const maxHeight = Math.max(1, available < 44 ? height - margin * 2 : available);
+      const renderedHeight = Math.min(fullHeight, maxHeight);
+      const top = available < 44 ? margin : preferBelow ? rect.bottom + gap : rect.top - gap - renderedHeight;
+      const width = Math.min(288, window.innerWidth - margin * 2);
+      setPlacement({
+        top: Math.max(margin, Math.min(top, height - margin - renderedHeight)),
+        left: Math.max(margin, Math.min(rect.right - width, window.innerWidth - width - margin)),
+        width,
+        maxHeight,
+        container: trigger.closest("[data-admin-design]"),
+      });
+      return;
+    }
     const menuHeight = menuRef.current?.getBoundingClientRect().height ?? 320;
     const width = Math.min(288, window.innerWidth - 24);
     const below = rect.bottom + 6;
@@ -51,42 +82,67 @@ export function AdminActionsMenu({
       left: Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12)),
       width,
     });
-  }, []);
+  }, [workspace]);
 
   useLayoutEffect(() => {
     if (!open) return;
     const frame = requestAnimationFrame(() => {
       place();
-      menuItems(menuRef.current)[0]?.focus();
+      const items = menuItems(menuRef.current, workspace);
+      if (workspace) items.forEach((item) => { item.tabIndex = -1; });
+      items.at(focusLast.current ? -1 : 0)?.focus();
     });
     return () => cancelAnimationFrame(frame);
-  }, [open, place]);
+  }, [open, place, workspace]);
 
   useEffect(() => {
     if (!open) return;
     const close = (event: PointerEvent) => {
       const target = event.target as Node;
       if (!menuRef.current?.contains(target) && !buttonRef.current?.contains(target)) {
+        if (workspace && !((target as Element).closest?.("a[href], button, input, textarea, select, [tabindex]"))) {
+          buttonRef.current?.focus();
+        }
         setOpen(false);
       }
     };
+    const reposition = (event: Event) => {
+      if (workspace && event.target instanceof Node && menuRef.current?.contains(event.target)) return;
+      place();
+    };
     document.addEventListener("pointerdown", close);
     window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, true);
+    window.addEventListener("scroll", reposition, true);
     return () => {
       document.removeEventListener("pointerdown", close);
       window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("scroll", reposition, true);
     };
-  }, [open, place]);
+  }, [open, place, workspace]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const items = menuItems(menuRef.current);
+    const items = menuItems(menuRef.current, workspace);
     const current = items.indexOf(document.activeElement as HTMLElement);
     if (event.key === "Escape") {
       event.preventDefault();
       setOpen(false);
       buttonRef.current?.focus();
+      return;
+    }
+    if (workspace && event.key === "Tab") {
+      buttonRef.current?.focus();
+      setOpen(false);
+      return;
+    }
+    if (workspace && /^\p{L}$/u.test(event.key) && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      const key = event.key.toLocaleLowerCase("es");
+      const next = [...items.slice(current + 1), ...items.slice(0, current + 1)].find(
+        (item) => item.textContent?.trim().toLocaleLowerCase("es").startsWith(key),
+      );
+      if (next) {
+        event.preventDefault();
+        next.focus();
+      }
       return;
     }
     if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key) || !items.length) return;
@@ -102,17 +158,37 @@ export function AdminActionsMenu({
     items[next]?.focus();
   };
 
+  const { container, ...menuPosition } = placement ?? {};
   return (
     <div className="admin-actions-menu">
       <button
-        ref={buttonRef}
+        ref={(node) => {
+          buttonRef.current = node;
+          if (triggerRef) triggerRef.current = node;
+        }}
         type="button"
         className="admin-actions-trigger"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         aria-label={compact ? label : undefined}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          focusLast.current = false;
+          if (workspace && !open) place();
+          setOpen((value) => !value);
+        }}
+        onKeyDown={workspace ? (event) => {
+          if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+          event.preventDefault();
+          const last = event.key === "ArrowUp";
+          if (open) {
+            menuItems(menuRef.current, true).at(last ? -1 : 0)?.focus();
+          } else {
+            focusLast.current = last;
+            place();
+            setOpen(true);
+          }
+        } : undefined}
       >
         {compact ? (
           <MoreHorizontal aria-hidden="true" size={19} />
@@ -130,16 +206,20 @@ export function AdminActionsMenu({
             id={menuId}
             role="menu"
             aria-label={label}
+            data-workspace-menu={workspace ? "" : undefined}
             className="admin-actions-popover"
-            style={{ position: "fixed", ...placement }}
+            style={{ position: "fixed", ...menuPosition }}
             onKeyDown={onKeyDown}
             onClick={(event) => {
-              if ((event.target as HTMLElement).closest("[role='menuitem']")) setOpen(false);
+              const item = (event.target as HTMLElement).closest("[role='menuitem']");
+              if (!item || (workspace && item.getAttribute("aria-disabled") === "true")) return;
+              if (workspace) buttonRef.current?.focus({ preventScroll: true });
+              setOpen(false);
             }}
           >
             {children}
           </div>,
-          document.body,
+          container ?? document.body,
         )}
     </div>
   );
@@ -149,12 +229,14 @@ export function AdminMenuItem({
   children,
   danger = false,
   disabled = false,
+  softDisabled = false,
   icon,
   onSelect,
 }: {
   children: ReactNode;
   danger?: boolean;
   disabled?: boolean;
+  softDisabled?: boolean;
   icon: ReactNode;
   onSelect: () => void;
 }) {
@@ -164,7 +246,8 @@ export function AdminMenuItem({
       role="menuitem"
       className={`admin-actions-item ${danger ? "is-danger" : ""}`}
       disabled={disabled}
-      onClick={onSelect}
+      aria-disabled={softDisabled || undefined}
+      onClick={softDisabled ? undefined : onSelect}
     >
       <span aria-hidden="true">{icon}</span>
       <span>{children}</span>

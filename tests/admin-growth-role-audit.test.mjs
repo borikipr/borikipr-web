@@ -33,8 +33,9 @@ test("direct private lead documents and cross-module CTAs honor module access", 
   ]);
   assert.match(leadDocumentRoute, /requireModuleAccess\("leads", "view"\)/);
   assert.match(leadDocumentRoute, /Documento no encontrado\.\", 404/);
-  assert.match(analyticsPage, /const canAccessLeads/);
-  assert.match(analyticsPage, /\{canAccessLeads \? <Link href="\/admin\/leads"/);
+  assert.match(analyticsPage, /const canAccessLeads = Boolean\(access\?\.isAdminBaseline \|\| access\?\.moduleAccess\.has\("leads"\)\)/);
+  assert.match(analyticsPage, /\{canAccessLeads && <Link href="\/admin\/leads"/);
+  assert.equal(analyticsPage.match(/href="\/admin\/leads"/g)?.length, 1);
 });
 
 test("dashboard keeps profile as a base capability and limits Equipo to super admins", async () => {

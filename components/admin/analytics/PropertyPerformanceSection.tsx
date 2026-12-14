@@ -131,17 +131,17 @@ export function PropertyPerformanceSection({
             </div>
           ) : null}
 
-          <div className="mt-5 hidden overflow-x-auto rounded-2xl border border-[#e5e7eb] md:block">
+          <div role="region" aria-label="Tabla de rendimiento por propiedad" tabIndex={0} className="mt-5 hidden overflow-x-auto rounded-2xl border border-[#e5e7eb] md:block">
             <table className="min-w-[940px] w-full border-collapse text-sm">
               <thead className="bg-[#f7f9fb] text-[#4d4d4d]">
                 <tr>
-                  <th className="px-4 py-3 text-left">{sortButton("Propiedad", "title")}</th>
-                  <th className="px-3 py-3 text-right">{sortButton("Vistas", "views")}</th>
-                  <th className="px-3 py-3 text-right">{sortButton("Shares", "shares")}</th>
-                  <th className="px-3 py-3 text-right">{sortButton("WhatsApp", "whatsappClicks")}</th>
-                  <th className="px-3 py-3 text-right">{sortButton("Contactar", "contactClicks")}</th>
-                  <th className="px-3 py-3 text-right">{sortButton("Formularios", "forms")}</th>
-                  <th className="px-4 py-3 text-right">{sortButton("Tasa de contacto", "contactActionRate")}</th>
+                  <th scope="col" className="px-4 py-3 text-left">{sortButton("Propiedad", "title")}</th>
+                  <th scope="col" className="px-3 py-3 text-right">{sortButton("Vistas", "views")}</th>
+                  <th scope="col" className="px-3 py-3 text-right">{sortButton("Shares", "shares")}</th>
+                  <th scope="col" className="px-3 py-3 text-right">{sortButton("WhatsApp", "whatsappClicks")}</th>
+                  <th scope="col" className="px-3 py-3 text-right">{sortButton("Contactar", "contactClicks")}</th>
+                  <th scope="col" className="px-3 py-3 text-right">{sortButton("Formularios", "forms")}</th>
+                  <th scope="col" className="px-4 py-3 text-right">{sortButton("Tasa de contacto", "contactActionRate")}</th>
                 </tr>
               </thead>
               <tbody>

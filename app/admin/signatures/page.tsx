@@ -1,3 +1,5 @@
+import design from "@/components/admin/AdminDesign.module.css";
+import SignatureStatusBadge from "@/components/admin/signatures/SignatureStatusBadge";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -11,8 +13,6 @@ import { createSignatureAdminRepository } from "@/lib/signatures/admin-repositor
 import {
   signatureDeliveryLabel,
   signatureRequiresAttention,
-  signatureStatusLabel,
-  signatureStatusTone,
   SIGNATURE_STATUS_LABELS,
 } from "@/lib/signatures/admin-ux";
 import { formatPuertoRicoDate } from "@/lib/puerto-rico-time";
@@ -64,10 +64,10 @@ export default async function SignatureDocumentsPage({
         description="Prepara documentos, añade destinatarios, coloca campos y revisa antes de enviar. La configuración avanzada solo aparece cuando hace falta."
         actions={
           <div className="flex flex-wrap gap-2">
-            <Link className="btn-secondary" href="/admin/signatures/plantillas">
+            <Link data-variant="outline" className={design.button} href="/admin/signatures/plantillas">
               Plantillas
             </Link>
-            {canManage ? <Link className="btn-primary" href="/admin/signatures/nuevo">
+            {canManage ? <Link data-variant="primary" className={design.button} href="/admin/signatures/nuevo">
               Nuevo documento
             </Link> : null}
           </div>
@@ -110,7 +110,7 @@ export default async function SignatureDocumentsPage({
           <label className="md:col-span-2">
             <span className="text-sm font-semibold">Buscar</span>
             <input
-              className="mt-2 w-full rounded-xl border border-[#d9d9d9] px-4 py-3"
+              className={`${design.control} mt-2 w-full`}
               name="search"
               defaultValue={params.search}
               placeholder="Título, tipo, destinatario o correo"
@@ -119,7 +119,7 @@ export default async function SignatureDocumentsPage({
           <label>
             <span className="text-sm font-semibold">Estado</span>
             <select
-              className="mt-2 w-full rounded-xl border border-[#d9d9d9] px-4 py-3"
+              className={`${design.control} mt-2 w-full`}
               name="status"
               defaultValue={params.status ?? "all"}
             >
@@ -132,7 +132,7 @@ export default async function SignatureDocumentsPage({
             </select>
           </label>
           <button
-            className="btn-secondary self-end md:justify-self-start"
+            data-variant="outline" className={`${design.button} self-end md:justify-self-start`}
             type="submit"
           >
             Aplicar filtros
@@ -153,7 +153,7 @@ export default async function SignatureDocumentsPage({
             }
             action={
               canManage && view === "all" ? (
-                <Link className="btn-primary" href="/admin/signatures/nuevo">
+                <Link data-variant="primary" className={design.button} href="/admin/signatures/nuevo">
                   Nuevo documento
                 </Link>
               ) : undefined
@@ -175,11 +175,7 @@ export default async function SignatureDocumentsPage({
                     <h2 className="min-w-0 break-words text-lg font-semibold">
                       {row.title}
                     </h2>
-                    <span
-                      className={`rounded-full px-3 py-1 text-xs font-bold ${signatureStatusTone(row.status)}`}
-                    >
-                      {signatureStatusLabel(row.status)}
-                    </span>
+                    <SignatureStatusBadge status={row.status} />
                     {operationallyHidden && row.status !== "archived" ? (
                       <span className="rounded-full bg-slate-200 px-3 py-1 text-xs font-bold text-slate-700">Archivado</span>
                     ) : null}
@@ -230,8 +226,8 @@ export default async function SignatureDocumentsPage({
                 </div>
                 <div className="grid gap-2 justify-self-start md:justify-self-end">
                   {canManage && row.status === "completed" && <div className="flex flex-wrap gap-2">
-                    <Link className="btn-primary" href={`/admin/signatures/${row.id}/final`}>Descargar documento firmado</Link>
-                    <Link className="btn-secondary" href={`/admin/signatures/${row.id}/certificate`}>Descargar certificado</Link>
+                    <Link data-variant="primary" className={design.button} href={`/admin/signatures/${row.id}/final`}>Descargar documento firmado</Link>
+                    <Link data-variant="outline" className={design.button} href={`/admin/signatures/${row.id}/certificate`}>Descargar certificado</Link>
                   </div>}
                   {canManage ? <SignatureDocumentActions
                     documentId={row.id}

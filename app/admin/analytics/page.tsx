@@ -1,3 +1,7 @@
+import { metricLabel } from "./availability";
+import { AdminMetricCard, AdminMetricGroup } from "@/components/admin/AdminDesign";
+import { AdminPageHeader } from "@/components/admin/AdminPageShell";
+import design from "@/components/admin/AdminDesign.module.css";
 import Link from "next/link";
 import Image from "next/image";
 import { redirect } from "next/navigation";
@@ -36,9 +40,6 @@ const PROVIDER_BRANDING = {
  vercel: { alt: "Vercel", src: "/providers/vercel-analytics.svg" },
 } as const;
 
-function formatMetric(value: number | undefined) {
- return typeof value === "number" ? value.toLocaleString("es-PR") : "Pendiente";
-}
 
 function rangeLabel(range: AnalyticsRange) {
  switch (range) {
@@ -108,12 +109,7 @@ function formatUpdatedAt(date: Date) {
 
 function OverviewMetricCard({ label, value, description }: OverviewMetric) {
  const Icon = label === "Visitantes" ? Users : label === "Páginas vistas" ? BarChart3 : label === "Conversiones" ? MousePointer2 : Activity;
- return (
-  <div className="analytics-kpi">
-   <div className="analytics-kpi-icon"><Icon aria-hidden="true" size={18} /></div>
-   <div><p>{label}</p><strong>{value}</strong><small>{description}</small></div>
-  </div>
- );
+ return <AdminMetricCard label={label} value={value} detail={description} icon={<Icon />} />;
 }
 
 function ProviderStatusCard({
@@ -184,7 +180,7 @@ function ProviderLinkCard({
     {description}
    </p>
    <div className="mt-auto pt-4">
-    <Link href={href} className="btn-secondary">
+    <Link href={href} className={design.button} data-variant="outline">
      {buttonLabel}
     </Link>
    </div>
@@ -210,6 +206,7 @@ export default async function AdminAnalyticsPage({
  const lastUpdated = formatUpdatedAt(new Date());
  const dashboard = await getAdminAnalyticsDashboard(currentRange);
  const ga4Data = dashboard.providerData.find((provider) => provider.id === "ga4");
+ const formatMetric = (value: number | undefined) => metricLabel(value, ga4Data?.status.status);
  const visibleProviders = dashboard.providers.filter(
   (provider) => provider.id !== "cloudflare"
  );
@@ -227,9 +224,9 @@ export default async function AdminAnalyticsPage({
   },
   {
    label: "Conversiones",
-   value: (ga4Data?.overview?.conversions ?? 0).toLocaleString("es-PR"),
+   value: formatMetric(ga4Data?.overview?.conversions),
    description:
-    ga4Data?.overview?.conversions && ga4Data.overview.conversions > 0
+    ga4Data?.overview?.conversions !== 0
      ? "Fuente principal: Google Analytics 4."
      : "No hay eventos marcados como Key Eventos en Google Analytics 4.",
   },
@@ -273,31 +270,17 @@ export default async function AdminAnalyticsPage({
  return (
   <main className="px-4 py-5 sm:py-6 md:px-6 lg:px-8">
    <div className="mx-auto w-full max-w-[1480px] space-y-5">
-    <div className="analytics-overview-header">
-     <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-      <div>
-       <p className="eyebrow">Admin · Analytics</p>
-       <h1 className="mt-2 text-2xl font-bold tracking-[-0.02em] text-[#111827] md:text-[1.75rem]">
-        Rendimiento del website
-       </h1>
-       <p className="body-base mt-3 max-w-3xl">
-        Una lectura ejecutiva de tráfico, interés y salud de medición.
-       </p>
-       <p className="mt-3 text-sm font-semibold text-[#11518b]">
-        Rango actual: {rangeLabel(currentRange)}
-       </p>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-       <Link href="/admin" className="btn-secondary">
-        Volver al dashboard
-       </Link>
-       {canAccessLeads ? <Link href="/admin/leads" className="btn-secondary">
-        Ver leads internos
-       </Link> : null}
-      </div>
-     </div>
-    </div>
+    <AdminPageHeader
+      eyebrow="Admin · Analytics"
+      title="Rendimiento del website"
+      description="Una lectura ejecutiva de tráfico, interés y salud de medición."
+      actions={<>
+       <Link href="/admin" className={design.button} data-variant="outline">Volver al dashboard</Link>
+       {canAccessLeads && <Link href="/admin/leads" className={design.button} data-variant="outline">Ver leads internos</Link>}
+      </>}
+     >
+      <p className="mt-3 text-sm font-semibold text-[#11518b]">Rango actual: {rangeLabel(currentRange)}</p>
+     </AdminPageHeader>
 
     <nav className="analytics-subnav" aria-label="Secciones de analytics"><Link href="/admin/analytics" aria-current="page"><ChartNoAxesCombined aria-hidden="true" size={16} />Resumen</Link><Link href="/admin/analytics/ga4">Tráfico y conversión</Link><Link href="/admin/analytics/clarity">Experiencia</Link><Link href="/admin/analytics/vercel">Salud técnica</Link></nav>
 
@@ -306,9 +289,6 @@ export default async function AdminAnalyticsPage({
     <section>
      <div className="mb-4 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
       <div>
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#d4af37]">
-       Resumen ejecutivo
-      </p>
       <h2 className="mt-2 text-2xl font-semibold text-[#000000]">
        Resumen ejecutivo
       </h2>
@@ -317,11 +297,11 @@ export default async function AdminAnalyticsPage({
        Fuente principal: Google Analytics 4
       </p>
      </div>
-     <div className="analytics-kpi-grid">
+     <AdminMetricGroup label="Resumen ejecutivo">
       {overviewMetrics.map((metric) => (
        <OverviewMetricCard key={metric.label} {...metric} />
       ))}
-     </div>
+     </AdminMetricGroup>
     </section>
 
     <ProviderStatusCard providers={visibleProviders} />

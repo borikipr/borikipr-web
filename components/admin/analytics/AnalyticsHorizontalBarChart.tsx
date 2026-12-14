@@ -1,5 +1,7 @@
 "use client";
 
+import { ChartValues } from "./ChartValues";
+
 import {
   Bar,
   BarChart,
@@ -33,8 +35,9 @@ export function AnalyticsHorizontalBarChart({
   const chartHeight = Math.max(height, data.length * 44 + 52);
 
   return (
+    <>
     <ResponsiveContainer width="100%" height={chartHeight}>
-      <BarChart
+      <BarChart aria-label="Barras horizontales por categoría"
         data={data}
         layout="vertical"
         margin={{ top: 4, right: 12, bottom: 4, left: 8 }}
@@ -68,6 +71,8 @@ export function AnalyticsHorizontalBarChart({
         />
       </BarChart>
     </ResponsiveContainer>
+    <ChartValues data={data} />
+    </>
   );
 }
 

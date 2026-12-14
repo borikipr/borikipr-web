@@ -1,3 +1,4 @@
+import design from "@/components/admin/AdminDesign.module.css";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminPageHeader, AdminPageShell } from "@/components/admin/AdminPageShell";
@@ -68,7 +69,7 @@ export default async function SignatureGovernancePage() {
       eyebrow="Firmas"
       title="Estado y soporte"
       description="Estado operativo y ayuda cuando Firmas requiera atención."
-      actions={<Link className="btn-secondary" href="/admin/signatures">Volver a Firmas</Link>}
+      actions={<Link data-variant="outline" className={design.button} href="/admin/signatures">Volver a Firmas</Link>}
     />
 
     <section className="surface-card overflow-hidden" aria-labelledby="estado-firmas">

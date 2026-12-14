@@ -1,5 +1,7 @@
 "use client";
 
+import design from "@/components/admin/AdminDesign.module.css";
+import { AdminButton } from "@/components/admin/AdminDesign";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { AnalyticsLastUpdated } from "./AnalyticsLastUpdated";
@@ -68,37 +70,31 @@ export function AnalyticsRefreshControls({
        LIVE · Autoactualización: {intervalLabels[interval]}
       </p>
      )}
-     {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+     {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
     </div>
 
     {mode !== "disabled" && (
      <div className="flex flex-wrap items-center gap-3">
       {mode === "live" && (
-       <label className="flex items-center gap-2 text-sm font-semibold text-[#4d4d4d]">
-        Autoactualización
+       <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-[#4d4d4d]">
+        <label htmlFor="analytics-refresh-interval">Autoactualización</label>
         <select
+         id="analytics-refresh-interval"
          value={interval}
          onChange={(event) =>
           setIntervalValue(event.target.value as RefreshInterval)
          }
-         className="rounded-full border border-[#d9d9d9] bg-white px-4 py-2 text-sm font-semibold text-[#000000]"
+         className={`${design.control} w-auto`}
         >
          <option value="off">Apagado</option>
          <option value="30">30 segundos</option>
          <option value="60">60 segundos</option>
          <option value="120">2 minutos</option>
         </select>
-       </label>
+       </div>
       )}
 
-      <button
-       type="button"
-       onClick={refreshNow}
-       disabled={isPending}
-       className="btn-secondary disabled:cursor-not-allowed disabled:opacity-60"
-      >
-       {isPending ? "Actualizando..." : "Actualizar ahora"}
-      </button>
+      <AdminButton variant="outline" onClick={refreshNow} busy={isPending} busyLabel="Actualizando...">Actualizar ahora</AdminButton>
      </div>
     )}
    </div>

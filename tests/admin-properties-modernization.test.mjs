@@ -35,7 +35,9 @@ test("property actions use a portal menu and deliberate destructive dialog", asy
   assert.match(menu, /ArrowDown/);
   assert.match(menu, /Escape/);
   assert.match(menu, /pointerdown/);
-  assert.match(actions, /AdminActionDialog/);
+  assert.match(actions, /AdminDialog/);
+  assert.match(actions, /initialFocus=\{cancel\}/);
+  assert.match(actions, /returnFocus=\{trigger\}/);
   assert.match(actions, /Eliminar propiedad/);
   assert.match(actions, /Ver en sitio/);
   assert.match(actions, /Enlace privado de visita/);

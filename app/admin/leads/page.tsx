@@ -1,6 +1,10 @@
+import design from "@/components/admin/AdminDesign.module.css";
+import { AdminMetricCard, AdminSectionNav } from "@/components/admin/AdminDesign";
+import { LeadStatus, SourceBadge } from "@/app/admin/leads/LeadBadges";
+import styles from "@/app/admin/leads/LeadWorkspace.module.css";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Building2, CalendarClock, ExternalLink, Mail, Phone, UsersRound } from "lucide-react";
+import { Building2, CalendarClock, CalendarDays, ContactRound, MessagesSquare, UserPlus, ExternalLink, Mail, Phone, UsersRound } from "lucide-react";
 import { AdminActionsMenu } from "@/components/admin/AdminActionsMenu";
 import { LeadsPagination } from "@/components/admin/LeadsPagination";
 import { LeadsExportControl } from "@/components/admin/LeadsExportControl";
@@ -12,7 +16,6 @@ import {
   getCanonicalLeadDirectory,
   normalizeCanonicalLeadFilters,
   resolveCanonicalLeadPropertyFilter,
-  type CanonicalLeadSourceType,
 } from "@/lib/admin/queries/canonical-leads";
 import {
   UNIFIED_STATUS_LABELS,
@@ -26,21 +29,6 @@ type PageSearchParams = Record<string, string | string[] | undefined>;
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("es-PR", { timeZone: "America/Puerto_Rico", dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
-}
-
-function SourceBadge({ source }: { source: CanonicalLeadSourceType }) {
-  return <span className="inline-flex rounded-full border border-[#d9d9d9] bg-[#f8f8f8] px-2.5 py-1 text-xs font-semibold text-[#334155]">{CANONICAL_LEAD_SOURCE_LABELS[source]}</span>;
-}
-
-function statusClasses(status: string) {
-  return {
-    new: "border-sky-200 bg-sky-50 text-sky-800",
-    active: "border-emerald-200 bg-emerald-50 text-emerald-800",
-    on_hold: "border-amber-200 bg-amber-50 text-amber-900",
-    closed: "border-slate-200 bg-slate-100 text-slate-700",
-    do_not_contact: "border-red-200 bg-red-50 text-red-800",
-    archived: "border-slate-200 bg-slate-100 text-slate-700",
-  }[status] ?? "border-slate-200 bg-slate-50 text-slate-700";
 }
 
 function directoryHref(filters: UnifiedDirectoryFilters, page: number) {
@@ -66,7 +54,7 @@ function LeadResultCard({ item }: { item: UnifiedDirectoryItem }) {
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="break-words text-base font-semibold text-slate-950">{title}</h3>
-          <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${statusClasses(item.status)}`}>{UNIFIED_STATUS_LABELS[item.status as keyof typeof UNIFIED_STATUS_LABELS] ?? item.status}</span>
+          <LeadStatus status={item.status} label={UNIFIED_STATUS_LABELS[item.status as keyof typeof UNIFIED_STATUS_LABELS] ?? item.status} />
           {isCase && <span className="inline-flex rounded-full border border-[#d4af37]/30 bg-[#d4af37]/15 px-2.5 py-1 text-xs font-semibold text-[#725900]">Caso · {item.personCount} personas</span>}
         </div>
         {isCase && <p className="mt-1 break-words text-sm text-slate-600">{item.name}</p>}
@@ -86,8 +74,8 @@ function LeadResultCard({ item }: { item: UnifiedDirectoryItem }) {
         {item.nextFollowUpAt ? <p className="font-semibold text-amber-800">Seguimiento<br />{formatDate(item.nextFollowUpAt)}</p> : <p>Sin seguimiento programado</p>}
       </div>
       <div className="lead-directory-actions">
-        <Link aria-label={`Abrir ${isCase ? "caso" : "lead"} de ${title}`} className="property-edit-action" href={href}>Ver detalles <ExternalLink aria-hidden="true" size={15} /></Link>
-        <AdminActionsMenu compact label={`Acciones de ${title}`}>
+        <Link aria-label={`Abrir ${isCase ? "caso" : "lead"} de ${title}`} className={design.button} data-variant="outline" href={href}>Ver detalles <ExternalLink aria-hidden="true" size={15} /></Link>
+        <AdminActionsMenu compact appearance="workspace" label={`Acciones de ${title}`}>
           <Link role="menuitem" className="admin-actions-item" href={href}><span aria-hidden="true"><ExternalLink size={17} /></span><span>Ver detalle</span></Link>
           {item.email && <a role="menuitem" className="admin-actions-item" href={`mailto:${item.email}`}><span aria-hidden="true"><Mail size={17} /></span><span>Enviar correo</span></a>}
           {item.phone && <a role="menuitem" className="admin-actions-item" href={`tel:${item.phone.replace(/[^+\d]/g, "")}`}><span aria-hidden="true"><Phone size={17} /></span><span>Llamar</span></a>}
@@ -146,16 +134,20 @@ export default async function AdminLeadsPage({ searchParams }: { searchParams: P
   return (
     <AdminPageShell>
       <AdminPageHeader
-        actions={<><LeadsExportControl query={directoryHref({ ...filters, showIndividuals: false }, 1).split("?")[1] ?? ""} operational={!filters.showIndividuals} /><Link className="btn-primary" href="/admin/leads/seguimientos">Centro de seguimientos</Link></>}
+        actions={<><LeadsExportControl query={directoryHref({ ...filters, showIndividuals: false }, 1).split("?")[1] ?? ""} operational={!filters.showIndividuals} /><Link className={design.button} data-variant="primary" href="/admin/leads/seguimientos">Centro de seguimientos</Link></>}
         breadcrumbs={[{ href: "/admin", label: "Admin" }, { label: "Leads" }]}
         description="Personas y casos compartidos en un solo directorio operacional. Las identidades canónicas permanecen separadas."
         eyebrow="Relaciones con clientes" title="Leads"
       />
       {failed ? <section className="surface-card border-l-4 border-red-500 p-6" role="alert"><h2 className="text-lg font-semibold">No se pudo cargar el directorio</h2><p className="mt-2 text-sm text-[#4d4d4d]">Intenta nuevamente. No se modificó ningún dato.</p></section> : <>
-        <section aria-label="Resumen de leads" className="lead-directory-summary">
-          {[["Identidades", reference.summary.total, "Personas activas"], ["Nuevos hoy", reference.summary.newToday, "Ingresos recientes"], ["Últimos 7 días", reference.summary.newLast7Days, "Personas recientes"], ["Registro prioritario", reference.summary.withPriorityRegistration, "Con esta fuente"], ["Múltiples interacciones", reference.summary.withMultipleInteractions, "Más de un formulario"]].map(([label, value, detail]) => <div key={String(label)}><p>{label}</p><strong>{value}</strong><small>{detail}</small></div>)}
+        <section aria-label="Resumen de leads" className={styles.metrics}>
+          <AdminMetricCard label="Identidades" value={reference.summary.total} detail="Personas activas" icon={<UsersRound />} />
+          <AdminMetricCard label="Nuevos hoy" value={reference.summary.newToday} detail="Ingresos recientes" icon={<UserPlus />} />
+          <AdminMetricCard label="Últimos 7 días" value={reference.summary.newLast7Days} detail="Personas recientes" icon={<CalendarDays />} />
+          <AdminMetricCard label="Registro prioritario" value={reference.summary.withPriorityRegistration} detail="Con esta fuente" icon={<ContactRound />} />
+          <AdminMetricCard label="Múltiples interacciones" value={reference.summary.withMultipleInteractions} detail="Más de un formulario" icon={<MessagesSquare />} />
         </section>
-        <section className="lead-filter-bar">
+        <section className="lead-filter-bar space-y-4">
           {selectedProperty && (
             <div
               className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3"
@@ -181,19 +173,21 @@ export default async function AdminLeadsPage({ searchParams }: { searchParams: P
               La propiedad seleccionada no está disponible para filtrar.
             </div>
           )}
-          <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="Vista del directorio">
-            <Link className={!filters.showIndividuals ? "btn-primary" : "btn-secondary"} href={directoryHref({ ...filters, showIndividuals: false }, 1)}>Vista operativa</Link>
-            <Link className={filters.showIndividuals ? "btn-primary" : "btn-secondary"} href={directoryHref({ ...filters, showIndividuals: true }, 1)}>Mostrar personas individuales</Link>
+          <div className="mb-5">
+            <AdminSectionNav label="Vista del directorio" variant="segmented">
+              <Link aria-current={!filters.showIndividuals ? "page" : undefined} href={directoryHref({ ...filters, showIndividuals: false }, 1)}>Vista operativa</Link>
+              <Link aria-current={filters.showIndividuals ? "page" : undefined} href={directoryHref({ ...filters, showIndividuals: true }, 1)}>Mostrar personas individuales</Link>
+            </AdminSectionNav>
           </div>
-          <form action="/admin/leads" className="grid gap-4 lg:grid-cols-6" method="get">
+          <form action="/admin/leads" className={styles.filters} method="get">
             {filters.showIndividuals && <input name="individuals" type="hidden" value="1" />}
-            <label className="lg:col-span-2"><span className="mb-2 block text-sm font-semibold">Buscar</span><input className="input-field w-full" defaultValue={filters.search} maxLength={320} name="q" placeholder="Nombre, correo, teléfono o propiedad" type="search" /></label>
-            <label><span className="mb-2 block text-sm font-semibold">Estado</span><select className="input-field w-full" defaultValue={filters.status} name="status"><option value="all">Todos</option>{Object.entries(UNIFIED_STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-            <label><span className="mb-2 block text-sm font-semibold">Fuente</span><select className="input-field w-full" defaultValue={filters.source} name="source"><option value="all">Todas</option>{Object.entries(CANONICAL_LEAD_SOURCE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-            <label><span className="mb-2 block text-sm font-semibold">Propiedad</span><select className="input-field w-full" defaultValue={filters.propertyId ?? ""} name="property"><option value="">Todas</option>{propertyOptions.map((property) => <option key={property.id} value={property.id}>{property.title}</option>)}</select></label>
-            <label><span className="mb-2 block text-sm font-semibold">Fecha</span><select className="input-field w-full" defaultValue={filters.range} name="range"><option value="all">Todo</option><option value="today">Hoy</option><option value="7d">7 días</option><option value="30d">30 días</option></select></label>
-            <label><span className="mb-2 block text-sm font-semibold">Orden</span><select className="input-field w-full" defaultValue={filters.sort} name="sort"><option value="recent">Más recientes</option><option value="oldest">Más antiguos</option><option value="name_asc">Nombre A–Z</option><option value="name_desc">Nombre Z–A</option></select></label>
-            <div className="flex flex-wrap items-end gap-3 lg:col-span-5"><button className="btn-primary" type="submit">Aplicar filtros</button><Link className="btn-secondary" href="/admin/leads">Limpiar</Link></div>
+            <label><span className="mb-2 block text-sm font-semibold">Buscar</span><input className={`${design.control} w-full`} defaultValue={filters.search} maxLength={320} name="q" placeholder="Nombre, correo, teléfono o propiedad" type="search" /></label>
+            <label><span className="mb-2 block text-sm font-semibold">Estado</span><select className={`${design.control} w-full`} defaultValue={filters.status} name="status"><option value="all">Todos</option>{Object.entries(UNIFIED_STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+            <label><span className="mb-2 block text-sm font-semibold">Fuente</span><select className={`${design.control} w-full`} defaultValue={filters.source} name="source"><option value="all">Todas</option>{Object.entries(CANONICAL_LEAD_SOURCE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+            <label><span className="mb-2 block text-sm font-semibold">Propiedad</span><select className={`${design.control} w-full`} defaultValue={filters.propertyId ?? ""} name="property"><option value="">Todas</option>{propertyOptions.map((property) => <option key={property.id} value={property.id}>{property.title}</option>)}</select></label>
+            <label><span className="mb-2 block text-sm font-semibold">Fecha</span><select className={`${design.control} w-full`} defaultValue={filters.range} name="range"><option value="all">Todo</option><option value="today">Hoy</option><option value="7d">7 días</option><option value="30d">30 días</option></select></label>
+            <label><span className="mb-2 block text-sm font-semibold">Orden</span><select className={`${design.control} w-full`} defaultValue={filters.sort} name="sort"><option value="recent">Más recientes</option><option value="oldest">Más antiguos</option><option value="name_asc">Nombre A–Z</option><option value="name_desc">Nombre Z–A</option></select></label>
+            <div><button className={design.button} data-variant="primary" type="submit">Aplicar filtros</button><Link className={design.button} data-variant="outline" href="/admin/leads">Limpiar</Link></div>
           </form>
         </section>
         <section className="lead-directory-surface">

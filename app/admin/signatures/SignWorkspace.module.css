@@ -1,0 +1,94 @@
+.workspace { min-inline-size: 0; overflow-wrap: anywhere; }
+.workspace :global(.admin-page-header) { padding: clamp(1rem, 1.65vw, 1.5rem); }
+.workspace :global(.signature-document-row),
+.workspace :global(.surface-card) {
+  min-inline-size: 0;
+  background-color: var(--admin-surface);
+  border-color: var(--admin-border);
+  border-radius: var(--admin-radius-card);
+  box-shadow: var(--admin-shadow-card);
+}
+.workspace :where(label, fieldset, form, article, dl, dd, select, input) { min-inline-size: 0; }
+.workspace :where(input, select, textarea) { max-inline-size: 100%; }
+.workspace :global(.signature-directory-toolbar) { grid-template-columns: minmax(0, 1fr); }
+.workspace :global(.signature-directory-toolbar) > nav { grid-column: 1 / -1; }
+@media (min-width: 48rem) {
+  .workspace :global(.signature-directory-toolbar) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.workspace :global(.signature-lifecycle-tabs) a[aria-current="page"],
+.workspace :global(.signature-lifecycle-mobile-menu) a[aria-current="page"] {
+  background: var(--admin-selected);
+  color: var(--admin-primary-hover);
+  box-shadow: inset 0 -2px var(--admin-primary);
+}
+.workspace :global(.signature-upload-zone):focus-within {
+  outline: var(--admin-focus-width) solid var(--admin-focus);
+  outline-offset: var(--admin-focus-offset);
+}
+.workspace :global(.signature-workflow-progress) { padding: var(--admin-space-3); }
+.workspace progress { accent-color: var(--admin-primary); }
+.workspace :global(.signature-document-workspace) { grid-template-columns: minmax(0, 1fr); }
+.workspace :global(.signature-document-canvas-scroll) { overflow-x: auto; }
+.workspace :global(.signature-field-palette),
+.workspace :global(.signature-field-properties) { border-color: var(--admin-border); }
+.workspace :global(.signature-properties-section) h3 { color: var(--admin-navy); }
+.workspace :global(.signature-field-tool):hover:not(:disabled) { background: var(--admin-hover); }
+.workspace :global(.signature-field-tool-group) {
+  grid-column: 1 / -1;
+  font-size: .8125rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+  color: var(--admin-navy);
+  border-block-start: var(--admin-border-width) solid var(--admin-border);
+}
+.workspace :global(.signature-owner-context) {
+  margin-block-start: .375rem;
+  padding: .375rem 0;
+  background: transparent;
+  border-block-end: 0;
+}
+.workspace :global(.signature-field-tool) {
+  gap: .375rem;
+  padding-inline: .25rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.workspace :global(.signature-field-tool) svg { flex-shrink: 0; }
+.workspace :global(.signature-owner-context) select { text-overflow: ellipsis; }
+.workspace :global(.signature-field-tool):focus-visible,
+.workspace :global(.signature-owner-context) select:focus-visible {
+  outline: var(--admin-focus-width) solid var(--admin-focus);
+  outline-offset: -2px;
+}
+@media (min-width: 48rem) {
+  .workspace :global(.signature-field-tools) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin-block-start: 0;
+  }
+  .workspace :global(.signature-field-tool) {
+    min-block-size: clamp(2.125rem, 4dvh, 2.5rem);
+    padding-block: .125rem;
+  }
+  .workspace :global(.signature-field-palette) { padding: .5rem .625rem; }
+}
+@media (min-width: 80rem) and (max-height: 51rem) {
+  .workspace :global(.signature-field-tool) { min-block-size: 2rem; }
+  .workspace :global(.signature-field-tool-group) { line-height: 1.25rem; }
+  .workspace :global(.signature-field-palette) h2 { margin-block-start: 0; }
+}
+@media (pointer: coarse) {
+  .workspace :global(.signature-field-tool) { min-block-size: 2.75rem; }
+}
+@media (min-width: 80rem) {
+  .workspace :global(.signature-field-editor-layout) { min-height: auto; }
+  .workspace :global(.signature-field-palette) {
+    max-block-size: max(20rem, 100dvh - 4.5rem);
+    overflow-y: auto;
+  }
+}
+@media (max-width: 47.99rem) {
+  .workspace :global(.admin-page-header) > div { flex-direction: column; align-items: stretch; }
+  .workspace :global(.admin-page-actions) { flex-wrap: wrap; }
+  .workspace :global(.signature-document-row) { gap: var(--admin-space-3); }
+}

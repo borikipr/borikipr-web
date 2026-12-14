@@ -1,10 +1,12 @@
+import design from "@/components/admin/AdminDesign.module.css";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Eye, ImageIcon, MapPin, Quote, Star } from "lucide-react";
 import AdminAlert from "@/components/admin/AdminAlert";
 import { AdminPageHeader, AdminPageShell } from "@/components/admin/AdminPageShell";
-import { EmptyState, SummaryCard } from "@/components/admin/AdminUI";
+import { EmptyState } from "@/components/admin/AdminUI";
+import { AdminMetricCard } from "@/components/admin/AdminDesign";
 import StatusBadge from "@/components/admin/StatusBadge";
 import { getAdminAccessContext } from "@/lib/admin/access-context";
 import { getAdminTestimonios } from "@/lib/admin/testimonios-queries";
@@ -42,7 +44,7 @@ export default async function AdminTestimoniosPage({
           actions={
             <>
               <TestimonioTipoFilter currentTipo={params.tipo} />
-              {canManage ? <Link href="/admin/testimonios/nuevo" className="btn-primary">
+              {canManage ? <Link href="/admin/testimonios/nuevo" className={design.button} data-variant="primary">
                 Nuevo testimonio
               </Link> : null}
             </>
@@ -50,7 +52,7 @@ export default async function AdminTestimoniosPage({
         />
 
         {params.ok && (
-          <AdminAlert variant="success">
+          <AdminAlert tone="positive" announce="polite">
             {params.ok === "created" && "Testimonio creado correctamente."}
             {params.ok === "updated" && "Cambios guardados correctamente."}
             {params.ok === "deleted" && "Testimonio eliminado correctamente."}
@@ -58,15 +60,15 @@ export default async function AdminTestimoniosPage({
         )}
 
         <section className="testimonial-summary-grid" aria-label="Resumen de testimonios">
-          <SummaryCard label="Total" value={testimonios.length} detail="Testimonios en este filtro" />
-          <SummaryCard label="Publicados" value={publicados} detail="Visibles en el website" />
-          <SummaryCard label="Destacados" value={destacados} detail="Con mayor prioridad" />
-          <SummaryCard label="Con imagen" value={conImagen} detail="Listos para presentación" />
+          <AdminMetricCard icon={<Quote />} label="Total" value={testimonios.length} detail="Testimonios en este filtro" />
+          <AdminMetricCard icon={<Eye />} label="Publicados" value={publicados} detail="Visibles en el website" />
+          <AdminMetricCard icon={<Star />} label="Destacados" value={destacados} detail="Con mayor prioridad" />
+          <AdminMetricCard icon={<ImageIcon />} label="Con imagen" value={conImagen} detail="Listos para presentación" />
         </section>
 
         <div className="testimonial-directory-surface">
           {testimonios.length === 0 ? (
-            <EmptyState title="No hay testimonios todavía" description={canManage ? "Añade el primer testimonio para comenzar a mostrar la experiencia de tus clientes." : "No hay testimonios disponibles para consultar."} action={canManage ? <Link href="/admin/testimonios/nuevo" className="btn-primary">Nuevo testimonio</Link> : undefined} />
+            <EmptyState title="No hay testimonios todavía" description={canManage ? "Añade el primer testimonio para comenzar a mostrar la experiencia de tus clientes." : "No hay testimonios disponibles para consultar."} action={canManage ? <Link href="/admin/testimonios/nuevo" className={design.button} data-variant="primary">Nuevo testimonio</Link> : undefined} />
           ) : (
             <div className="testimonial-directory-list">
               {testimonios.map((item) => (
@@ -83,17 +85,17 @@ export default async function AdminTestimoniosPage({
                       )}
                     </div>
                     <div className="min-w-0">
-                      <h2 className="truncate font-semibold text-slate-950">{item.nombre}</h2>
-                      <p className="mt-1 flex items-center gap-1 text-sm text-slate-500"><MapPin aria-hidden="true" size={14} />{item.ubicacion || "Sin ubicación"}</p>
+                      <h2 className="[overflow-wrap:anywhere] font-semibold text-slate-950">{item.nombre}</h2>
+                      <p className="mt-1 flex items-center gap-1 [overflow-wrap:anywhere] text-sm text-slate-600"><MapPin aria-hidden="true" size={14} />{item.ubicacion || "Sin ubicación"}</p>
                     </div>
                   </div>
 
                   <div className="testimonial-directory-content">
-                    <p className="line-clamp-2 text-sm leading-relaxed text-slate-700">{item.texto}</p>
+                    <p className="[overflow-wrap:anywhere] text-sm leading-relaxed text-slate-700">{item.texto}</p>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <StatusBadge variant={item.tipo === "comprador" ? "blue" : "gold"}>{item.tipo === "comprador" ? "Comprador" : "Vendedor"}</StatusBadge>
-                      <StatusBadge variant={item.activo ? "green" : "gray"}>{item.activo ? "Publicado" : "Oculto"}</StatusBadge>
-                      {item.destacado ? <StatusBadge variant="outline"><Star aria-hidden="true" size={12} className="mr-1 fill-current text-[#b68d13]" />Destacado</StatusBadge> : null}
+                      <StatusBadge tone={item.tipo === "comprador" ? "info" : "neutral"}>{item.tipo === "comprador" ? "Comprador" : "Vendedor"}</StatusBadge>
+                      <StatusBadge tone={item.activo ? "positive" : "neutral"}>{item.activo ? "Publicado" : "Oculto"}</StatusBadge>
+                      {item.destacado ? <StatusBadge tone="pending"><Star aria-hidden="true" size={12} className="mr-1 fill-current text-[#b68d13]" />Destacado</StatusBadge> : null}
                     </div>
                   </div>
 
@@ -103,8 +105,8 @@ export default async function AdminTestimoniosPage({
                   </div>
 
                   {canManage ? <div className="testimonial-directory-actions">
-                    <Link href={`/admin/testimonios/${item.id}/editar`} className="btn-secondary">Editar</Link>
-                    <TestimonioRowActions id={item.id} activoActual={item.activo} destacadoActual={item.destacado} />
+                    <Link href={`/admin/testimonios/${item.id}/editar`} className={design.button} data-variant="outline">Editar</Link>
+                    <TestimonioRowActions nombre={item.nombre} id={item.id} activoActual={item.activo} destacadoActual={item.destacado} />
                   </div> : null}
                 </article>
               ))}

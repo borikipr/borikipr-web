@@ -27,6 +27,8 @@ async function openFixture(page: Page, query = "?view=dashboard") {
 }
 
 async function showRoute(page: Page, route: string) {
+  // The fixture's HTML can arrive before App Router connects pushState to usePathname.
+  await page.waitForFunction(() => window.history.pushState !== History.prototype.pushState);
   await page.evaluate((href) => window.history.pushState({}, "", href), route);
 }
 

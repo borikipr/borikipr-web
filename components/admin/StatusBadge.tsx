@@ -1,3 +1,6 @@
+import type { ReactNode } from "react";
+import type { AdminTone } from "./AdminDesign";
+
 type Variant =
   | "blue"
   | "gold"
@@ -8,8 +11,10 @@ type Variant =
   | "outline";
 
 type Props = {
-  children: React.ReactNode;
+  children: ReactNode;
   variant?: Variant;
+  tone?: AdminTone;
+  icon?: ReactNode;
 };
 
 function getClasses(variant: Variant) {
@@ -36,7 +41,13 @@ function getClasses(variant: Variant) {
 export default function StatusBadge({
   children,
   variant = "outline",
+  tone,
+  icon,
 }: Props) {
+  if (tone) {
+    return <span data-admin-tone={tone} data-admin-part="badge">{icon && <span aria-hidden="true">{icon}</span>}{children}</span>;
+  }
+
   return (
     <span
       className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${getClasses(

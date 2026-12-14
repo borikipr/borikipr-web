@@ -88,8 +88,8 @@ export default function MediaDropZone({ purpose, multiple, title, instructions, 
         <span className="text-sm font-semibold text-[#11518b]">{multiple ? "Arrastra imágenes o videos aquí" : "Arrastra la imagen aquí"}</span>
         <span className="mt-1 text-sm text-slate-500">o selecciona desde tu dispositivo</span>
         <span className="btn-secondary pointer-events-none mt-3 px-4 py-2 text-sm">Seleccionar {multiple ? "archivos" : "archivo"}</span>
-        <input ref={inputRef} className="sr-only" type="file" accept={accept} multiple={multiple} onChange={(event) => { if (event.target.files) selectFiles(event.target.files); event.currentTarget.value = ""; }} />
       </div>
+      <input ref={inputRef} hidden aria-label={multiple ? "Archivos multimedia" : "Archivo multimedia"} type="file" accept={accept} multiple={multiple} onChange={(event) => { if (event.target.files) selectFiles(event.target.files); event.currentTarget.value = ""; }} />
       {items.length > 0 && <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Archivos seleccionados">
         {items.map((item) => <article key={item.id} className="overflow-hidden rounded-lg border border-slate-200 bg-white">
           {isVideo(item.file) ? <video src={item.previewUrl} className="h-32 w-full bg-black object-cover" muted playsInline /> : <div className="relative h-32 w-full"><Image src={item.previewUrl} alt="" fill unoptimized className="object-cover" /></div>}

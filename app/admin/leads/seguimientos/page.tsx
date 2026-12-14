@@ -1,3 +1,8 @@
+import { requireModulePageAccess } from "@/lib/admin/page-access";
+import design from "@/components/admin/AdminDesign.module.css";
+import { AdminMetricCard, AdminSectionNav } from "@/components/admin/AdminDesign";
+import { LeadStatus, SourceBadge } from "@/app/admin/leads/LeadBadges";
+import styles from "@/app/admin/leads/LeadWorkspace.module.css";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
@@ -14,7 +19,6 @@ import { AdminPageHeader, AdminPageShell } from "@/components/admin/AdminPageShe
 import { getAdminSessionUser } from "@/lib/admin/auth";
 import {
   CANONICAL_LEAD_SOURCE_LABELS,
-  type CanonicalLeadSourceType,
 } from "@/lib/admin/queries/canonical-leads";
 import {
   FOLLOW_UP_BUCKET_LABELS,
@@ -86,10 +90,6 @@ function dateTimeLocal(value: string | null) {
   return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
 }
 
-function SourceBadge({ source }: { source: CanonicalLeadSourceType }) {
-  return <span className="inline-flex rounded-full border border-[#d9d9d9] bg-[#f8f8f8] px-2.5 py-1 text-xs font-semibold text-[#334155]">{CANONICAL_LEAD_SOURCE_LABELS[source]}</span>;
-}
-
 function followUpHref(
   filters: LeadFollowUpFilters,
   overrides: Partial<{
@@ -117,31 +117,31 @@ function followUpHref(
 
 function SummaryCard({
   bucket,
+  current,
   count,
   href,
 }: {
   bucket: FollowUpBucket;
+  current: boolean;
   count: number;
   href: string;
 }) {
   return (
-    <Link className="surface-card block p-4 transition hover:border-[#d4af37]" href={href}>
-      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#d4af37]">{FOLLOW_UP_BUCKET_LABELS[bucket]}</p>
-      <p className="mt-2 text-2xl font-bold text-[#000000]">{count}</p>
-      <p className="mt-1 text-sm text-[#4d4d4d]">Registros operacionales</p>
+    <Link className="surface-card" aria-current={current ? "page" : undefined} href={href}>
+      <AdminMetricCard label={FOLLOW_UP_BUCKET_LABELS[bucket]} value={count} icon={<CalendarClock />} detail="Registros operacionales" />
     </Link>
   );
 }
 
-function LeadCard({ lead }: { lead: LeadFollowUpItem }) {
+function LeadCard({ lead, canManage }: { lead: LeadFollowUpItem; canManage: boolean }) {
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+    <article className="surface-card p-4">
       <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(220px,0.65fr)_minmax(280px,0.8fr)]">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="min-w-0 break-words text-lg font-semibold text-[#000000]">{lead.name}</h3>
             {lead.entityType === "group" && <span className="rounded-full bg-[#d4af37]/20 px-2.5 py-1 text-xs font-semibold">Caso · {lead.memberNames.length} personas</span>}
-            <span className="rounded-full bg-[#11518b]/10 px-2.5 py-1 text-xs font-semibold text-[#11518b]">{STATUS_LABELS[lead.status]}</span>
+            <LeadStatus status={lead.status} label={STATUS_LABELS[lead.status]} />
           </div>
           <div className="mt-2 space-y-1 text-sm text-[#4d4d4d]">
             {lead.email && <p className="break-all">{lead.email}</p>}
@@ -167,20 +167,20 @@ function LeadCard({ lead }: { lead: LeadFollowUpItem }) {
         </dl>
 
         <div className="min-w-0 space-y-3">
-          <form action={lead.entityType === "group" ? updateLeadGroupAction : setFollowUpFromCenterAction} className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+          {canManage && (<form action={lead.entityType === "group" ? updateLeadGroupAction : setFollowUpFromCenterAction} className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
             <input name={lead.entityType === "group" ? "group_id" : "lead_id"} type="hidden" value={lead.id} />
             <input name="operation_key" type="hidden" value={randomUUID()} />
             {lead.entityType === "group" && <input name="intent" type="hidden" value="follow_up" />}
             <label className="sr-only" htmlFor={`follow-up-${lead.id}`}>Próximo seguimiento para {lead.name}</label>
-            <input className="input-field min-w-0 w-full" defaultValue={dateTimeLocal(lead.nextFollowUpAt)} id={`follow-up-${lead.id}`} name="next_follow_up_at" type="datetime-local" />
-            <button className="btn-secondary px-4 py-2 text-sm" type="submit">Guardar</button>
-          </form>
+            <input className={`${design.control} min-w-0 w-full`} defaultValue={dateTimeLocal(lead.nextFollowUpAt)} id={`follow-up-${lead.id}`} name="next_follow_up_at" type="datetime-local" />
+            <button className={design.button} data-variant="outline" type="submit">Guardar</button>
+          </form>)}
           <div className="flex flex-wrap gap-2">
-            <form action={lead.entityType === "group" ? updateLeadGroupAction : markContactedFromCenterAction}>
+            {canManage && <><form action={lead.entityType === "group" ? updateLeadGroupAction : markContactedFromCenterAction}>
               <input name={lead.entityType === "group" ? "group_id" : "lead_id"} type="hidden" value={lead.id} />
               <input name="operation_key" type="hidden" value={randomUUID()} />
               {lead.entityType === "group" && <input name="intent" type="hidden" value="contacted" />}
-              <button className="btn-primary inline-flex items-center gap-2 px-4 py-2 text-sm" type="submit"><PhoneCall aria-hidden="true" className="h-4 w-4" />Marcar contactado</button>
+              <button className={design.button} data-variant="primary" type="submit"><PhoneCall aria-hidden="true" className="h-4 w-4" />Marcar contactado</button>
             </form>
             {lead.nextFollowUpAt && (
               <form action={lead.entityType === "group" ? updateLeadGroupAction : setFollowUpFromCenterAction}>
@@ -188,10 +188,10 @@ function LeadCard({ lead }: { lead: LeadFollowUpItem }) {
                 <input name="operation_key" type="hidden" value={randomUUID()} />
                 {lead.entityType === "group" && <input name="intent" type="hidden" value="follow_up" />}
                 <input name="next_follow_up_at" type="hidden" value="" />
-                <button className="btn-secondary px-4 py-2 text-sm" type="submit">Limpiar seguimiento</button>
+                <button className={design.button} data-variant="outline" type="submit">Limpiar seguimiento</button>
               </form>
-            )}
-            <Link className="btn-secondary inline-flex items-center gap-2 px-4 py-2 text-sm" href={lead.entityType === "group" ? `/admin/leads/casos/${lead.id}` : `/admin/leads/${lead.id}`}>{lead.entityType === "group" ? "Abrir Caso 360" : "Abrir Lead 360"}<ExternalLink aria-hidden="true" className="h-4 w-4" /></Link>
+            )}</>}
+            <Link className={design.button} data-variant="outline" href={lead.entityType === "group" ? `/admin/leads/casos/${lead.id}` : `/admin/leads/${lead.id}`}>{lead.entityType === "group" ? "Abrir Caso 360" : "Abrir Lead 360"}<ExternalLink aria-hidden="true" className="h-4 w-4" /></Link>
           </div>
         </div>
       </div>
@@ -202,6 +202,8 @@ function LeadCard({ lead }: { lead: LeadFollowUpItem }) {
 export default async function LeadFollowUpCenterPage({ searchParams }: { searchParams: Promise<PageSearchParams> }) {
   const user = await getAdminSessionUser();
   if (!user) redirect("/admin/login");
+  const access = await requireModulePageAccess("leads");
+  const canManage = access.isAdminBaseline || access.moduleAccess.get("leads") === "manage";
   const params = await searchParams;
   const filters = normalizeLeadFollowUpFilters(params);
   const success = typeof params.ok === "string" ? params.ok.slice(0, 120) : null;
@@ -248,7 +250,7 @@ export default async function LeadFollowUpCenterPage({ searchParams }: { searchP
   return (
     <AdminPageShell>
       <AdminPageHeader
-        actions={<Link className="btn-secondary" href="/admin/leads">Volver al directorio</Link>}
+        actions={<Link className={design.button} data-variant="outline" href="/admin/leads">Volver al directorio</Link>}
         breadcrumbs={[{ href: "/admin", label: "Admin" }, { href: "/admin/leads", label: "Leads" }, { label: "Seguimientos" }]}
         description="Una vista diaria, sin duplicar personas, para priorizar contactos y abrir el expediente Lead 360 correspondiente."
         eyebrow="Trabajo diario"
@@ -257,25 +259,25 @@ export default async function LeadFollowUpCenterPage({ searchParams }: { searchP
         <p className="mt-3 flex max-w-3xl items-start gap-2 text-sm text-[#4d4d4d]"><Clock3 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#11518b]" />Hoy se calcula en America/Puerto_Rico. Un seguimiento pasa a vencido al superar su hora programada.</p>
       </AdminPageHeader>
 
-      <section className="surface-card p-4"><div className="flex flex-wrap gap-2" role="group" aria-label="Vista de seguimientos"><Link className={!filters.showIndividuals ? "btn-primary" : "btn-secondary"} href={followUpHref(filters, { page: 1, showIndividuals: false })}>Vista operativa</Link><Link className={filters.showIndividuals ? "btn-primary" : "btn-secondary"} href={followUpHref(filters, { page: 1, showIndividuals: true })}>Mostrar personas individuales</Link></div><p className="mt-3 text-sm text-[#4d4d4d]">La vista operativa usa el seguimiento propio del caso y oculta las tareas individuales de sus miembros para evitar trabajo duplicado.</p></section>
+      <section className="surface-card p-4"><AdminSectionNav label="Vista de seguimientos" variant="segmented"><Link aria-current={!filters.showIndividuals ? "page" : undefined} href={followUpHref(filters, { page: 1, showIndividuals: false })}>Vista operativa</Link><Link aria-current={filters.showIndividuals ? "page" : undefined} href={followUpHref(filters, { page: 1, showIndividuals: true })}>Mostrar personas individuales</Link></AdminSectionNav><p className="mt-3 text-sm text-[#4d4d4d]">La vista operativa usa el seguimiento propio del caso y oculta las tareas individuales de sus miembros para evitar trabajo duplicado.</p></section>
 
       {success && <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm font-semibold text-emerald-900" role="status"><CheckCircle2 aria-hidden="true" className="h-5 w-5" />{success}</div>}
       {(error || filters.invalid) && <div className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm font-semibold text-amber-950" role="alert"><AlertCircle aria-hidden="true" className="h-5 w-5" />{error ?? "Se ignoraron filtros no válidos. Revisa tu selección."}</div>}
 
-      <section aria-label="Resumen de seguimientos" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        {(Object.keys(FOLLOW_UP_BUCKET_LABELS) as FollowUpBucket[]).map((bucket) => <SummaryCard bucket={bucket} count={center.summary[bucket]} href={followUpHref(filters, { bucket, page: 1 })} key={bucket} />)}
+      <section aria-label="Resumen de seguimientos" className={styles.metrics}>
+        {(Object.keys(FOLLOW_UP_BUCKET_LABELS) as FollowUpBucket[]).map((bucket) => <SummaryCard current={filters.bucket === bucket} bucket={bucket} count={center.summary[bucket]} href={followUpHref(filters, { bucket, page: 1 })} key={bucket} />)}
       </section>
 
       <section className="surface-card p-5">
-        <form action="/admin/leads/seguimientos" className="grid gap-4 md:grid-cols-2 xl:grid-cols-6" method="get">
+        <form action="/admin/leads/seguimientos" className={styles.filters} method="get">
           {filters.showIndividuals && <input name="individuals" type="hidden" value="1" />}
-          <label className="xl:col-span-2"><span className="mb-2 block text-sm font-semibold">Buscar</span><input className="input-field w-full" defaultValue={filters.search} maxLength={320} name="q" placeholder="Nombre, correo o teléfono" type="search" /></label>
-          <label><span className="mb-2 block text-sm font-semibold">Estado</span><select className="input-field w-full" defaultValue={filters.status} name="status"><option value="all">Todos</option><option value="new">Nuevo</option><option value="active">Activo</option></select></label>
-          <label><span className="mb-2 block text-sm font-semibold">Fuente</span><select className="input-field w-full" defaultValue={filters.source} name="source"><option value="all">Todas</option>{Object.entries(CANONICAL_LEAD_SOURCE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label><span className="mb-2 block text-sm font-semibold">Propiedad</span><select className="input-field w-full" defaultValue={filters.propertyId ?? ""} name="property"><option value="">Todas</option>{center.properties.map((property) => <option key={property.id} value={property.id}>{property.title}</option>)}</select></label>
-          <label><span className="mb-2 block text-sm font-semibold">Grupo</span><select className="input-field w-full" defaultValue={filters.bucket} name="bucket"><option value="all">Todos</option>{Object.entries(FOLLOW_UP_BUCKET_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label><span className="mb-2 block text-sm font-semibold">Orden</span><select className="input-field w-full" defaultValue={filters.sort} name="sort"><option value="urgency">Urgencia</option><option value="newest">Más nuevos</option><option value="oldest_follow_up">Seguimiento más antiguo</option></select></label>
-          <div className="flex flex-wrap items-end gap-3 xl:col-span-5"><button className="btn-primary" type="submit">Aplicar filtros</button><Link className="btn-secondary" href="/admin/leads/seguimientos">Limpiar</Link></div>
+          <label><span className="mb-2 block text-sm font-semibold">Buscar</span><input className={`${design.control} w-full`} defaultValue={filters.search} maxLength={320} name="q" placeholder="Nombre, correo o teléfono" type="search" /></label>
+          <label><span className="mb-2 block text-sm font-semibold">Estado</span><select className={`${design.control} w-full`} defaultValue={filters.status} name="status"><option value="all">Todos</option><option value="new">Nuevo</option><option value="active">Activo</option></select></label>
+          <label><span className="mb-2 block text-sm font-semibold">Fuente</span><select className={`${design.control} w-full`} defaultValue={filters.source} name="source"><option value="all">Todas</option>{Object.entries(CANONICAL_LEAD_SOURCE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <label><span className="mb-2 block text-sm font-semibold">Propiedad</span><select className={`${design.control} w-full`} defaultValue={filters.propertyId ?? ""} name="property"><option value="">Todas</option>{center.properties.map((property) => <option key={property.id} value={property.id}>{property.title}</option>)}</select></label>
+          <label><span className="mb-2 block text-sm font-semibold">Grupo</span><select className={`${design.control} w-full`} defaultValue={filters.bucket} name="bucket"><option value="all">Todos</option>{Object.entries(FOLLOW_UP_BUCKET_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <label><span className="mb-2 block text-sm font-semibold">Orden</span><select className={`${design.control} w-full`} defaultValue={filters.sort} name="sort"><option value="urgency">Urgencia</option><option value="newest">Más nuevos</option><option value="oldest_follow_up">Seguimiento más antiguo</option></select></label>
+          <div><button className={design.button} data-variant="primary" type="submit">Aplicar filtros</button><Link className={design.button} data-variant="outline" href="/admin/leads/seguimientos">Limpiar</Link></div>
         </form>
       </section>
 
@@ -299,7 +301,7 @@ export default async function LeadFollowUpCenterPage({ searchParams }: { searchP
         FOLLOW_UP_SECTIONS.map((section) => (
           <section aria-labelledby={`${section}-heading`} className="surface-card overflow-hidden" key={section}>
             <header className="border-b border-[#eeeeee] bg-[#f8f8f8] px-5 py-4"><div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-xl font-semibold" id={`${section}-heading`}>{SECTION_LABELS[section]}</h2><p className="mt-1 text-sm text-[#4d4d4d]">{SECTION_DESCRIPTIONS[section]}</p></div><span className="rounded-full bg-white px-3 py-1 text-sm font-semibold">{grouped[section].length}</span></div></header>
-            <div className="grid gap-4 p-4 md:p-5">{grouped[section].length > 0 ? grouped[section].map((lead) => <LeadCard key={`${lead.entityType}-${lead.id}`} lead={lead} />) : <p className="py-4 text-sm text-[#6b7280]">{SECTION_EMPTY_MESSAGES[section]}</p>}</div>
+            <div className="grid gap-4 p-4 md:p-5">{grouped[section].length > 0 ? grouped[section].map((lead) => <LeadCard canManage={canManage} key={`${lead.entityType}-${lead.id}`} lead={lead} />) : <p className="py-4 text-sm text-[#6b7280]">{SECTION_EMPTY_MESSAGES[section]}</p>}</div>
           </section>
         ))
       )}
@@ -307,8 +309,8 @@ export default async function LeadFollowUpCenterPage({ searchParams }: { searchP
         <nav aria-label="Paginación de seguimientos" className="surface-card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <p className="text-sm">Página {center.page} de {center.totalPages}</p>
           <div className="flex flex-wrap gap-2">
-            {center.page > 1 && <Link className="btn-secondary" href={followUpHref(filters, { page: center.page - 1 })}>Anterior</Link>}
-            {center.page < center.totalPages && <Link className="btn-secondary" href={followUpHref(filters, { page: center.page + 1 })}>Siguiente</Link>}
+            {center.page > 1 && <Link className={design.button} data-variant="outline" href={followUpHref(filters, { page: center.page - 1 })}>Anterior</Link>}
+            {center.page < center.totalPages && <Link className={design.button} data-variant="outline" href={followUpHref(filters, { page: center.page + 1 })}>Siguiente</Link>}
           </div>
         </nav>
       )}

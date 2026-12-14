@@ -1,8 +1,12 @@
+import type { AdminTone } from "./AdminDesign";
+
 type Variant = "success" | "error" | "info" | "warning";
 
 type Props = {
   children: React.ReactNode;
   variant?: Variant;
+  tone?: AdminTone;
+  announce?: "polite" | "assertive";
 };
 
 function getClasses(variant: Variant) {
@@ -23,9 +27,16 @@ function getClasses(variant: Variant) {
 export default function AdminAlert({
   children,
   variant = "info",
+  tone,
+  announce,
 }: Props) {
+  const role = announce === "assertive" ? "alert" : announce === "polite" ? "status" : undefined;
+  if (tone) {
+    return <div data-admin-tone={tone} data-admin-part="alert" role={role}>{children}</div>;
+  }
   return (
     <div
+      role={role}
       className={`rounded-xl border px-4 py-3 text-sm leading-relaxed ${getClasses(variant)}`}
     >
       {children}

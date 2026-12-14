@@ -1,4 +1,5 @@
 "use client";
+import design from "@/components/admin/AdminDesign.module.css";
 
 import { useRouter } from "next/navigation";
 import { IconFileTypePdf, IconUpload, IconX } from "@tabler/icons-react";
@@ -91,7 +92,7 @@ export default function NewSignatureDraftForm({
           <label>
             <span className="text-sm font-semibold">Título interno</span>
             <input
-              className="mt-2 w-full rounded-xl border border-[#d9d9d9] px-4 py-3"
+              className={`${design.control} mt-2 w-full`}
               maxLength={200}
               name="title"
               required
@@ -100,7 +101,7 @@ export default function NewSignatureDraftForm({
           <label>
             <span className="text-sm font-semibold">Tipo de documento</span>
             <input
-              className="mt-2 w-full rounded-xl border border-[#d9d9d9] px-4 py-3"
+              className={`${design.control} mt-2 w-full`}
               autoComplete="off"
               list="signature-document-type-suggestions"
               maxLength={120}
@@ -209,7 +210,7 @@ export default function NewSignatureDraftForm({
             <label>
               <span className="text-sm font-semibold">Lead 360 (opcional)</span>
               <select
-                className="mt-2 w-full rounded-xl border border-[#d9d9d9] px-4 py-3"
+                className={`${design.control} mt-2 w-full`}
                 name="canonicalLeadId"
                 defaultValue=""
               >
@@ -226,7 +227,7 @@ export default function NewSignatureDraftForm({
                 Caso compartido (opcional)
               </span>
               <select
-                className="mt-2 w-full rounded-xl border border-[#d9d9d9] px-4 py-3"
+                className={`${design.control} mt-2 w-full`}
                 name="leadGroupId"
                 defaultValue=""
               >
@@ -251,7 +252,7 @@ export default function NewSignatureDraftForm({
             <label>
               <span className="text-sm font-semibold">Forma de firma</span>
               <select
-                className="mt-2 w-full rounded-xl border border-[#d9d9d9] px-4 py-3"
+                className={`${design.control} mt-2 w-full`}
                 name="routingMode"
                 defaultValue="parallel"
               >
@@ -263,7 +264,7 @@ export default function NewSignatureDraftForm({
             <label>
               <span className="text-sm font-semibold">Fecha de expiración</span>
               <input
-                className="mt-2 w-full rounded-xl border border-[#d9d9d9] px-4 py-3"
+                className={`${design.control} mt-2 w-full`}
                 min={minimumExpirationDate}
                 name="expiresOn"
                 required
@@ -297,7 +298,7 @@ export default function NewSignatureDraftForm({
           {requiresBrokerSignature && brokerCandidates.length > 1 ? (
             <label className="mt-3 block">
               <span className="text-sm font-semibold">Corredor(a) firmante</span>
-              <select className="mt-2 w-full rounded-xl border border-[#d9d9d9] px-4 py-3" name="brokerCandidateId" required>
+              <select className={`${design.control} mt-2 w-full`} name="brokerCandidateId" required>
                 <option value="">Selecciona un corredor(a)</option>
                 {brokerCandidates.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.name} · Lic. {candidate.licenseNumber}</option>)}
               </select>
@@ -319,7 +320,7 @@ export default function NewSignatureDraftForm({
         </p>
       )}
       <button
-        className="btn-primary"
+        data-variant="primary" className={design.button}
         disabled={busy || !hydrated}
         type="submit"
       >

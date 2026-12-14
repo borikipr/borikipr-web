@@ -1,3 +1,6 @@
+import { requireModulePageAccess } from "@/lib/admin/page-access";
+import design from "@/components/admin/AdminDesign.module.css";
+import { LeadStatus } from "@/app/admin/leads/LeadBadges";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
@@ -44,7 +47,7 @@ function ComparisonCard({ detail }: { detail: Lead360Detail }) {
         <div><dt className="text-xs font-semibold uppercase tracking-[0.1em] text-[#6b7280]">Teléfono</dt><dd className="mt-1 break-words">{detail.identity.phone ?? "Sin teléfono"}</dd></div>
         <div><dt className="text-xs font-semibold uppercase tracking-[0.1em] text-[#6b7280]">Creado</dt><dd className="mt-1">{formatDate(detail.identity.createdAt)}</dd></div>
         <div><dt className="text-xs font-semibold uppercase tracking-[0.1em] text-[#6b7280]">Última actividad</dt><dd className="mt-1">{formatDate(detail.identity.lastActivityAt)}</dd></div>
-        <div><dt className="text-xs font-semibold uppercase tracking-[0.1em] text-[#6b7280]">Estado</dt><dd className="mt-1">{LEAD_STATUS_LABELS[detail.identity.status]}</dd></div>
+        <div><dt className="text-xs font-semibold uppercase tracking-[0.1em] text-[#6b7280]">Estado</dt><dd className="mt-1"><LeadStatus status={detail.identity.status} label={LEAD_STATUS_LABELS[detail.identity.status]} /></dd></div>
         <div><dt className="text-xs font-semibold uppercase tracking-[0.1em] text-[#6b7280]">Próximo seguimiento</dt><dd className="mt-1">{formatDate(detail.identity.nextFollowUpAt)}</dd></div>
       </dl>
 
@@ -108,6 +111,8 @@ export default async function LeadMergeReviewPage({
 }) {
   const username = await getAdminSessionUser();
   if (!username) redirect("/admin/login");
+  const access = await requireModulePageAccess("leads");
+  const canManage = access.isAdminBaseline || access.moduleAccess.get("leads") === "manage";
   const { id, candidateId } = await params;
   if (!UUID_PATTERN.test(id) || !UUID_PATTERN.test(candidateId) || id === candidateId) notFound();
   const comparison = await getLeadMergeComparison(id, candidateId);
@@ -124,7 +129,7 @@ export default async function LeadMergeReviewPage({
   return (
     <AdminPageShell>
       <AdminPageHeader
-        actions={<Link className="btn-secondary" href={`/admin/leads/${id}`}><ArrowLeft className="h-4 w-4" />Volver</Link>}
+        actions={<Link className={design.button} data-variant="outline" href={`/admin/leads/${id}`}><ArrowLeft className="h-4 w-4" />Volver</Link>}
         breadcrumbs={[
           { href: "/admin", label: "Admin" },
           { href: "/admin/leads", label: "Leads" },
@@ -186,7 +191,7 @@ export default async function LeadMergeReviewPage({
         </dl>
       </section>
 
-      <section className="surface-card p-5 md:p-6" aria-labelledby="merge-confirmation-heading">
+      {canManage && (<section className="surface-card p-5 md:p-6" aria-labelledby="merge-confirmation-heading">
         <h2 className="text-xl font-semibold" id="merge-confirmation-heading">Confirmación final</h2>
         <p className="mt-2 text-sm leading-6 text-[#4d4d4d]">El correo, teléfono y nombre de la identidad principal no se sobrescribirán. Los valores alternos quedarán preservados en el historial de fusión.</p>
         <div className="mt-5">
@@ -196,7 +201,7 @@ export default async function LeadMergeReviewPage({
             right={{ id: comparison.right.detail.identity.id, name: comparison.right.detail.identity.name }}
           />
         </div>
-      </section>
+      </section>)}
     </AdminPageShell>
   );
 }

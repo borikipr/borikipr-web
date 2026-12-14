@@ -1,5 +1,6 @@
 "use client";
 
+import design from "@/components/admin/AdminDesign.module.css";
 import { useRouter } from "next/navigation";
 
 type Props = {
@@ -23,7 +24,7 @@ export default function TestimonioTipoFilter({ currentTipo }: Props) {
         id="tipo-filter"
         value={currentTipo || ""}
         onChange={(e) => handleChange(e.target.value)}
-        className="rounded-xl border border-[#d9d9d9] bg-white px-3 py-2 text-sm text-[#4d4d4d]"
+        className={design.control}
       >
         <option value="">Todos los tipos</option>
         <option value="comprador">Compradores</option>
