@@ -167,3 +167,9 @@ Unifica Dashboard, Propiedades, Lead 360, Borikí Sign, Testimonios, Analytics, 
 | E · Compatibilidad | Código compatible. Pendientes aislamiento, proveedores reales y elegibilidad futura de retorno. |
 | F · Publicación | Permiso condicionado. Bloqueada por ámbitos compartidos en Preview. |
 | G · Producción | Sin autorización de merge, despliegue o rollback. |
+
+## Actualización de aislamiento · 14 de diciembre de 2026
+
+La [certificación parcial](boriki-environment-isolation.md) y el [inventario por ámbito y despliegue](boriki-environment-scope.md) actualizan los puntos E y F anteriores. Se retiró el acceso compartido a 23 asignaciones para futuras compilaciones. Persisten la falta de esquema y runtime de Preview, las pruebas de cuentas y orígenes, la cuota compartida de Web Analytics y la revisión de accesos históricos y de proveedores. Los cambios de ámbito no retiran credenciales de despliegues anteriores.
+
+La publicación sigue condicionada a resolver y verificar el aislamiento. El push por sí solo puede disparar Preview. Se mantienen los planes de publicación y retorno anteriores, sin ejecutar ninguno. No hay PR, CI de candidato ni URL de pruebas habilitada.
