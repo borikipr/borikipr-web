@@ -175,3 +175,5 @@ La [certificación parcial](boriki-environment-isolation.md) y el [inventario po
 La publicación sigue condicionada a resolver y verificar el aislamiento. El push por sí solo puede disparar Preview. Se mantienen los planes de publicación y retorno anteriores, sin ejecutar ninguno. No hay PR, CI de candidato ni URL de pruebas habilitada.
 
 Segundo control del 14 de diciembre. Candidato técnico `3619565f9351412d795221d34f595c7832e1b64e`, con la única corrección autorizada de Web Analytics y la aprobación visual RC2 intacta. Política OIDC verificada, R2 privado configurado y probado desde consola. Ver [estado operativo](boriki-environment-isolation.md) antes de reanudar Neon o publicar.
+
+Control posterior del 14 de diciembre. Neon de pruebas inicializado y comprobado con runtime restringido. El [registro de aislamiento](boriki-environment-isolation.md) habilita publicación de rama, PR en borrador, CI y verificación protegida. No habilita merge, despliegue productivo ni rollback. Conservar pruebas físicas y lector real como pendientes.
