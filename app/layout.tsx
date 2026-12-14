@@ -79,7 +79,7 @@ export default async function RootLayout({
           )}
         />
         {children}
-        <AnalyticsScripts />
+        <AnalyticsScripts vercelProduction={process.env.VERCEL_ENV === "production"} />
       </body>
     </html>
   );

@@ -33,6 +33,14 @@ test("every sensitive public form is masked from Clarity", async () => {
   }
 });
 
+test("only Vercel Production enables Web Analytics in the root layout", async () => {
+  const layout = await source("app/layout.tsx");
+  const scripts = await source("components/AnalyticsScripts.tsx");
+  assert.match(layout, /<AnalyticsScripts\s+vercelProduction=\{process\.env\.VERCEL_ENV === "production"\}/);
+  assert.match(scripts, /\{vercelProduction && \(\s*<VercelAnalytics\b/);
+  assert.equal(scripts.match(/<VercelAnalytics\b/g)?.length, 1);
+});
+
 test("admin and private-token routes remain excluded from analytics", async () => {
   const routes = await source("lib/analytics-routes.ts");
   assert.match(routes, /parsedPath === "\/admin"/);
