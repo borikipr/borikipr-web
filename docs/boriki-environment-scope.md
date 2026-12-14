@@ -1,5 +1,7 @@
 # Borikí · Metadatos de aislamiento del 14 de diciembre de 2026
 
+Actualización posterior al inventario de 64 asignaciones. Se añadieron siete entradas exclusivas de Preview, con un total de 71. R2_ACCOUNT_ID identifica la cuenta sin conceder acceso. R2_BUCKET_NAME y SIGNATURES_R2_BUCKET_NAME identifican los dos buckets privados de pruebas. R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, SIGNATURES_R2_ACCESS_KEY_ID y SIGNATURES_R2_SECRET_ACCESS_KEY son sensibles, nuevas e independientes por bucket. Las filas de Production permanecen intactas. R2_PUBLIC_BASE_URL sigue solo en Production.
+
 Proyecto borikipr/borikipr-web. P significa Production, V Preview y D Development. Cada fila corresponde a una asignación del proyecto, sin valores. Las entradas sensibles no admiten una comparación de contenido. No se enviaron valores en los cambios de ámbito.
 
 | Variable | Antes | Después | Tipo |
