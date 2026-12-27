@@ -38,7 +38,7 @@ test("errores HTTP, JSON inválido y desconexión no revelan el cuerpo", async t
   assert.equal(mock.mock.callCount(), 13);
 });
 
-test("firma real local, S3 simulado, reenvío idempotente y aislamiento de recursos", async t => {
+test("partes cifradas locales, S3 simulado, reenvío idempotente y aislamiento de recursos", async t => {
   Object.assign(process.env, {
     DATABASE_URL: "postgresql://test:test@127.0.0.1:65432/test",
     SESSION_SECRET: "synthetic-session-not-for-production-12345",
@@ -56,20 +56,26 @@ test("firma real local, S3 simulado, reenvío idempotente y aislamiento de recur
     if (command.constructor.name === "DeleteObjectCommand") return stored.delete(Key);
     assert.equal(IfNoneMatch, "*");
     if (stored.has(Key)) throw { $metadata: { httpStatusCode: 412 } };
+    if (Key.includes("/pending/")) assert.notDeepEqual(Body.subarray(0,3), Buffer.from([255,216,255]));
     stored.set(Key, Body);
   });
+  let fault = "disconnect";
   t.mock.method(globalThis, "fetch", async (url, { body, method }) => {
-    if (method === "PUT") {
-      const signed = new URL(url);
-      assert.equal(signed.searchParams.get("X-Amz-Expires"), "300");
-      assert.match(signed.searchParams.get("X-Amz-SignedHeaders"), /content-length;content-type;host;if-none-match/);
-      stored.set(signed.pathname.slice(1), new Uint8Array(await body.arrayBuffer()));
-      return new Response();
-    }
+    assert.equal(url, "/api/admin/upload");
+    assert.equal(method, "POST");
+    assert.ok((body.get("files")?.size ?? 0) <= 4 * MB);
+    if (fault === "disconnect" && body.get("action") === "part" && body.get("index") === "1") throw new TypeError();
+    if (fault === "corrupt" && body.get("action") === "finish") stored.values().next().value[25] ^= 1;
     const root = body.get("purpose") === "property" ? "propiedades" : "testimonios";
     return handleMedia(body, root, "actor", body.get("files"));
   });
   const big = new File([image, new Uint8Array(10 * MB - image.size)], image.name, { type: image.type });
+  await assert.rejects(uploadMedia(big, "property", target), /conexión/);
+  assert.equal(stored.size, 0);
+  fault = "corrupt";
+  await assert.rejects(uploadMedia(big, "property", target));
+  assert.equal(stored.size, 0);
+  fault = "";
   const url = await uploadMedia(big, "property", target);
   assert.equal(await uploadMedia(big, "property", target), url);
   assert.equal(stored.size, 1);

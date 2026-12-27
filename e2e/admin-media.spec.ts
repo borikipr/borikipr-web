@@ -75,9 +75,9 @@ test("testimonio conserva la foto anterior al fallar el reemplazo", async ({ pag
   await expect(page.locator('[name="texto"]')).toHaveValue("Texto de prueba");
 });
 
-test("sin sesión no se puede firmar", async ({ request }) => {
+test("sin sesión no se puede cargar", async ({ request }) => {
   const response = await request.post("/api/admin/upload", {
-    headers: { Origin: base! }, multipart: { purpose: "property", action: "sign" },
+    headers: { Origin: base! }, multipart: { purpose: "property", action: "part" },
   });
   expect([401,403]).toContain(response.status());
 });

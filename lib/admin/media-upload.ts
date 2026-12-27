@@ -1,3 +1,4 @@
+export const PART_SIZE = 4 * 1024 * 1024;
 export type MediaPurpose = "property" | "testimonial";
 
 const extensions: Record<string, string[]> = {
@@ -47,7 +48,7 @@ async function send(url: string, options: RequestInit) {
   } catch {
     throw new UploadError("La conexión se interrumpió. Intenta nuevamente.");
   }
-  if (!response.ok && !(options.method === "PUT" && response.status === 412)) {
+  if (!response.ok) {
     throw new UploadError(errors[response.status] || failure);
   }
   return response;
@@ -73,18 +74,27 @@ export async function uploadMedia(file: File, purpose: MediaPurpose, target: str
   body.set("purpose", purpose);
   body.set("target", target);
   body.set("hash", Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join(""));
-  if (file.size <= 4 * 1024 * 1024) {
+  if (file.size <= PART_SIZE) {
     body.set("files", file);
   } else {
     body.set("name", file.name);
     body.set("size", String(file.size));
     body.set("type", file.type);
-    body.set("action", "sign");
-    const { put } = await request(body);
-    if (typeof put !== "string" || !/^https:\/\/[\w.-]+\.r2\.cloudflarestorage\.com\//.test(put)) throw new UploadError(failure);
-    await send(put, { method: "PUT", body: file, credentials: "omit", headers: {
-      "Content-Type": "application/octet-stream", "Content-Disposition": "attachment", "If-None-Match": "*",
-    } });
+    body.set("attempt", crypto.randomUUID());
+    body.set("action", "part");
+    try {
+      for (let start = 0; start < file.size; start += PART_SIZE) {
+        body.set("index", String(start / PART_SIZE));
+        body.set("files", file.slice(start, start + PART_SIZE), "part.bin");
+        await request(body);
+      }
+    } catch (error) {
+      body.delete("files");
+      body.set("action", "cancel");
+      await request(body).catch(() => undefined);
+      throw error;
+    }
+    body.delete("files");
     body.set("action", "finish");
   }
   const { urls } = await request(body);

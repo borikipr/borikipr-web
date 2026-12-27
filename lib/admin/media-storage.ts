@@ -1,9 +1,8 @@
-import { createHash, createHmac } from "node:crypto";
+import { createCipheriv, createDecipheriv, randomBytes, createHash, createHmac } from "node:crypto";
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { publicMediaStorage } from "@/lib/r2";
 import { getSessionSecret } from "./auth";
-import { matchesDeclaredType, validateMedia, type MediaPurpose } from "./media-upload";
+import { PART_SIZE, matchesDeclaredType, validateMedia, type MediaPurpose } from "./media-upload";
 
 const targetPattern = /^(?:new-)?[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const fail = (status: number) => Response.json({ ok: false }, { status });
@@ -36,42 +35,77 @@ export async function handleMedia(data: FormData, root: "testimonios" | "propied
   const target = String(data.get("target"));
   const hash = String(data.get("hash"));
   const action = data.get("action");
-  const meta = file ?? { name: String(data.get("name")), size: Number(data.get("size")), type: String(data.get("type")) };
-  if (!targetPattern.test(target) || !/^[a-f0-9]{64}$/.test(hash) ||
-      (!file && action !== "sign" && action !== "finish")) return fail(400);
+  const single = action === null && file;
+  const meta = single || { name: String(data.get("name")), size: Number(data.get("size")), type: String(data.get("type")) };
+  if (!targetPattern.test(target) || !/^[a-f0-9]{64}$/.test(hash)) return fail(400);
   if (validateMedia(meta, purpose)) return fail(415);
   const { client, bucket: Bucket, base } = publicMediaStorage();
   const folder = meta.type.startsWith("video/") ? "propiedades/videos" : root;
   const ext = meta.name.split(".").pop()!.toLowerCase();
   const path = folder + "/" + hash + "." + ext;
   const key = folder + "/" + hash + "-" + proof(actor, target, path) + "." + ext;
-  const temp = { Bucket, Key: folder + "/pending/" + proof(actor, target, "pending/" + path + "/" + meta.size) };
-  if (!file && action === "sign") {
-    const command = new PutObjectCommand({ ...temp, ContentLength: meta.size, ContentType: "application/octet-stream",
-      ContentDisposition: "attachment", IfNoneMatch: "*" });
-    const put = await getSignedUrl(client, command, { expiresIn: 300, signableHeaders: new Set(["content-type", "content-length", "if-none-match", "content-disposition"]) });
-    return Response.json({ ok: true, put }, { headers: { "Cache-Control": "no-store" } });
-  }
 
-  try {
-    let bytes: Uint8Array;
-    if (file) {
-      bytes = new Uint8Array(await file.arrayBuffer());
-    } else {
-      const object = await client.send(new GetObjectCommand({ ...temp, Range: "bytes=0-" + meta.size }));
-      if (!object.Body || object.ContentLength !== meta.size) return fail(400);
-      bytes = await object.Body.transformToByteArray();
+  let bytes: Uint8Array;
+  if (single) {
+    if (single.size > PART_SIZE) return fail(413);
+    bytes = new Uint8Array(await single.arrayBuffer());
+  } else {
+    // Each attempt has independent encrypted parts, including on the public production bucket.
+    const attempt = String(data.get("attempt"));
+    if (meta.size <= PART_SIZE || !targetPattern.test(attempt)) return fail(400);
+    const scope = [path, meta.size, attempt].join("/");
+    const prefix = folder + "/pending/" + proof(actor, target, "parts/" + scope) + "/";
+    const secret = Buffer.from(proof(actor, target, "encryption/" + scope), "hex");
+    const count = Math.ceil(meta.size / PART_SIZE);
+    const parts = Array.from({ length: count }, (_, index) => ({
+      Key: prefix + index, length: Math.min(PART_SIZE, meta.size - index * PART_SIZE),
+    }));
+    if (action === "part" && file) {
+      const index = Number(data.get("index"));
+      const part = parts[index];
+      if (!data.has("index") || !part || file.size !== part.length) return fail(400);
+      const raw = Buffer.from(await file.arrayBuffer());
+      if (index === 0 && !matchesDeclaredType(meta.type, raw)) return fail(415);
+      const iv = randomBytes(12);
+      const cipher = createCipheriv("aes-256-gcm", secret, iv);
+      cipher.setAAD(Buffer.from(part.Key));
+      const ciphertext = Buffer.concat([iv, cipher.update(raw), cipher.final(), cipher.getAuthTag()]);
+      await client.send(new PutObjectCommand({
+        Bucket, Key: part.Key, Body: ciphertext, ContentType: "application/octet-stream",
+        CacheControl: "no-store", IfNoneMatch: "*",
+      }));
+      return Response.json({ ok: true });
     }
-    if (!matchesDeclaredType(meta.type, bytes) || createHash("sha256").update(bytes).digest("hex") !== hash) return fail(415);
+    if (file || (action !== "finish" && action !== "cancel")) return fail(400);
     try {
-      await client.send(new PutObjectCommand({ Bucket, Key: key, Body: bytes, ContentType: meta.type, IfNoneMatch: "*" }));
-    } catch (error) {
-      // The same actor, resource, type and content already completed on a lost response.
-      if ((error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode !== 412) throw error;
+      if (action === "cancel") return Response.json({ ok: true });
+      const output = Buffer.alloc(meta.size);
+      // Bound parallel R2 reads and place each part at its declared offset.
+      for (let start = 0; start < count; start += 3) {
+        await Promise.all(parts.slice(start, start + 3).map(async ({ Key, length }, offset) => {
+          const object = await client.send(new GetObjectCommand({ Bucket, Key }));
+          if (!object.Body || object.ContentLength !== length + 28) throw new Error("Incomplete upload");
+          const encrypted = await object.Body.transformToByteArray();
+          const decipher = createDecipheriv("aes-256-gcm", secret, encrypted.subarray(0, 12));
+          decipher.setAAD(Buffer.from(Key));
+          decipher.setAuthTag(encrypted.subarray(-16));
+          const chunk = decipher.update(encrypted.subarray(12, -16));
+          decipher.final();
+          chunk.copy(output, (start + offset) * PART_SIZE);
+        }));
+      }
+      bytes = output;
+    } finally {
+      // Abandoned transfers stay inside the existing media reconciliation prefixes.
+      await Promise.allSettled(parts.map(({ Key }) => client.send(new DeleteObjectCommand({ Bucket, Key }))));
     }
-    return Response.json({ ok: true, urls: [base + "/" + key] });
-  } finally {
-    // Abandoned transfers stay within the existing public-media reconciliation prefixes.
-    if (!file) await client.send(new DeleteObjectCommand(temp)).catch(() => undefined);
   }
+  if (!matchesDeclaredType(meta.type, bytes) || createHash("sha256").update(bytes).digest("hex") !== hash) return fail(415);
+  try {
+    await client.send(new PutObjectCommand({ Bucket, Key: key, Body: bytes, ContentType: meta.type, IfNoneMatch: "*" }));
+  } catch (error) {
+    // Only this actor, target and content can produce this permanent object key.
+    if ((error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode !== 412) throw error;
+  }
+  return Response.json({ ok: true, urls: [base + "/" + key] });
 }
