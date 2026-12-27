@@ -174,7 +174,7 @@ export default async function AdminPropiedadesPage({
               <article key={item.id} className={`property-inventory-row ${styles.record} ${params.id === item.id ? "is-highlighted" : ""}`}>
                 <div className="property-thumbnail">
                   {item.cover_image_url ? (
-                    <Image src={item.cover_image_url} alt="" fill sizes="(max-width: 640px) 80px, 96px" className="object-cover" />
+                    <Image src={item.cover_image_url} unoptimized={item.cover_image_url.startsWith("/api/admin/media/")} alt="" fill sizes="(max-width: 640px) 80px, 96px" className="object-cover" />
                   ) : (
                     <Building2 aria-hidden="true" size={26} />
                   )}

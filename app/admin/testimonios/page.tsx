@@ -79,7 +79,7 @@ export default async function AdminTestimoniosPage({
                   <div className="testimonial-directory-identity">
                     <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-slate-50">
                       {item.foto_url ? (
-                        <Image src={item.foto_url} alt={item.nombre} fill sizes="48px" className="object-cover" />
+                        <Image src={item.foto_url} unoptimized={item.foto_url.startsWith("/api/admin/media/")} alt={item.nombre} fill sizes="48px" className="object-cover" />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center bg-[#11518b] text-sm font-bold text-white">{item.nombre.charAt(0)}</div>
                       )}

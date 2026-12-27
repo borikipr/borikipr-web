@@ -121,7 +121,7 @@ export default function NuevoTestimonioForm({ initialOrder }: { initialOrder: nu
                       </svg>
                     </button>
                     <Image
-                      src={fotoUrl}
+                      src={fotoUrl} unoptimized={fotoUrl.startsWith("/api/admin/media/")}
                       alt="Preview testimonio"
                       fill
                       sizes="(max-width: 768px) 100vw, 320px"

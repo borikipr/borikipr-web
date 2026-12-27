@@ -89,6 +89,6 @@ export async function uploadMedia(file: File, purpose: MediaPurpose, target: str
   }
   const { urls } = await request(body);
   if (!Array.isArray(urls) || urls.length !== 1 || typeof urls[0] !== "string" ||
-      !/^https:\/\/[^\s,]+$/.test(urls[0])) throw new UploadError(failure);
+      !/^(?:https:\/\/|\/api\/admin\/media\/)[^\s,]+$/.test(urls[0])) throw new UploadError(failure);
   return urls[0] as string;
 }

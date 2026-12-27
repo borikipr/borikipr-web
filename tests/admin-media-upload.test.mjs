@@ -82,3 +82,23 @@ test("firma real local, S3 simulado, reenvío idempotente y aislamiento de recur
   assertMedia([photo], [], "actor", target, "testimonial");
   assertMedia([photo], [photo], "other", target, "testimonial");
 });
+
+test("Preview exige bucket aislado, URL relativa y lectura privada", async () => {
+  const { publicMediaStorage } = await import("../lib/r2.ts");
+  const prior = { ...process.env };
+  try {
+    Object.assign(process.env, { VERCEL_ENV: "preview", R2_ACCOUNT_ID: "fixture",
+      R2_ACCESS_KEY_ID: "fixture", R2_SECRET_ACCESS_KEY: "fixture", R2_BUCKET_NAME: "fixture" });
+    delete process.env.R2_PUBLIC_BASE_URL;
+    assert.throws(() => publicMediaStorage());
+    process.env.R2_BUCKET_NAME = "boriki-imagesre-preview";
+    assert.equal(publicMediaStorage().base, "/api/admin/media");
+    process.env.R2_PUBLIC_BASE_URL = "https://example.invalid";
+    assert.throws(() => publicMediaStorage());
+    process.env.VERCEL_ENV = "production";
+    assert.throws(() => publicMediaStorage());
+  } finally {
+    for (const key of Object.keys(process.env)) if (!(key in prior)) delete process.env[key];
+    Object.assign(process.env, prior);
+  }
+});
