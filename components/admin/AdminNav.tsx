@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3,
@@ -67,6 +67,11 @@ function Brand({ drawer = false, onNavigate }: { drawer?: boolean; onNavigate?: 
   );
 }
 
+function ContentLinkLabel({ label }: { label: string }) {
+  const { pending } = useLinkStatus();
+  return <span aria-live="polite">{pending ? "Cargando…" : label}</span>;
+}
+
 function NavLink({ item, pathname, onNavigate }: { item: NavItem; pathname: string; onNavigate?: () => void }) {
   const Icon = item.icon;
   const active = item.match(pathname);
@@ -79,7 +84,9 @@ function NavLink({ item, pathname, onNavigate }: { item: NavItem; pathname: stri
       onNavigate={onNavigate}
     >
       <Icon className={styles.navIcon} size={20} strokeWidth={1.85} aria-hidden="true" />
-      <span>{item.label}</span>
+      {item.module === "properties" || item.module === "testimonials"
+        ? <ContentLinkLabel label={item.label} />
+        : <span>{item.label}</span>}
     </Link>
   );
 }

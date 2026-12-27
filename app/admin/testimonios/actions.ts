@@ -271,7 +271,7 @@ export async function deleteTestimonioAction(formData: FormData) {
   revalidatePath("/");
   revalidatePath("/testimonios");
 
-  return { ok: true };
+  redirect("/admin/testimonios?ok=deleted");
 }
 export async function toggleTestimonioDestacadoAction(formData: FormData) {
   await requireAdminSession();

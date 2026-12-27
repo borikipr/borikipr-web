@@ -2,7 +2,6 @@
 
 import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { AdminDialog } from "@/components/admin/AdminDialog";
 import { AdminButton } from "@/components/admin/AdminDesign";
 import { Eye, EyeOff, Pencil, Star, Trash2 } from "lucide-react";
@@ -28,7 +27,6 @@ export default function TestimonioRowActions({
 }: Props) {
   const trigger = useRef<HTMLButtonElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [confirmandoBorrado, setConfirmandoBorrado] = useState(false);
 
@@ -40,7 +38,6 @@ export default function TestimonioRowActions({
     startTransition(async () => {
       try {
         await updateTestimonioActivoAction(formData);
-        router.refresh();
       } catch (error) {
         console.error(error);
         alert("No se pudo actualizar el estado.");
@@ -57,9 +54,7 @@ export default function TestimonioRowActions({
       try {
         await deleteTestimonioAction(formData);
         setConfirmandoBorrado(false);
-        router.push("/admin/testimonios?ok=deleted");
         requestAnimationFrame(() => document.getElementById("tipo-filter")?.focus());
-        router.refresh();
       } catch (error) {
         console.error(error);
         alert("No se pudo borrar el testimonio.");
@@ -75,7 +70,6 @@ export default function TestimonioRowActions({
     startTransition(async () => {
       try {
         await toggleTestimonioDestacadoAction(formData);
-        router.refresh();
       } catch (error) {
         console.error(error);
         alert("No se pudo actualizar el estado de destacado.");

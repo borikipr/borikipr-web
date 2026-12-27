@@ -704,7 +704,7 @@ export async function deletePropiedadAction(formData: FormData) {
   revalidatePath("/listados");
   revalidatePath("/");
   
-  return {ok: true};
+  redirect("/admin/propiedades?ok=deleted");
 }
 
 export async function toggleDestacadoAction(formData: FormData) {

@@ -52,7 +52,7 @@ export default async function AdminTestimoniosPage({
         />
 
         {params.ok && (
-          <AdminAlert tone="positive" announce="polite">
+          <AdminAlert tone="success" announce="polite">
             {params.ok === "created" && "Testimonio creado correctamente."}
             {params.ok === "updated" && "Cambios guardados correctamente."}
             {params.ok === "deleted" && "Testimonio eliminado correctamente."}
