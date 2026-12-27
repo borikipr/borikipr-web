@@ -32,8 +32,8 @@ export default function PropiedadRowActions({ id, slug, titulo, estadoActual, de
     setPrivateLinkError("");
     try {
       const response = await fetch(`/api/admin/propiedades/${id}/private-showing-link`, { cache: "no-store" });
-      const result = (await response.json()) as { url?: string };
-      if (!response.ok || !result.url) throw new Error("link_unavailable");
+      const result = (response.ok && response.headers.get("content-type")?.includes("application/json") ? await response.json().catch(() => null) : null) as { url?: string };
+      if (!response.ok || !result?.url) throw new Error("link_unavailable");
       setPrivateLink(result.url);
     } catch {
       setPrivateLinkError("No se pudo obtener el enlace privado.");
@@ -51,8 +51,8 @@ export default function PropiedadRowActions({ id, slug, titulo, estadoActual, de
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ confirmation: "REGENERAR" }),
       });
-      const result = (await response.json()) as { url?: string };
-      if (!response.ok || !result.url) throw new Error("regeneration_failed");
+      const result = (response.ok && response.headers.get("content-type")?.includes("application/json") ? await response.json().catch(() => null) : null) as { url?: string };
+      if (!response.ok || !result?.url) throw new Error("regeneration_failed");
       setPrivateLink(result.url);
       setRegenerateOpen(false);
       setPrivateLinkOpen(true);
@@ -161,10 +161,10 @@ export default function PropiedadRowActions({ id, slug, titulo, estadoActual, de
         </div>
       </AdminDialog>}
 
-      {deleteOpen && <AdminDialog returnFocus={trigger} initialFocus={cancel} open onClose={() => setDeleteOpen(false)} title="Eliminar propiedad" description={`Se eliminará “${titulo}” y dejará de aparecer en el inventario y el sitio público.`} danger>
+      {deleteOpen && <AdminDialog returnFocus={trigger} initialFocus={cancel} open onClose={() => { if (!isPending) setDeleteOpen(false); }} title="Eliminar propiedad" description={`Se eliminará “${titulo}” y dejará de aparecer en el inventario y el sitio público.`} danger>
         <p className="text-sm text-slate-700">Esta acción no se puede deshacer.</p>
         <div className="mt-5 flex flex-wrap justify-end gap-3">
-          <button ref={cancel} type="button" className={design.button} data-variant="outline" onClick={() => setDeleteOpen(false)}>Cancelar</button>
+          <button ref={cancel} type="button" className={design.button} data-variant="outline" disabled={isPending} onClick={() => setDeleteOpen(false)}>Cancelar</button>
           <button type="button" className={design.button} data-variant="danger" disabled={isPending} onClick={handleDelete}>{isPending ? "Eliminando…" : "Eliminar propiedad"}</button>
         </div>
       </AdminDialog>}

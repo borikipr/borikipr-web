@@ -28,6 +28,21 @@ function getR2Config() {
   return { accountId, accessKeyId, secretAccessKey, bucketName, publicBaseUrl };
 }
 
+// Preview stores relative URLs. Never use a public origin or production bucket there.
+export function publicMediaStorage() {
+  const previewBucket = "boriki-imagesre-preview";
+  if (process.env.VERCEL_ENV === "preview") {
+    const config = getPrivateR2Config();
+    if (!config || config.bucketName !== previewBucket || process.env.R2_PUBLIC_BASE_URL) {
+      throw new Error("Preview media isolation unavailable");
+    }
+    return { client: createPrivateR2Client(config, true), bucket: config.bucketName, base: "/api/admin/media" };
+  }
+  const config = getR2Config();
+  if (!config || config.bucketName === previewBucket) throw new Error("Storage unavailable");
+  return { client: createPrivateR2Client(config, true), bucket: config.bucketName, base: config.publicBaseUrl };
+}
+
 function getPrivateR2Config() {
   const accountId = process.env.R2_ACCOUNT_ID;
   const accessKeyId = process.env.R2_ACCESS_KEY_ID;
@@ -245,8 +260,9 @@ export function extractManagedPublicObjectKey(url: string) {
   return isSafePublicMediaObjectKey(key) ? key : null;
 }
 
-function createPrivateR2Client(config: NonNullable<ReturnType<typeof getPrivateR2Config>>) {
+function createPrivateR2Client(config: NonNullable<ReturnType<typeof getPrivateR2Config>>, media = false) {
   return new S3Client({
+    ...(media && { requestChecksumCalculation: "WHEN_REQUIRED" as const }),
     region: "auto",
     endpoint: `https://${config.accountId}.r2.cloudflarestorage.com`,
     credentials: {

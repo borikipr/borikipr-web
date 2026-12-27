@@ -43,7 +43,7 @@ test("correction dialog defaults to an editable future Puerto Rico expiration da
 test("manual media URL controls are absent while upload-backed hidden compatibility remains",async()=>{
   const files=await Promise.all([
     source("app/admin/propiedades/nueva/NuevaPropiedadForm.tsx"),source("app/admin/propiedades/[id]/editar/EditarPropiedadForm.tsx"),
-    source("app/admin/testimonios/nuevo/page.tsx"),source("app/admin/testimonios/[id]/editar/EditarTestimonioForm.tsx"),
+    source("app/admin/testimonios/nuevo/NuevoTestimonioForm.tsx"),source("app/admin/testimonios/[id]/editar/EditarTestimonioForm.tsx"),
   ]);
   for(const content of files){assert.doesNotMatch(content,/Añadir o editar URLs manualmente|Foto URL/);}
   assert.match(files[0],/PropertyMediaManager/);assert.match(files[1],/PropertyMediaManager/);
@@ -55,5 +55,6 @@ test("profile groups account, recovery and security with accessible password con
   const profile=await source("app/admin/profile/ProfileForms.tsx");
   assert.match(profile,/Resumen de la cuenta/);assert.match(profile,/Correo y recuperación/);assert.match(profile,/Seguridad/);
   assert.match(profile,/aria-pressed/);assert.match(profile,/current-password/);assert.match(profile,/new-password/);
-  assert.match(profile,/sm:grid-cols-2/);assert.match(profile,/role="alert"/);assert.match(profile,/role="status"/);
+  assert.match(profile,/sm:grid-cols-2/);assert.match(profile,/role="alert"/);assert.match(profile,/<AdminAlert tone="positive" announce="polite"/);
+  assert.match(await source("components/admin/AdminAlert.tsx"), /announce === "polite" \? "status"/);
 });

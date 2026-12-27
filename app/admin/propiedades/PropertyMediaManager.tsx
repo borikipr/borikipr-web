@@ -61,7 +61,7 @@ export default function PropertyMediaManager({ items, onChange }: Props) {
                 {video ? (
                   <video src={url} className="h-full w-full object-cover" muted playsInline />
                 ) : (
-                  <Image src={url} alt={`Imagen ${index + 1} de la propiedad${index === 0 ? ", portada" : ""}`} fill sizes="(max-width: 640px) 50vw, 25vw" className="object-cover" />
+                  <Image src={url} unoptimized={url.startsWith("/api/admin/media/")} alt={`Imagen ${index + 1} de la propiedad${index === 0 ? ", portada" : ""}`} fill sizes="(max-width: 640px) 50vw, 25vw" className="object-cover" />
                 )}
                 <span className="property-media-type" role="img" aria-label={video ? "Video" : "Imagen"}>
                   {video ? <Video aria-hidden="true" size={15} /> : <ImageIcon aria-hidden="true" size={15} />}

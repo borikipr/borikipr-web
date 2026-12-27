@@ -31,6 +31,8 @@ const initialState: UpdateTestimonioState = {
 };
 
 export default function EditarTestimonioForm({ testimonio }: Props) {
+  const [mediaBusy, setMediaBusy] = useState(false);
+  const mediaTarget = testimonio.id;
   const [state, formAction, pending] = useActionState(
     updateTestimonioAction,
     initialState
@@ -48,7 +50,7 @@ export default function EditarTestimonioForm({ testimonio }: Props) {
 
   return (
     <div className="testimonial-editor-shell">
-      <form action={formAction} className="testimonial-editor-form">
+      <form action={formAction} onSubmit={event => { if (mediaBusy || pending) event.preventDefault(); }} className="testimonial-editor-form">
           <input type="hidden" name="id" value={testimonio.id} />
 
           <section className="testimonial-editor-section" aria-labelledby="testimonial-main-heading">
@@ -100,7 +102,7 @@ export default function EditarTestimonioForm({ testimonio }: Props) {
           <section className="testimonial-editor-section" aria-labelledby="testimonial-image-heading">
             <input name="foto_url" type="hidden" value={fotoUrl} />
             <div className="testimonial-editor-section-heading"><h2 id="testimonial-image-heading">Imagen</h2><p>Añade o reemplaza el retrato asociado al testimonio.</p></div>
-            <ImagenesUploader onUploaded={handleUploaded} />
+            <ImagenesUploader target={mediaTarget} saving={pending} onBusy={setMediaBusy} onUploaded={handleUploaded} />
 
           {fotoUrl && (
             <div className="space-y-3">
@@ -127,7 +129,7 @@ export default function EditarTestimonioForm({ testimonio }: Props) {
                   </svg>
                 </button>
                 <Image
-                  src={fotoUrl}
+                  src={fotoUrl} unoptimized={fotoUrl.startsWith("/api/admin/media/")}
                   alt="Preview testimonio"
                   fill
                   sizes="(max-width: 768px) 100vw, 320px"
@@ -228,7 +230,7 @@ export default function EditarTestimonioForm({ testimonio }: Props) {
           <div className="testimonial-editor-actions">
             <p className="text-sm text-slate-500">Los cambios se reflejan en el Admin y, si está publicado, en el website.</p>
             <div className="flex flex-wrap gap-3">
-            <AdminButton type="submit" busy={pending} busyLabel="Guardando…">Guardar cambios</AdminButton>
+            <AdminButton type="submit" busy={pending} disabled={mediaBusy} busyLabel="Guardando…">Guardar cambios</AdminButton>
 
             <Link href="/admin/testimonios" className={design.button} data-variant="outline">
               Cancelar

@@ -70,6 +70,8 @@ function buildDescriptionTemplate({
 }
 
 export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligibleProfessionals: ListingResponsibleProfessional[] }) {
+  const [mediaBusy, setMediaBusy] = useState(false);
+  const [mediaTarget, setMediaTarget] = useState("");
   const [state, formAction, pending] = useActionState(
     createPropiedadAction,
     initialState
@@ -103,7 +105,7 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
         .map((img) => img.trim())
         .filter(Boolean);
 
-      const merged = [...current, ...urls];
+      const merged = [...new Set([...current, ...urls])];
       return merged.join(", ");
     });
   };
@@ -144,10 +146,11 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
         />
 
         <div className="space-y-6">
-          <ImagenesUploader onUploaded={handleUploaded} />
+          <ImagenesUploader target={mediaTarget} saving={pending} onBusy={busy => { if (busy && !mediaTarget) setMediaTarget("new-" + crypto.randomUUID()); setMediaBusy(busy); }} onUploaded={handleUploaded} />
 
           <div className="property-editor-surface">
-            <form action={formAction} onSubmit={characteristicsValidation.onSubmit} className="property-editor-form">
+            <form action={formAction} onSubmit={event => { if (mediaBusy || pending) event.preventDefault(); else characteristicsValidation.onSubmit(event); }} className="property-editor-form">
+              <input type="hidden" name="mediaTarget" value={mediaTarget} />
               <div className="property-form-section-heading"><span>01</span><div><h2>Información principal</h2><p>Identidad, ubicación y datos comerciales del listado.</p></div></div>
               <div className="grid gap-6 md:grid-cols-2">
                 <div className="space-y-2">
@@ -698,7 +701,7 @@ export default function NuevaPropiedadForm({ eligibleProfessionals }: { eligible
               )}
 
               <div className="property-save-bar">
-                <AdminButton type="submit" busy={pending} busyLabel="Guardando…">Crear propiedad</AdminButton>
+                <AdminButton type="submit" busy={pending} disabled={mediaBusy} busyLabel="Guardando…">Crear propiedad</AdminButton>
 
                 <Link href="/admin/propiedades" className={design.button} data-variant="outline">
                   Cancelar

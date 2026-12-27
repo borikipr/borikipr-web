@@ -1,5 +1,6 @@
 "use server";
 
+import { assertMedia } from "@/lib/admin/media-storage";
 import { redirect } from "next/navigation";
 import { sql } from "@/lib/db";
 import { revalidatePath, updateTag } from "next/cache";
@@ -237,6 +238,7 @@ export async function createPropiedadAction(
   let insertadaId = "";
 
   try {
+    assertMedia(imagenes, [], access.user.id, String(formData.get("mediaTarget")), "property", true);
     const characteristics = validatePropertyCharacteristics(formData, tipoPropiedad);
     if (!characteristics) throw new Error("Missing creation characteristics.");
     insertadaId = await sql.begin(async (transaction) => {
@@ -564,6 +566,7 @@ export async function updatePropiedadAction(
         [id]
       );
       const existingImages = existingImageRows.map((row) => row.url);
+      assertMedia(imagenes, existingImages, access.user.id, id, "property");
       if (!haveSameOrderedPropertyImages(existingImages, imagenes)) {
         await transaction.unsafe(
           "DELETE FROM public.propiedad_imagenes WHERE propiedad_id = $1::uuid",
@@ -701,7 +704,7 @@ export async function deletePropiedadAction(formData: FormData) {
   revalidatePath("/listados");
   revalidatePath("/");
   
-  return {ok: true};
+  redirect("/admin/propiedades?ok=deleted");
 }
 
 export async function toggleDestacadoAction(formData: FormData) {
