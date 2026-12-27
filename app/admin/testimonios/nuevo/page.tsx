@@ -19,6 +19,8 @@ const initialState: CreateTestimonioState = {
 };
 
 export default function NuevoTestimonioPage() {
+  const [mediaBusy, setMediaBusy] = useState(false);
+  const [mediaTarget, setMediaTarget] = useState("");
   const [state, formAction, pending] = useActionState(
     createTestimonioAction,
     initialState
@@ -50,7 +52,8 @@ export default function NuevoTestimonioPage() {
           actions={<Link href="/admin/testimonios" className={design.button} data-variant="outline">Volver a testimonios</Link>}
         />
 
-            <form action={formAction} className="testimonial-editor-form">
+            <form action={formAction} onSubmit={event => { if (mediaBusy || pending) event.preventDefault(); }} className="testimonial-editor-form">
+              <input type="hidden" name="mediaTarget" value={mediaTarget} />
               <section className="testimonial-editor-section" aria-labelledby="create-testimonial-main">
                 <div className="testimonial-editor-section-heading"><h2 id="create-testimonial-main">Información principal</h2><p>Identifica a la persona y el contexto de su experiencia.</p></div>
               <div className="testimonial-editor-grid">
@@ -100,7 +103,7 @@ export default function NuevoTestimonioPage() {
               <section className="testimonial-editor-section" aria-labelledby="create-testimonial-image">
                 <input name="foto_url" type="hidden" value={fotoUrl} />
                 <div className="testimonial-editor-section-heading"><h2 id="create-testimonial-image">Imagen</h2><p>Una foto es opcional; puedes añadirla ahora o editarla más adelante.</p></div>
-                <ImagenesUploader onUploaded={handleUploaded} />
+                <ImagenesUploader target={mediaTarget} saving={pending} onBusy={busy => { if (busy && !mediaTarget) setMediaTarget("new-" + crypto.randomUUID()); setMediaBusy(busy); }} onUploaded={handleUploaded} />
 
               {fotoUrl && (
                 <div className="space-y-3">
@@ -228,7 +231,7 @@ export default function NuevoTestimonioPage() {
               <div className="testimonial-editor-actions">
                 <p className="text-sm text-slate-500">Podrás revisar y editar las traducciones después de crear el testimonio.</p>
                 <div className="flex flex-wrap gap-3">
-                    <AdminButton type="submit" busy={pending} busyLabel="Guardando…">Crear testimonio</AdminButton>
+                    <AdminButton type="submit" busy={pending} disabled={mediaBusy} busyLabel="Guardando…">Crear testimonio</AdminButton>
 
                 <Link href="/admin/testimonios" className={design.button} data-variant="outline">
                   Cancelar

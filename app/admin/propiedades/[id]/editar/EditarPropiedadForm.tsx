@@ -87,7 +87,9 @@ export default function EditarPropiedadForm({
  eligibleProfessionals,
  currentResponsible,
 }: EditarPropiedadFormProps) {
- const [state, formAction, pending] = useActionState(
+ const [mediaBusy, setMediaBusy] = useState(false);
+  const mediaTarget = propiedad.id;
+  const [state, formAction, pending] = useActionState(
   updatePropiedadAction,
   initialState
  );
@@ -132,7 +134,7 @@ export default function EditarPropiedadForm({
     .map((img) => img.trim())
     .filter(Boolean);
 
-   const merged = [...current, ...urls];
+   const merged = [...new Set([...current, ...urls])];
    return merged.join(", ");
   });
  };
@@ -158,10 +160,10 @@ export default function EditarPropiedadForm({
 
  return (
   <div className="space-y-6">
-   <ImagenesUploader onUploaded={handleUploaded} />
+   <ImagenesUploader target={mediaTarget} saving={pending} onBusy={setMediaBusy} onUploaded={handleUploaded} />
 
    <div className="property-editor-surface">
-    <form action={formAction} onSubmit={characteristicsValidation.onSubmit} className="property-editor-form">
+    <form action={formAction} onSubmit={event => { if (mediaBusy || pending) event.preventDefault(); else characteristicsValidation.onSubmit(event); }} className="property-editor-form">
      <input type="hidden" name="id" value={propiedad.id} />
      <input type="hidden" name="slug" value={propiedad.slug} />
      <input type="hidden" name="property_edit_version" value={propiedad.property_edit_version} />
@@ -716,7 +718,7 @@ export default function EditarPropiedadForm({
      {state.error && <p className="text-sm text-red-600" role="alert">{state.error}</p>}
 
      <div className="property-save-bar">
-      <AdminButton type="submit" busy={pending} busyLabel="Guardando…">Guardar cambios</AdminButton>
+      <AdminButton type="submit" busy={pending} disabled={mediaBusy} busyLabel="Guardando…">Guardar cambios</AdminButton>
 
       <Link href="/admin/propiedades" className={design.button} data-variant="outline">
        Cancelar

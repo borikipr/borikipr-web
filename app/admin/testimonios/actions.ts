@@ -1,5 +1,6 @@
 "use server";
 
+import { assertMedia } from "@/lib/admin/media-storage";
 import { redirect } from "next/navigation";
 import { sql } from "@/lib/db";
 import { revalidatePath, revalidateTag } from "next/cache";
@@ -44,14 +45,14 @@ function parseOrden(value: string) {
 }
 
 async function requireAdminSession() {
-  await requireModuleAccess("testimonials", "manage").catch(redirectDeniedAction);
+  return requireModuleAccess("testimonials", "manage").catch(redirectDeniedAction);
 }
 
 export async function createTestimonioAction(
   _prevState: CreateTestimonioState,
   formData: FormData
 ): Promise<CreateTestimonioState> {
-  await requireAdminSession();
+  const access = await requireAdminSession();
 
   const nombre = String(formData.get("nombre") || "").trim();
   const texto = String(formData.get("texto") || "").trim();
@@ -79,6 +80,7 @@ export async function createTestimonioAction(
   let insertadoId = "";
 
   try {
+    if (fotoUrl) assertMedia([fotoUrl], [], access.user.id, String(formData.get("mediaTarget")), "testimonial", true);
     insertadoId = await sql.begin(async (transaction) => {
       const rows = await transaction.unsafe<{ id: string }[]>(
         `INSERT INTO public.testimonios (
@@ -130,7 +132,7 @@ export async function updateTestimonioAction(
   _prevState: UpdateTestimonioState,
   formData: FormData
 ): Promise<UpdateTestimonioState> {
-  await requireAdminSession();
+  const access = await requireAdminSession();
 
   const id = String(formData.get("id") || "").trim();
   const nombre = String(formData.get("nombre") || "").trim();
@@ -162,14 +164,15 @@ export async function updateTestimonioAction(
 
   try {
     const rows = await sql.begin(async (transaction) => {
-      const locked = await transaction.unsafe<{ id: string; texto: string }[]>(
-        `SELECT id::text, texto
+      const locked = await transaction.unsafe<{ id: string; texto: string; foto_url: string | null }[]>(
+        `SELECT id::text, texto, foto_url
            FROM public.testimonios
           WHERE id = $1::uuid
           FOR UPDATE`,
         [id]
       );
       if (!locked[0]) return [];
+      if (fotoUrl && fotoUrl !== locked[0].foto_url) assertMedia([fotoUrl], [], access.user.id, id, "testimonial");
       const updated = await transaction.unsafe<{ id: string }[]>(
         `UPDATE public.testimonios
             SET nombre = $2,
