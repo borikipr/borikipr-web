@@ -57,7 +57,7 @@ jobs:
           SIGNATURE_PERMISSION_TEST_URL="postgresql://property_fixture:fixture@127.0.0.1:$port/signature_permission_test" \
             npx tsx --test --test-name-pattern='^synthetic flow' tests/signature-signer-prototype.test.mjs
       - run: npm test
-      - run: npx tsx --test tests/property-characteristics-admin.test.mjs tests/property-characteristics-public.test.mjs tests/property-brochure.test.mjs
+      - run: npx tsx --test tests/admin-media-upload.test.mjs tests/property-characteristics-admin.test.mjs tests/property-characteristics-public.test.mjs tests/property-brochure.test.mjs
       - run: npm run migration:validate
       - run: npm run lint
       - run: npm run type-check
@@ -85,7 +85,7 @@ jobs:
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           curl --retry 30 --retry-delay 1 --retry-connrefused --silent --fail "$E2E_BASE_URL/admin/login" >/dev/null
-          npx playwright test e2e/property-characteristics-admin.spec.ts e2e/property-characteristics-public.spec.ts e2e/property-brochure.spec.ts --workers=1
+          npx playwright test e2e/admin-media.spec.ts e2e/property-characteristics-admin.spec.ts e2e/property-characteristics-public.spec.ts e2e/property-brochure.spec.ts --workers=1
           npx playwright test e2e/property-lifecycle.spec.ts --project=desktop-chromium --workers=1
           npx playwright test e2e/phase4-public-translations.spec.ts --grep 'property card order' --workers=1
       - name: Whitespace validation

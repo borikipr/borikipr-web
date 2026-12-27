@@ -61,7 +61,7 @@ try {
     CREATE TABLE buyer_tenant_inquiries (lead_id uuid, created_at timestamptz, municipalities text);
     CREATE TABLE consultas_propiedad (lead_id uuid, created_at timestamptz, propiedad_id uuid, workflow_source text);
     CREATE TABLE testimonios (
-      id uuid PRIMARY KEY, nombre text, texto text, ubicacion text, foto_url text,
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nombre text, texto text, ubicacion text, foto_url text,
       activo boolean, destacado boolean, orden integer, tipo text, created_at timestamptz
     );
     INSERT INTO propiedades (id,slug,titulo,descripcion,municipio,precio,tipo_negocio,tipo_propiedad,

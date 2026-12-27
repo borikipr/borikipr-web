@@ -25,7 +25,7 @@ test("testimonial actions use the shared accessible menu and deliberate delete d
 
 test("create and edit forms keep image, publication, and keyboard labels in one coherent workflow", async () => {
   const [createSource, editSource] = await Promise.all([
-    read("app/admin/testimonios/nuevo/page.tsx"),
+    read("app/admin/testimonios/nuevo/NuevoTestimonioForm.tsx"),
     read("app/admin/testimonios/[id]/editar/EditarTestimonioForm.tsx"),
   ]);
   for (const source of [createSource, editSource]) {

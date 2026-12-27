@@ -58,7 +58,7 @@ test("on-behalf uploads require a dedicated target-bound purpose", async () => {
   assert.match(route, /requireSuperAdmin/);
   assert.match(route, /targetId/);
   assert.match(route, /target\[0\]\.account_state === "disabled"/);
-  assert.match(route, /purpose === "profile" \|\| purpose === "team-profile" \? "perfiles"/);
+  assert.ok(route.includes('uploadImageToR2(file, "perfiles")'));
 });
 
 test("0051 extends only the append-only audit event allowlist and rolls back fail-closed", async () => {
