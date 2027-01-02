@@ -94,7 +94,8 @@ test.describe("Phase 3A Borikí Sign product workflow",()=>{
     const templateName = `Plantilla ${title}`;
     await templateDialog.getByLabel("Nombre").fill(templateName);
     await templateDialog.getByRole("button",{name:"Guardar plantilla"}).click();await expect(templateDialog.getByText(/Plantilla guardada/)).toBeVisible();
-    await page.goto("/admin/signatures/plantillas");await expect(page.getByText("Plantilla Phase 3A sintética",{exact:true}).first()).toBeVisible();
+    await page.goto("/admin/signatures/plantillas");
+    await expect(page.getByRole("heading", { name: templateName, exact: true })).toBeVisible();
     await page.locator("article").filter({ has: page.getByRole("heading", { name: templateName, exact: true }) }).getByRole("link",{name:"Usar plantilla"}).click();
     await expect(page.getByText(/no reutiliza personas, firmas ni accesos/)).toBeVisible();
     await expect(page.getByText("phase3a-buyer@example.test")).toHaveCount(0);

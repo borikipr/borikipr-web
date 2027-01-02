@@ -9,12 +9,14 @@ const en = fs.readFileSync("locales/en-US.ts", "utf8");
 const gallery = fs.readFileSync("components/GaleriaPropiedad.tsx", "utf8");
 
 test("Home featured property metrics keep zero values and add accessible bed and bath icons", () => {
-  assert.match(home, /item\.habitaciones !== null && item\.habitaciones !== undefined/);
-  assert.match(home, /item\.banos !== null && item\.banos !== undefined/);
+  assert.match(home, /item\.characteristics\.bedrooms !== null && \(/);
+  assert.match(home, /item\.characteristics\.bathrooms !== null && \(/);
   assert.match(home, /<BedDouble[\s\S]*aria-hidden="true"/);
   assert.match(home, /<Bath[\s\S]*aria-hidden="true"/);
-  assert.match(home, /aria-label={`\$\{copy\.listings\.bedrooms\}: \$\{item\.habitaciones\}`}/);
-  assert.match(home, /aria-label={`\$\{copy\.listings\.bathrooms\}: \$\{item\.banos\}`}/);
+  assert.match(home, /aria-label={`\$\{copy\.listings\.bedrooms\}: \$\{item\.characteristics\.bedrooms\}`}/);
+  assert.match(home, /aria-label={`\$\{copy\.listings\.bathrooms\}: \$\{item\.characteristics\.bathrooms\}`}/);
+  assert.match(home, /<span aria-hidden="true">{item\.characteristics\.bedrooms}<\/span>/);
+  assert.match(home, /<span aria-hidden="true">{item\.characteristics\.bathrooms}<\/span>/);
   assert.match(home, /dictionary\.listingsPage\.propertyTypes\[/);
   assert.match(home, /\?\? item\.tipo_propiedad/);
 });

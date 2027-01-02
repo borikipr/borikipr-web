@@ -18,8 +18,15 @@ test("sitemap uses truthful property timestamps and no request-time dates", asyn
 test("public and admin copyright years are dynamic", async () => {
   const publicFooter = await source("components/footer.tsx");
   const adminFooter = await source("components/admin/AdminFooter.tsx");
-  assert.match(publicFooter, /new Date\(\)\.getFullYear\(\)/);
-  assert.match(adminFooter, /new Date\(\)\.getFullYear\(\)/);
+  const { copyrightYear } = await import("../lib/copyright-year.ts");
+  for (const year of [2027, 2028, 2030]) {
+    const transition = Date.UTC(year, 0, 1, 4);
+    assert.equal(copyrightYear(new Date(transition - 1)), year - 1);
+    assert.equal(copyrightYear(new Date(transition)), year);
+  }
+  assert.match(publicFooter, /<CopyrightYear initial=\{initialYear\}/);
+  assert.match(adminFooter, /<CopyrightYear initial=\{copyrightYear\(\)\}/);
+  assert.match(await source("components/CopyrightYear.tsx"), /useSyncExternalStore\(subscribe, copyrightYear, \(\) => initial\)/);
   assert.doesNotMatch(publicFooter, /©\s+20\d\d/);
 });
 

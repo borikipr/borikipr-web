@@ -21,15 +21,17 @@ test("Estado y soporte keeps healthy governance quiet and direct", async () => {
   assert.doesNotMatch(page, /getSignatureOperationalSnapshot|getSignatureRetentionPreview|GovernanceForms|<details|<summary/);
 });
 
-test("the former management route is authenticated and returns to concise support", async () => {
+test("classification management requires super admin before reading approvals and links back to support", async () => {
   const [page, management] = await Promise.all([
     source("app/admin/signatures/gobernanza/page.tsx"),
     source("app/admin/signatures/gobernanza/gestion/page.tsx"),
   ]);
 
   assert.doesNotMatch(page, /gobernanza\/gestion|Administrar controles/);
-  assert.match(management, /getAdminSession/);
-  assert.match(management, /redirect\("\/admin\/signatures\/gobernanza"\)/);
+  const access = await source("lib/admin/access-context.ts");
+  assert.match(access, /function requireSuperAdmin\(\)\s*\{\s*const context = await requireAdminAccess\(\);\s*if \(!context\.isSuperAdmin\) throw new AdminAccessError\("forbidden"\)/);
+  assert.match(management, /try \{ await requireSuperAdmin\(\); \} catch \{ redirect\("\/admin\/sin-acceso"\); \}\s*const rows = await sql/);
+  assert.match(management, /href="\/admin\/signatures\/gobernanza">Volver a estado y soporte/);
   assert.doesNotMatch(management, /GovernanceForms|Cambios extraordinarios/);
   assert.doesNotMatch(management, /<details|<summary/);
 });
