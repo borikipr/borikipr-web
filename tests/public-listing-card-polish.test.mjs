@@ -39,7 +39,11 @@ test("public listing cards use a concise property-first hierarchy", () => {
   assert.match(source, /line-clamp-2 text-lg font-bold leading-snug/);
   assert.doesNotMatch(source, /\{propiedad\.descripcion\}/);
   assert.match(source, /className="mt-auto"/);
-  assert.match(source, /grid grid-cols-3 gap-2[^\n]*pt-2\.5/);
+  assert.match(cardsSource, /<ListingCharacteristics type={propiedad\.tipoPropiedad} values={propiedad\.characteristics}/);
+  assert.match(source, /filter\(\(\{ value \}\) => value !== null\)/);
+  assert.match(source, /if \(!facts\.length\) return null/);
+  assert.match(source, /facts\.length === 1 \? "grid-cols-1" : facts\.length === 2 \? "grid-cols-2" : "grid-cols-3"/);
+  assert.match(source, /grid \$\{columns\} gap-2[^\n]*pt-2\.5/);
   assert.doesNotMatch(source, /dictionary\.common\.viewProperty/);
   assert.doesNotMatch(source, /ArrowRight/);
 });

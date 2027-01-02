@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import AdminAlert from "@/components/admin/AdminAlert";
 import design from "@/components/admin/AdminDesign.module.css";
 import { ChangeEvent, DragEvent, KeyboardEvent, type CSSProperties, useActionState, useEffect, useMemo, useRef, useState } from "react";
@@ -47,7 +48,7 @@ function initials(value: string) {
 function Avatar({ imageUrl, name, username, size = "default" }: { imageUrl: string; name: string; username: string; size?: "default" | "large" }) {
   const label = name || username;
   return <div className={`profile-avatar ${size === "large" ? "is-large" : ""}`}>
-    {imageUrl ? <img src={imageUrl} alt={`Foto de perfil de ${label}`} /> : <span aria-label={`Iniciales de ${label}`}>{initials(label)}</span>}
+    {imageUrl ? <Image unoptimized loading="eager" width={80} height={80} src={imageUrl} alt={`Foto de perfil de ${label}`} /> : <span aria-label={`Iniciales de ${label}`}>{initials(label)}</span>}
   </div>;
 }
 

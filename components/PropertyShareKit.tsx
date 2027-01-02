@@ -110,6 +110,7 @@ export default function PropertyShareKit({
   useEffect(() => {
     if (!qrOpen) return;
 
+    const trigger = qrTriggerRef.current;
     const previousOverflow = document.body.style.overflow;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -143,7 +144,7 @@ export default function PropertyShareKit({
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
-      qrTriggerRef.current?.focus();
+      trigger?.focus();
     };
   }, [qrOpen]);
 

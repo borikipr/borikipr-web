@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import CopyrightYear from "@/components/CopyrightYear";
 import AnalyticsLink from "@/components/AnalyticsLink";
 import { usePublicLocale } from "@/components/PublicLocaleProvider";
 import { getEquivalentRoute } from "@/lib/i18n/routing";
 
-export default function Footer() {
+export default function Footer({ initialYear }: { initialYear: number }) {
   const { locale, dictionary } = usePublicLocale();
   const localizedHref = (href: string) =>
     getEquivalentRoute(href, locale) ?? href;
@@ -161,7 +162,7 @@ export default function Footer() {
               {dictionary.footer.professionalLine}
             </p>
             <p>
-              © {new Date().getFullYear()} {dictionary.footer.copyright}
+              © <CopyrightYear initial={initialYear} /> {dictionary.footer.copyright}
             </p>
           </div>
         </div>

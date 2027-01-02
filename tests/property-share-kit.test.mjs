@@ -120,7 +120,7 @@ test("QR dialog is labelled, keyboard-contained, and returns focus", () => {
   assert.match(shareKit, /aria-describedby="property-share-qr-description"/);
   assert.match(shareKit, /event\.key === "Escape"/);
   assert.match(shareKit, /event\.key !== "Tab"/);
-  assert.match(shareKit, /qrTriggerRef\.current\?\.focus\(\)/);
+  assert.match(shareKit, /const trigger = qrTriggerRef\.current;[\s\S]*return \(\) => \{[\s\S]*trigger\?\.focus\(\)/);
   assert.match(shareKit, /autoFocus/);
   assert.doesNotMatch(shareKit, /accordion/i);
 });

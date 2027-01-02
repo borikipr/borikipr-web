@@ -81,12 +81,26 @@ test.describe("Lead 360 con PGlite desechable", () => {
     expect((await page.request.get("/api/admin/leads/export")).status()).toBe(403);
     await session(page, "view");
     await page.goto(detail);
+    await expect(page).toHaveURL(detail);
+    await expect(page.locator('textarea[name="body"]')).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Guardar nota" })).toHaveCount(0);
+
+    // A form already open when the session changes must still be denied by the action.
+    await session(page, "admin");
+    await page.goto(detail);
     const note = "Intento denegado de prueba";
     await page.locator('textarea[name="body"]').fill(note);
+    await session(page, "view");
     const submission = page.waitForResponse(r => r.request().method() === "POST" && r.url().includes(detail));
     await page.getByRole("button", { name: "Guardar nota" }).click();
-    expect((await submission).status()).toBeGreaterThanOrEqual(400);
+    // Next may stream the denial page with HTTP 200 for a Server Action.
+    const denial = await submission;
+    expect(denial.headers()["x-action-redirect"]).toBe("/admin/sin-acceso;push");
+    await expect(page).toHaveURL(base + "/admin/sin-acceso");
+    await expect(page.getByRole("heading", { name: "No tienes acceso a esta sección" })).toBeVisible();
+    await session(page, "admin");
     await page.goto(detail);
+    await expect(page.locator('textarea[name="body"]')).toBeVisible();
     await expect(page.getByText(note, { exact: true })).toHaveCount(0);
   });
 

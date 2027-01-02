@@ -288,7 +288,7 @@ test("cron is scheduled daily after the email queue job", () => {
 
 test("public footer lives only in the public route group", () => {
   assert.doesNotMatch(rootLayoutSource, /<Footer|components\/footer/);
-  assert.match(publicLayoutSource, /<Footer \/>/);
+  assert.match(publicLayoutSource, /<Footer initialYear=\{copyrightYear\(\)\} \/>/);
   assert.match(publicLayoutSource, /components\/footer/);
 });
 

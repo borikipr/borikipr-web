@@ -18,15 +18,15 @@ test("Estado y soporte presents recovery directly without engineering telemetry"
   assert.doesNotMatch(page, /getSignatureOperationalSnapshot|getSignatureRetentionPreview|token counts|session counts/i);
 });
 
-test("the former governance management console is removed from normal product routing", async () => {
+test("restricted classification management does not restore the legacy consent console", async () => {
   const [management, settings, actions] = await Promise.all([
     source("app/admin/signatures/gobernanza/gestion/page.tsx"),
     source("app/admin/signatures/configuracion/page.tsx"),
     source("app/admin/signatures/gobernanza/actions.ts"),
   ]);
 
-  assert.match(management, /getAdminSession/);
-  assert.match(management, /redirect\("\/admin\/signatures\/gobernanza"\)/);
+  assert.match(management, /await requireSuperAdmin\(\)[\s\S]*redirect\("\/admin\/sin-acceso"\)[\s\S]*<SignatureClassificationManager rows=\{rows\.map/);
+  assert.match(actions, /await requireSuperAdmin\(\)/);
   assert.doesNotMatch(management, /GovernanceForms|createConsent|approveConsent|<details|<summary/);
   assert.match(settings, /redirect\("\/admin\/signatures"\)/);
   assert.match(actions, /getAdminSession|context\(/);

@@ -9,7 +9,8 @@ test.describe("transactional property route SEO", () => {
     page,
   }) => {
     const propertyPath = `/listados/${propertySlug}`;
-    const canonical = new URL(propertyPath, test.info().project.use.baseURL).href;
+    // The canonical origin stays public even when Playwright runs on loopback.
+    const canonical = new URL(propertyPath, "https://borikipr.com").href;
 
     await page.goto(propertyPath);
     await expect(page).toHaveURL(new RegExp(`${propertyPath}/?$`));
@@ -17,7 +18,7 @@ test.describe("transactional property route SEO", () => {
       "href",
       canonical
     );
-    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /^index,\s*follow$/);
 
     for (const formPath of [
       `${propertyPath}/perfil-comprador`,
